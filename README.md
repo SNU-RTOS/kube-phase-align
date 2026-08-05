@@ -42,15 +42,15 @@ T0 = ceil(now / period_i) * period_i + phase_i
 
 | 구성 요소 | 역할 |
 |---|---|
-| C++ benchmark runtime | WATERS 2019 기반 SOURCE/MIDDLE/SINK task를 `SCHED_FIFO` 주기로 실행 |
+| C++ benchmark runtime | WATERS 2019, Autonomous Robot, RTSS 2021의 SOURCE/MIDDLE/SINK task를 `SCHED_FIFO` 주기로 실행 |
 | NRI phase hook | 대상 Pod를 식별하고 hook library, `LD_PRELOAD`, `TASK_NAME`을 주입 |
 | `libphase_hook.so` | `clock_nanosleep(TIMER_ABSTIME)`을 interpose하여 release 시각 보정 |
 | Phase Daemon | ConfigMap의 task별 phase/period를 cache하고 UDS로 정렬 시각 제공 |
 | NRI core-binding plugin | Pod annotation의 `core-id`를 container cpuset에 반영 |
 | Logger와 분석 도구 | task/E2E latency를 CSV로 수집하고 run별 maximum data age(MDA)를 비교 |
 
-현재 기본 배포는
-[`deployment/k8s/08-phase-daemon-configmap.yaml`](deployment/k8s/08-phase-daemon-configmap.yaml)의
+현재 기본 WATERS 배포는
+[`benchmark/config/benchmarks/waters2019/phases/default.yaml`](benchmark/config/benchmarks/waters2019/phases/default.yaml)의
 정적 phase/period 값을 사용합니다. `phase-system/api`,
 `phase-system/internal/controller`, `phase-system/pkg/phase`의 Kubebuilder 경로는
 CRD metadata로 phase를 자동 계산하기 위한 확장 지점이며 기본 배포에는 포함되지
@@ -59,12 +59,26 @@ CRD metadata로 phase를 자동 계산하기 위한 확장 지점이며 기본 �
 ## 저장소 구조
 
 ```text
-benchmark/          C++ real-time task runtime, task/hardware/phase 설정
-deployment/docker/  Benchmark와 logger container image, Docker Compose
-deployment/k8s/     K3s/Kubernetes 리소스와 배포 스크립트
-phase-system/       NRI plugins, LD_PRELOAD hook, Phase Daemon, controller 확장점
-experiments/        Native/Kubernetes 반복 실행과 결과 분석 도구
-scripts/setup/      CPU governor와 real-time host 환경 설정
+benchmark/
+├── src/                         C++ real-time task runtime
+└── config/
+    ├── hardware.yaml            공통 hardware profile
+    └── benchmarks/
+        ├── waters2019/          tasks/ + phases/
+        ├── autonomous-robot/    tasks/ + phases/
+        └── rtss2021/            tasks/ + phases/
+deployment/
+├── docker/                      공통 task/logger image와 WATERS Compose
+└── k8s/
+    ├── root-level YAML           공통 Kubernetes 인프라
+    └── benchmarks/
+        ├── waters2019/          WATERS task Deployments
+        ├── autonomous-robot/    Autonomous Robot task Deployments
+        └── rtss2021/            RTSS 2021 task Deployments
+docs/benchmark/                  benchmark 인덱스와 보고서
+phase-system/                    NRI, LD_PRELOAD hook, Phase Daemon
+experiments/                     Native/Kubernetes 실행 및 분석
+scripts/setup/                   CPU governor와 real-time host 설정
 ```
 
 Phase system 내부 구현과 active/retained 구성 요소의 구분은
@@ -77,6 +91,12 @@ task-chain benchmark입니다. 하나의 `main` binary가 task YAML을 읽어 `S
 `MIDDLE`, `SINK` 중 하나로 동작하므로, task를 추가하거나 chain을 바꿀 때 C++
 코드를 복제할 필요가 없습니다. YAML의 period, 통신량, CPU/GPU workload tick만
 바꾸면 새 workload 구성을 만들 수 있습니다.
+
+같은 runtime과 phase system을 사용하는 두 번째 workload로 5-task/3-chain
+`Autonomous Robot` benchmark가 포함되어 있습니다. Xavier WCET의 AADP 변환,
+`in-phase/optimal/worst` preset, full/chain subset, vanilla/OCI/LD_PRELOAD 실행과
+세 benchmark의 설정 구조와 문서 인덱스는
+[`docs/benchmark/README.md`](docs/benchmark/README.md)에 정리되어 있습니다.
 
 ```mermaid
 flowchart LR
@@ -132,8 +152,8 @@ task process 하나의 단순 실행 시간이 아니라, 해당 source job에�
 
 ### YAML로 workload 만들기
 
-Task 정의는 [`benchmark/config/tasks`](benchmark/config/tasks)에 있으며, 구성 형식은
-다음과 같습니다.
+Task 정의는 `benchmark/config/benchmarks/<benchmark-id>/tasks`에 있으며, 모든
+benchmark가 같은 구성 형식을 사용합니다.
 
 ```yaml
 task:
@@ -218,6 +238,7 @@ execution time에 가까워집니다. 반대로 core contention이나 preemption
 |---|---|---|
 | `ARCH` | `aadp` | YAML `ticks`와 hardware profile 선택 |
 | `SHARED_MEMORY_PATH` | `/dev/shm/rtacc` | task 간 SHM namespace |
+| `HARDWARE_CONFIG_PATH` | `benchmark/config/hardware.yaml` | architecture frequency/calibration YAML; container는 `/app/config/hardware.yaml` |
 | `SCHED_TYPE` | `fifo` | 현재 구현된 scheduler는 `fifo`뿐이며 다른 값은 실패 |
 | `LOGGER_IP`, `LOGGER_PORT` | `127.0.0.1`, `9999` | UDP logger endpoint |
 | `LOG_BASE_PATH` | `logs/` | logger-server CSV output directory |
@@ -234,7 +255,7 @@ execution time에 가까워집니다. 반대로 core contention이나 preemption
 
 | Runner 설정 | Phase system | 정렬 지점 | 목적 |
 |---|---:|---|---|
-| `--mode vanilla` | off | 없음 | 무보정 baseline |
+| `--mode vanilla` | phase injection off, core binding on | 없음 | 무보정 baseline |
 | `--mode phase --hook-mode oci-hook` | on | OCI `startContainer` | container-level legacy 비교군 |
 | `--mode phase --hook-mode ld-preload` | on | 첫 absolute `clock_nanosleep` | 제안 방식 |
 | `--mode in-phase` | on, phase=0 | 선택한 hook | injection과 정렬 경로 진단 |
@@ -257,7 +278,7 @@ sudo ./experiments/native/run_all_tasks.sh --arch x86
 
 Native 실행은 C++ benchmark와 logging을 먼저 확인하기 위한 경로입니다. Task별
 수동 offset은
-[`benchmark/config/task_phases.conf`](benchmark/config/task_phases.conf)에서
+[`benchmark/config/benchmarks/waters2019/phases/default.conf`](benchmark/config/benchmarks/waters2019/phases/default.conf)에서
 설정할 수 있습니다.
 
 ### 2. K3s용 image 빌드와 import
@@ -270,9 +291,10 @@ sudo ./deployment/docker/build-images.sh --arch arm64 --no-push
 sudo ./phase-system/deployment/docker/build-images.sh \
   --target all --arch arm64 --no-push
 
+GIT_HASH="$(git rev-parse --short HEAD)"
 sudo docker save -o /tmp/kube-phase-images.tar \
-  ghcr.io/snu-rtos/rtacc:latest \
-  ghcr.io/snu-rtos/rtacc:logger \
+  "ghcr.io/snu-rtos/rtacc:${GIT_HASH}" \
+  "ghcr.io/snu-rtos/rtacc:logger-${GIT_HASH}" \
   ghcr.io/snu-rtos/rtacc:nri \
   ghcr.io/snu-rtos/rtacc:phase-daemon
 sudo k3s ctr images import /tmp/kube-phase-images.tar
@@ -283,22 +305,51 @@ AMD64에서는 두 build 명령의 `--arch arm64`를 `--arch amd64`로 바꿉니
 ### 3. 반복 실험
 
 K3s의 NRI plugin이 활성화되어 있고 `kubectl`로 cluster에 접근할 수 있어야
-합니다. 먼저 작은 반복 횟수로 세 경로를 확인하세요.
+합니다. Runner는 현재 Git commit의 task/logger image 태그
+(`rtacc:<hash>`, `rtacc:logger-<hash>`)가 K3s containerd에 있는지 먼저 확인합니다.
+
+첫 실행은 기본적으로 `rtacc` namespace와 이 프로젝트 소유 PV를 삭제한 뒤
+재생성합니다. 이때 config/log PV는 script 위치에서 계산한 현재 repository만
+가리킵니다.
+
+```text
+config: <repository>/benchmark/config
+logs:   <repository>/logs/k8s
+SHM:    /dev/shm/rtacc
+```
+
+K8s 전체나 etcd를 초기화하지 않으며 다른 namespace는 변경하지 않습니다. 이미
+올바른 PV를 유지하려면 `--reuse-infrastructure`를 사용합니다.
+
+AADP에서 full task와 5개 chain을 한 번 검증하는 기본 명령은 다음과 같습니다.
+
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 1 --duration 30 --arch aadp \
+  --profile full --mode phase --hook-mode ld-preload
+```
+
+mode 비교는 같은 명령에서 `--mode`와 필요시 `--hook-mode`만 변경합니다.
 
 ```bash
 # Baseline
 ./experiments/k8s/run_k8s_experiments.sh \
-  --scenario 1 --nums 3 --arch aadp --mode vanilla
+  --scenario 1 --nums 3 --arch aadp --profile full --mode vanilla
 
 # Container-level comparison
 ./experiments/k8s/run_k8s_experiments.sh \
-  --scenario 1 --nums 3 --arch aadp \
+  --scenario 1 --nums 3 --arch aadp --profile full \
   --mode phase --hook-mode oci-hook
 
 # Proposed task-level alignment
 ./experiments/k8s/run_k8s_experiments.sh \
-  --scenario 1 --nums 3 --arch aadp \
+  --scenario 1 --nums 3 --arch aadp --profile full \
   --mode phase --hook-mode ld-preload
+
+# Zero-offset injection/daemon path check
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 3 --arch aadp --profile full \
+  --mode in-phase --hook-mode ld-preload
 ```
 
 `--scenario 1`은 매 run마다 task/logger Deployment를 새로 생성하여 startup
@@ -306,10 +357,17 @@ K3s의 NRI plugin이 활성화되어 있고 `kubectl`로 cluster에 접근할 �
 논문 규모의 실험은 모든 Pod가 준비된 뒤 120초 동안 측정하며 configuration별
 100회 반복하는 것을 기준으로 합니다.
 
-K8s runner 자체는 일반 사용자 `kubectl` context로 실행하며 `sudo`가 필요하지
-않습니다. host CPU governor/RT policy를 별도로 조정해야 할 때만
-`--setup-host-rt`을 명시합니다. 4-core RPi에서 injection을 기능 검증할 때는
-full profile 대신 다음처럼 Chain 3 전용 profile을 사용합니다.
+Runner는 `sudo k3s ctr images list`로 commit image를 확인하므로 passwordless sudo
+또는 root 실행이 필요합니다. host CPU governor를 별도로 고정할 때만
+`--setup-host-rt`을 명시합니다. RT bandwidth 자체는 각 task의
+`benchmark/config/rt-entrypoint.sh`가 자동 설정합니다. 이 entrypoint는
+Kubernetes가 생성한 형제 Pod cgroup 각각에 `-1`을 배정하지 않고, 모든 benchmark
+process를 하나의 공용 `kubepods.slice/kubepods-besteffort.slice/rtacc-tasks` CPU
+cgroup으로 이동한 뒤 그 cgroup에 `cpu.rt_runtime_us=-1`을 설정합니다. cpuset
+controller는 별도이므로 NRI core binding은 유지됩니다.
+
+4-core 장치에서 injection을 기능 검증할 때는 full profile 대신 다음처럼 Chain 3
+전용 profile을 사용합니다.
 
 ```bash
 ./experiments/k8s/run_k8s_experiments.sh \
@@ -329,9 +387,24 @@ experiments/experiment_<timestamp>_<mode>_<hook>_<arch>/
 └── scenario1_run_<N>/
     ├── e2e_chain_<id>.csv
     ├── individual_task_<task>.csv
+    ├── verification.txt
+    ├── nri-phase-hook.log
+    ├── phase-daemon.log
     ├── pod_status.txt
     └── k8s_events.txt
 ```
+
+각 run은 다음 조건이 모두 맞아야 성공으로 계산됩니다.
+
+- logger와 선택한 모든 task Deployment가 `Available`이고 container restart가 0
+- task process가 `SCHED_FIFO`이며 profile의 지정 core에 고정
+- task process가 공용 RT cgroup에 있고 `cpu.rt_runtime_us=-1`
+- phase/in-phase mode에서는 모든 task의 NRI injection과 Phase Daemon 요청 확인
+- in-phase mode에서는 모든 daemon 응답의 phase offset이 `0 us`
+- full profile에서는 `e2e_chain_1.csv`부터 `e2e_chain_5.csv`까지 numeric sample 존재
+
+요약과 latency의 sample 수/min/avg/max는 각 run의 `verification.txt`에서 바로
+확인할 수 있습니다. 조건 하나라도 실패하면 runner도 non-zero로 종료합니다.
 
 이 프로젝트의 주요 비교 단위는 개별 E2E sample의 전체 분산이 아니라, 각
 deployment run에서 관측한 chain별 maximum data age입니다.
@@ -358,7 +431,7 @@ chain별 maximum의 표준편차와 범위이며, 제안 방식은 반복 deploy
 
 | 설정 | 위치 또는 기본값 |
 |---|---|
-| Task phase/period | `deployment/k8s/08-phase-daemon-configmap.yaml` |
+| Task phase/period | `benchmark/config/benchmarks/<benchmark-id>/phases/` |
 | Hook mode | `deployment/k8s/12-nri-phase-hook-configmap.yaml` |
 | Task label | `type=task`, `app=<task-name>` |
 | Core binding | Pod template annotation `core-id` |
@@ -383,6 +456,7 @@ chain별 maximum의 표준편차와 범위이며, 제안 방식은 반복 deploy
 
 - [Phase system architecture and internals](phase-system/README.md)
 - [Phase-system image build](phase-system/deployment/README.md)
-- [Task configurations](benchmark/config/tasks)
-- [Kubernetes manifests](deployment/k8s)
+- [Benchmark configurations and reports](docs/benchmark/README.md)
+- [Task configurations](benchmark/config/benchmarks)
+- [Kubernetes manifests](deployment/k8s/benchmarks)
 - [Experiment and analysis scripts](experiments)

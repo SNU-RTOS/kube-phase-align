@@ -1,0 +1,15 @@
+file=/dev/shm/rtacc/sfm
+file_size=49164
+sizeof(atomic<int>)=4
+sizeof(size_t)=8
+offsetof(data)=16
+current_idx=1
+buffer_size=24576
+
+[buffer 0] offset=16
+task_id=3172903443 payload_size=24576 sequence=12161 timestamp=1338006637628 num_chains=1
+chain[0]: id=3 source_id=12161 start=1338006637628
+
+[buffer 1] offset=24592
+task_id=3172903443 payload_size=24576 sequence=12162 timestamp=1338006670632 num_chains=1
+chain[0]: id=3 source_id=12162 start=1338006670632

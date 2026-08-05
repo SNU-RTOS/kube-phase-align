@@ -1,0 +1,161 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    core-id: "2"
+  creationTimestamp: "2026-07-23T13:00:58Z"
+  generateName: planner-6f9cc949f9-
+  generation: 1
+  labels:
+    app: planner
+    pod-template-hash: 6f9cc949f9
+    type: task
+  name: planner-6f9cc949f9-h52bh
+  namespace: rtacc
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: planner-6f9cc949f9
+    uid: cd7a144a-08f5-4555-939b-7ccdd95fb166
+  resourceVersion: "4597470"
+  uid: f215fea4-63b5-4bc3-ae02-cc49d3aa4821
+spec:
+  containers:
+  - command:
+    - /bin/sh
+    - -c
+    - sleep 15; exec /app/main /app/config/tasks/planner.yaml
+    envFrom:
+    - configMapRef:
+        name: global-env
+    image: localhost/rtacc-local:68c2793
+    imagePullPolicy: IfNotPresent
+    name: planner
+    resources: {}
+    securityContext:
+      capabilities:
+        add:
+        - SYS_NICE
+        - SYS_ADMIN
+        - SYS_RESOURCE
+      privileged: true
+      runAsUser: 0
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /dev/shm/rtacc
+      name: shm
+    - mountPath: /app/config
+      name: config
+      readOnly: true
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-2q8jd
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: ava
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: shm
+    persistentVolumeClaim:
+      claimName: rtacc-shm-pvc
+  - name: config
+    persistentVolumeClaim:
+      claimName: rtacc-config-pvc
+  - name: kube-api-access-2q8jd
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-07-23T13:00:59Z"
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-07-23T13:00:58Z"
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-07-23T13:00:59Z"
+    status: "True"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-07-23T13:00:59Z"
+    status: "True"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-07-23T13:00:58Z"
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - containerID: containerd://19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081
+    image: localhost/rtacc-local:68c2793
+    imageID: sha256:19eff747d87bbd13307e1ec15a9f6f38d5ea6369cdfd65203ef27b37449311d0
+    lastState: {}
+    name: planner
+    ready: true
+    resources: {}
+    restartCount: 0
+    started: true
+    state:
+      running:
+        startedAt: "2026-07-23T13:00:58Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        uid: 0
+    volumeMounts:
+    - mountPath: /dev/shm/rtacc
+      name: shm
+    - mountPath: /app/config
+      name: config
+      readOnly: true
+      recursiveReadOnly: Disabled
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-2q8jd
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 192.168.196.111
+  hostIPs:
+  - ip: 192.168.196.111
+  phase: Running
+  podIP: 10.42.0.230
+  podIPs:
+  - ip: 10.42.0.230
+  qosClass: BestEffort
+  startTime: "2026-07-23T13:00:58Z"

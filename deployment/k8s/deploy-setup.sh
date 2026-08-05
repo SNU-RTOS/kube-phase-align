@@ -9,6 +9,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NAMESPACE="rtacc"
 ENABLE_PHASE_DAEMON=true   # Default: Phase Daemon enabled
 ENABLE_NRI_PLUGIN=true     # Default: NRI plugin enabled
+RESET_INFRASTRUCTURE=false
+PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/waters2019/phases/default.yaml"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -29,6 +31,14 @@ while [[ $# -gt 0 ]]; do
             ENABLE_NRI_PLUGIN=false
             shift
             ;;
+        --reset)
+            RESET_INFRASTRUCTURE=true
+            shift
+            ;;
+        --phase-config)
+            PHASE_CONFIG_FILE="$2"
+            shift 2
+            ;;
         --help|-h)
             echo "Usage: $0 [OPTIONS]"
             echo ""
@@ -37,6 +47,8 @@ while [[ $# -gt 0 ]]; do
             echo "  --disable-phase-daemon  Disable Phase Daemon deployment"
             echo "  --enable-nri            Enable NRI Plugin deployment (default)"
             echo "  --disable-nri           Disable NRI Plugin deployment"
+            echo "  --reset                 Recreate only rtacc-owned namespace/PVs/RBAC"
+            echo "  --phase-config FILE     Benchmark phase ConfigMap YAML"
             echo "  --help, -h              Show this help message"
             echo ""
             echo "Examples:"
@@ -61,7 +73,14 @@ echo ""
 echo "PROJECT_ROOT: $PROJECT_ROOT"
 echo "Phase Daemon: $( [ "$ENABLE_PHASE_DAEMON" = true ] && echo "enabled" || echo "disabled" )"
 echo "NRI Plugin: $( [ "$ENABLE_NRI_PLUGIN" = true ] && echo "enabled" || echo "disabled" )"
+echo "Reset rtacc infrastructure: $RESET_INFRASTRUCTURE"
+echo "Phase config: $PHASE_CONFIG_FILE"
 echo ""
+
+if [ "$ENABLE_PHASE_DAEMON" = true ] && [ ! -f "$PHASE_CONFIG_FILE" ]; then
+    echo "[ERROR] Phase ConfigMap not found: $PHASE_CONFIG_FILE"
+    exit 1
+fi
 
 # Check prerequisites
 if ! command -v kubectl &> /dev/null; then
@@ -78,6 +97,29 @@ fi
 
 echo "[✓] Connected to cluster: $(kubectl config current-context)"
 echo ""
+
+if [ "$RESET_INFRASTRUCTURE" = true ]; then
+    echo "Resetting rtacc-owned Kubernetes resources..."
+
+    # Namespace deletion removes all namespaced rtacc objects. Delete only the
+    # explicitly named cluster-scoped objects owned by this project.
+    kubectl delete namespace "$NAMESPACE" --ignore-not-found=true --wait=true
+    kubectl delete pv \
+        rtacc-config-pv rtacc-logs-pv rtacc-shm-pv nri-hooks-pv \
+        --ignore-not-found=true --wait=true
+    kubectl delete clusterrole phase-daemon-role --ignore-not-found=true
+    kubectl delete clusterrolebinding phase-daemon-rolebinding --ignore-not-found=true
+
+    echo "[✓] rtacc-owned Kubernetes resources reset"
+    echo ""
+fi
+
+# hostPath type=Directory requires config to exist. Create every project-owned
+# host directory before the PV objects are applied.
+mkdir -p \
+    "$PROJECT_ROOT/benchmark/config" \
+    "$PROJECT_ROOT/logs/k8s" \
+    /dev/shm/rtacc
 
 # Step 1: Create namespace
 echo "Step 1: Creating namespace '$NAMESPACE'..."
@@ -169,11 +211,9 @@ else
     echo "[✓] NRI Plugin deleted"
 fi
 
-# Step 9: Deploy logger
+# Step 9: Logger is deployed by deploy.sh or the experiment runner
 echo ""
-echo "Step 9: Deploying logger..."
-kubectl apply -f "$SCRIPT_DIR/10-logger-deployment.yaml"
-sleep 2
+echo "Step 9: Logger deployment deferred until task execution..."
 
 # Step 10: Deploy or delete Phase Daemon
 if [ "$ENABLE_PHASE_DAEMON" = true ]; then
@@ -185,7 +225,7 @@ if [ "$ENABLE_PHASE_DAEMON" = true ]; then
     sleep 1
 
     echo "  Creating Phase Offsets ConfigMap..."
-    kubectl apply -f "$SCRIPT_DIR/08-phase-daemon-configmap.yaml"
+    kubectl apply -f "$PHASE_CONFIG_FILE"
     sleep 1
 
     echo "  Creating Phase Daemon DaemonSet..."
@@ -208,8 +248,8 @@ else
 
     echo "  Deleting Phase Daemon RBAC..."
     kubectl delete serviceaccount phase-daemon -n "$NAMESPACE" --ignore-not-found=true 2>/dev/null || true
-    kubectl delete clusterrole phase-daemon-reader --ignore-not-found=true 2>/dev/null || true
-    kubectl delete clusterrolebinding phase-daemon-reader-binding --ignore-not-found=true 2>/dev/null || true
+    kubectl delete clusterrole phase-daemon-role --ignore-not-found=true 2>/dev/null || true
+    kubectl delete clusterrolebinding phase-daemon-rolebinding --ignore-not-found=true 2>/dev/null || true
     sleep 1
 
     echo "[✓] Phase Daemon deleted"

@@ -365,7 +365,7 @@ kubectl logs -n rtacc -l app=phase-daemon --tail=20
 ```bash
 # Detection task 배포
 cd ../..  # task-runner 디렉토리
-kubectl apply -f deployment/k8s/20-detection-deployment.yaml
+kubectl apply -f deployment/k8s/benchmarks/waters2019/20-detection-deployment.yaml
 
 # 환경변수 확인
 kubectl exec -n rtacc detection-xxxxx -- env | grep -E 'LD_PRELOAD|TASK_NAME'

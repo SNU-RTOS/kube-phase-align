@@ -1,0 +1,15 @@
+file=/dev/shm/rtacc/planner
+file_size=4108
+sizeof(atomic<int>)=4
+sizeof(size_t)=8
+offsetof(data)=16
+current_idx=1
+buffer_size=2048
+
+[buffer 0] offset=16
+task_id=1390391395 payload_size=2048 sequence=25691 timestamp=1338006664845 num_chains=1
+chain[0]: id=3 source_id=12161 start=1338006637628
+
+[buffer 1] offset=2064
+task_id=1390391395 payload_size=2048 sequence=25692 timestamp=1338006679846 num_chains=1
+chain[0]: id=3 source_id=12162 start=1338006670632

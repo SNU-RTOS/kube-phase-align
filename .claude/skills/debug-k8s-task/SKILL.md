@@ -51,7 +51,7 @@ logger-55cdff4bc4-xxxxx   1/1     Running   0          3s
 ### 2. Detection Pod 배포
 
 ```bash
-kubectl apply -f deployment/k8s/20-detection-deployment.yaml
+kubectl apply -f deployment/k8s/benchmarks/waters2019/20-detection-deployment.yaml
 ```
 
 **확인**:
@@ -256,7 +256,7 @@ kubectl describe pod -n rtacc -l app=logger-server | grep -A 5 Volumes
 kubectl delete pod -n rtacc -l app=detection
 
 # 재배포
-kubectl apply -f deployment/k8s/20-detection-deployment.yaml
+kubectl apply -f deployment/k8s/benchmarks/waters2019/20-detection-deployment.yaml
 ```
 
 **Step 5: 로그 파일 생성 확인**

@@ -1,0 +1,7 @@
+ARCH=aadp
+PHASE_HOOK_MODE=oci-hook
+USE_PHASE_DAEMON=1
+모든 task phase=0
+NRI 정상
+Phase Daemon 정상
+현재 task Deployment 없음

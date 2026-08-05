@@ -1,0 +1,937 @@
+# 실제 보드 설치·빌드·배포·실행 가이드 분석
+
+아래 절차는 문서보다 실제 스크립트 동작을 우선해 정리했습니다. 분석 중 파일 수정, 빌드, image 생성, Kubernetes 변경, K3s 재시작은 수행하지 않았습니다.
+
+가장 재현성이 높은 현재 경로는 다음입니다.
+
+```text
+Linux 보드 준비
+→ K3s/containerd NRI 활성화 확인
+→ 선택적으로 RT/CPU 설정
+→ 4개 image를 보드 architecture로 빌드
+→ Docker image를 K3s containerd에 import
+→ experiments/k8s/run_k8s_experiments.sh 실행
+→ Pod/NRI/daemon/CSV 검증
+```
+
+## 1. 사전 조건 체크리스트
+
+### 1.1 호스트 OS와 CPU
+
+- Linux host가 필수입니다.
+- `scripts/setup/`은 다음 Linux 기능을 전제로 합니다.
+  - `/proc/sys/kernel/sched_rt_runtime_us`
+  - `/sys/devices/system/cpu/cpu*/cpufreq`
+  - systemd
+  - cgroup/CPU affinity
+- Docker task image는 Ubuntu 22.04 기반입니다.
+- NRI와 daemon runtime image는 Alpine 3.18 기반입니다.
+- image build script가 지원하는 platform:
+  - `amd64`
+  - `arm64`
+  - `both`
+- benchmark runtime의 `ARCH` profile:
+  - `x86`
+  - `aadp`
+  - `agx-orin`
+  - `rpi4`
+
+Docker platform과 benchmark `ARCH`는 별개입니다.
+
+| 보드 예 | Docker build `--arch` | 실험 runner `--arch` |
+|---|---|---|
+| x86-64 | `amd64` | `x86` |
+| AADP ARM64 | `arm64` | `aadp` |
+| AGX Orin ARM64 | `arm64` | `agx-orin` |
+| Raspberry Pi 4 | `arm64` | runner는 `rpi4`를 허용하지 않음 |
+
+`rpi4` hardware profile은 존재하지만 [run_k8s_experiments.sh](/home/root/kube-phase-align/experiments/k8s/run_k8s_experiments.sh)는 `x86`, `agx-orin`, `aadp`만 허용합니다. RPi에서는 `chain3` profile과 수동 `ARCH` 조정 여부를 추가 검토해야 합니다.
+
+### 1.2 CPU 수
+
+실험 runner의 기본 `full` profile은 다음 core를 사용합니다.
+
+```text
+logger: 0
+tasks: 2,3,4,5,6,7,8,9,10
+```
+
+따라서 최소 11개 logical CPU가 필요합니다.
+
+4-core 보드에서는 `chain3` profile을 사용합니다.
+
+```text
+logger=0
+sfm=1
+planner=2
+dasm=3
+```
+
+이 설정은 [configure_task_profile()](/home/root/kube-phase-align/experiments/k8s/run_k8s_experiments.sh:91)에 있습니다.
+
+### 1.3 K3s, containerd, kubectl
+
+필수 조건:
+
+- K3s 설치 및 실행
+- K3s가 사용하는 containerd 접근 가능
+- `kubectl cluster-info` 성공
+- 현재 kubectl context가 대상 보드를 가리킴
+- cluster-scoped PV와 ClusterRole을 만들 수 있는 Kubernetes 권한
+- privileged DaemonSet/Deployment가 허용됨
+
+스크립트는 K3s나 kubectl을 설치하지 않습니다.
+
+읽기 전용 사전 확인 예:
+
+```bash
+kubectl config current-context
+kubectl cluster-info
+kubectl get nodes -o wide
+kubectl auth can-i create persistentvolumes
+kubectl auth can-i create clusterroles
+kubectl auth can-i create daemonsets -n rtacc
+```
+
+### 1.4 NRI 활성화
+
+중요하게도 저장소의 [deploy-setup.sh](/home/root/kube-phase-align/deployment/k8s/deploy-setup.sh)는 NRI plugin DaemonSet을 배포하지만, K3s/containerd 자체의 NRI 기능을 활성화하지 않습니다.
+
+README도 “K3s의 NRI plugin이 활성화되어 있어야 한다”고만 가정하며, 활성화 명령이나 containerd template은 제공하지 않습니다.
+
+보드에서 먼저 확인해야 합니다.
+
+```bash
+sudo k3s ctr plugins ls | grep -i nri
+sudo ls -l /run/nri/nri.sock /var/run/nri/nri.sock
+```
+
+저장소의 NRI DaemonSet은 host `/var/run/nri`를 mount합니다. `/var/run`이 `/run`을 가리키는 일반적인 Linux에서는 두 경로가 동일하지만 보드에서 직접 확인해야 합니다.
+
+NRI socket이나 containerd NRI plugin이 없으면 DaemonSet이 실행돼도 task container에 `LD_PRELOAD`가 주입되지 않습니다. 이 경우 K3s 버전에 맞는 별도 NRI 활성화 절차가 선행되어야 하며, 그 정확한 설정은 현재 저장소에 없습니다.
+
+### 1.5 Docker와 build 도구
+
+Image build에 필요한 host 도구:
+
+- Docker Engine
+- Docker Buildx
+- base image와 패키지를 받을 네트워크
+- 선택적으로 GHCR push 권한
+- `git` — hash tag 계산
+- Bash
+
+Docker daemon 접근 권한이 있으면 일반 사용자도 가능하지만 README는 `sudo` 사용을 예로 듭니다.
+
+보드 로컬 빌드에서는 기본 push를 피하기 위해 반드시 `--no-push`를 명시하는 편이 안전합니다. 두 build script 모두 기본값은 GHCR push입니다.
+
+### 1.6 native benchmark 빌드 도구
+
+[benchmark/CMakeLists.txt](/home/root/kube-phase-align/benchmark/CMakeLists.txt) 기준:
+
+- CMake 3.16 이상
+- C++17 compiler
+- pkg-config
+- pthread
+- librt
+- yaml-cpp
+- nlohmann/json
+- spdlog
+
+Ubuntu 22.04 Dockerfile이 설치하는 build package는 다음입니다.
+
+```text
+build-essential
+cmake
+pkg-config
+git
+libssl-dev
+libyaml-cpp-dev
+nlohmann-json3-dev
+libspdlog-dev
+libgtest-dev
+```
+
+native host에 라이브러리가 없으면 CMake가 일부 dependency를 `FetchContent`로 다운로드하므로 네트워크가 필요합니다.
+
+Go는 Docker image 빌드만 할 경우 host에 없어도 됩니다.
+
+- [Dockerfile.nri](/home/root/kube-phase-align/phase-system/deployment/docker/Dockerfile.nri): `golang:1.24`, `gcc:12`
+- [Dockerfile.daemon](/home/root/kube-phase-align/phase-system/deployment/docker/Dockerfile.daemon): `golang:1.24`
+
+Python은 실험 실행에는 필요하지 않고 결과 분석에 필요합니다. README의 분석 도구는 대체로 다음을 import하지만 requirements 파일은 없습니다.
+
+```text
+python3
+pandas
+numpy
+matplotlib
+seaborn
+```
+
+### 1.7 필요한 hostPath
+
+| host 경로 | 용도 | 정의 |
+|---|---|---|
+| `<repo>/benchmark/config` | task/hardware YAML | [01-config-pv.yaml](/home/root/kube-phase-align/deployment/k8s/01-config-pv.yaml) |
+| `<repo>/logs/k8s` | logger CSV | [05-logs-pv.yaml](/home/root/kube-phase-align/deployment/k8s/05-logs-pv.yaml) |
+| `/dev/shm/rtacc` | task SHM와 daemon socket | [11-shm-pv.yaml](/home/root/kube-phase-align/deployment/k8s/11-shm-pv.yaml) |
+| `/opt/nri/hooks` | hook library와 OCI hook | [13-nri-phase-hook-daemonset.yaml](/home/root/kube-phase-align/deployment/k8s/13-nri-phase-hook-daemonset.yaml) |
+| `/var/run/nri` | containerd NRI socket | 같은 DaemonSet |
+
+`deploy-setup.sh`는 `$PROJECT_ROOT`를 현재 repository 절대경로로 치환해 PV를 적용합니다. 따라서 repository가 실제 Kubernetes node의 동일한 경로에 있어야 합니다.
+
+이 구조는 사실상 단일 node 또는 모든 node에 동일 경로로 repository가 배치된 환경을 가정합니다. 일반적인 multi-node shared storage 구성이 아닙니다.
+
+### 1.8 root 권한
+
+root 또는 이에 준하는 권한이 필요한 단계:
+
+- `scripts/setup/rtacc-realtime-setup.sh`
+  - RT bandwidth 제한 변경
+  - 모든 CPU governor/frequency 변경
+- `scripts/setup/install.sh`, `uninstall.sh`
+  - `/usr/local/bin`, `/etc/systemd/system` 변경
+  - 서비스 enable/start/stop
+- Docker daemon 접근 권한이 없는 계정의 image build/save
+- `k3s ctr images import`
+- Scenario 2의 K3s kill/start
+- host `/dev/shm/rtacc`, `/opt/nri` 직접 검사 또는 관리 시 환경에 따라 root 필요
+
+`kubectl` 명령 자체는 sudo를 사용하지 않지만, 현재 kubeconfig 계정에 cluster-admin 수준 권한이 필요할 수 있습니다.
+
+### 1.9 RT 환경 설정 주의
+
+직접 실행하는 실제 스크립트는 다음입니다.
+
+```bash
+sudo ./scripts/setup/rtacc-realtime-setup.sh --arch aadp
+```
+
+[rtacc-realtime-setup.sh](/home/root/kube-phase-align/scripts/setup/rtacc-realtime-setup.sh)는 README 표현과 달리 governor를 `performance`로 설정하지 않습니다. 실제로는:
+
+- `sched_rt_runtime_us=-1`
+- governor를 `userspace`
+- min/max/set speed를 `hardware.yaml`의 frequency로 설정
+
+합니다.
+
+추가 host 명령 의존성:
+
+- `bc`
+- `logger`
+- `grep`의 `-P` 지원
+- `awk`
+
+[install.sh](/home/root/kube-phase-align/scripts/setup/install.sh)를 통한 systemd 설치는 현재 그대로 사용하기 어렵습니다. 복사된 스크립트가 `/usr/local/bin` 기준으로 project root를 계산하여 `/usr/local/benchmark/config/hardware.yaml`을 찾으려 하기 때문입니다. 서비스에도 `--arch` 인자가 없어 항상 기본 `x86`을 사용합니다. 현재는 systemd 설치보다 repository 안에서 직접 실행하는 경로가 코드와 일치합니다.
+
+---
+
+## 2. 빌드 순서
+
+### 2.1 native benchmark 빌드
+
+Repository root에서:
+
+```bash
+cmake -S benchmark -B build -DCMAKE_BUILD_TYPE=Production
+cmake --build build -j
+```
+
+출력:
+
+```text
+build/main
+build/logger-server
+```
+
+근거: [benchmark/CMakeLists.txt](/home/root/kube-phase-align/benchmark/CMakeLists.txt).
+
+`main` 실행에는 `SCHED_FIFO` 설정 권한이 필요합니다. Kubernetes manifest는 root·privileged·`SYS_NICE`로 이를 제공합니다. native 실행은 일반적으로 root 또는 적절한 capability가 필요합니다.
+
+### 2.2 benchmark task/logger Docker image
+
+ARM64 보드:
+
+```bash
+sudo ./deployment/docker/build-images.sh --arch arm64 --no-push
+```
+
+AMD64 보드:
+
+```bash
+sudo ./deployment/docker/build-images.sh --arch amd64 --no-push
+```
+
+실제 생성 tag:
+
+```text
+ghcr.io/snu-rtos/rtacc:latest
+ghcr.io/snu-rtos/rtacc:<git-hash>
+
+ghcr.io/snu-rtos/rtacc:logger
+ghcr.io/snu-rtos/rtacc:logger-<git-hash>
+```
+
+Kubernetes manifest는 hash tag가 아닌 다음 고정 tag를 사용합니다.
+
+```text
+ghcr.io/snu-rtos/rtacc:latest
+ghcr.io/snu-rtos/rtacc:logger
+```
+
+`--arch both --no-push`는 두 architecture를 로컬에 만들지 않습니다. 스크립트가 경고 후 현재 host platform만 `docker build`합니다.
+
+### 2.3 NRI plugin과 Phase Daemon image
+
+둘 다 빌드:
+
+```bash
+sudo ./phase-system/deployment/docker/build-images.sh \
+  --target all --arch arm64 --no-push
+```
+
+개별 빌드:
+
+```bash
+sudo ./phase-system/deployment/docker/build-images.sh \
+  --target nri --arch arm64 --no-push
+
+sudo ./phase-system/deployment/docker/build-images.sh \
+  --target daemon --arch arm64 --no-push
+```
+
+생성 tag:
+
+```text
+ghcr.io/snu-rtos/rtacc:nri
+ghcr.io/snu-rtos/rtacc:nri-<git-hash>
+
+ghcr.io/snu-rtos/rtacc:phase-daemon
+ghcr.io/snu-rtos/rtacc:phase-daemon-<git-hash>
+```
+
+ARM64 build 경로가 명시적으로 지원됩니다. Buildx가 ARM64 base image를 사용하며 NRI Go binary도 해당 build stage architecture로 생성됩니다.
+
+### 2.4 K3s containerd로 image 전달
+
+Docker와 K3s containerd의 image store는 별도이므로 Docker에 build된 것만으로는 Pod가 사용하지 못합니다.
+
+README의 실제 전달 절차:
+
+```bash
+sudo docker save -o /tmp/kube-phase-images.tar \
+  ghcr.io/snu-rtos/rtacc:latest \
+  ghcr.io/snu-rtos/rtacc:logger \
+  ghcr.io/snu-rtos/rtacc:nri \
+  ghcr.io/snu-rtos/rtacc:phase-daemon
+
+sudo k3s ctr images import /tmp/kube-phase-images.tar
+```
+
+확인:
+
+```bash
+sudo k3s ctr images ls | grep 'ghcr.io/snu-rtos/rtacc'
+```
+
+모든 manifest는 `imagePullPolicy: IfNotPresent`를 사용합니다. 따라서 정확히 위 tag로 import해야 합니다.
+
+같은 tag의 오래된 image와 실행 중인 Pod가 이미 있으면 새 import만으로 기존 Pod가 재시작되지는 않습니다. NRI/task/daemon Pod 재생성 여부를 별도로 관리해야 합니다.
+
+---
+
+## 3. 배포 순서
+
+## 3.1 권장 entry point
+
+반복 실험을 수행할 때는 [run_k8s_experiments.sh](/home/root/kube-phase-align/experiments/k8s/run_k8s_experiments.sh)를 entry point로 사용하는 것이 현재 코드 구조와 가장 잘 맞습니다. 이 runner가 내부에서 `deploy-setup.sh`를 호출하고 logger/task를 배포합니다.
+
+`deploy.sh` 단독 실행은 권장하기 어렵습니다. 이유는 아래 차이점에 설명합니다.
+
+### 3.2 `deploy-setup.sh`의 실제 적용 순서
+
+기본 실행:
+
+```bash
+./deployment/k8s/deploy-setup.sh
+```
+
+기본값은 NRI와 Phase Daemon 모두 활성화입니다.
+
+실제 순서:
+
+1. Namespace
+
+   ```bash
+   kubectl apply -f deployment/k8s/00-namespace.yaml
+   ```
+
+2. Config PV — `$PROJECT_ROOT` 치환 후 stdin 적용
+
+   ```bash
+   perl -pe ... deployment/k8s/01-config-pv.yaml | kubectl apply -f -
+   ```
+
+3. Config PVC
+
+   ```bash
+   kubectl apply -f deployment/k8s/02-config-pvc.yaml
+   ```
+
+4. `global-env` ConfigMap
+   - 임시 파일에서 `USE_PHASE_DAEMON`을 0/1로 치환
+   - `kubectl apply`
+
+5. Logs PV — `$PROJECT_ROOT` 치환
+
+6. Logs PVC
+
+7. Logger Service
+
+8. Released 상태 PV 점검
+
+   ```bash
+   kubectl get pv rtacc-shm-pv ...
+   kubectl get pv nri-hooks-pv ...
+   kubectl patch pv <name> -p '{"spec":{"claimRef": null}}'
+   ```
+
+9. SHM PV와 PVC
+
+   ```bash
+   kubectl apply -f deployment/k8s/11-shm-pv.yaml
+   ```
+
+10. NRI ConfigMap과 DaemonSet
+
+    ```bash
+    kubectl apply -f deployment/k8s/12-nri-phase-hook-configmap.yaml
+    kubectl apply -f deployment/k8s/13-nri-phase-hook-daemonset.yaml
+    ```
+
+11. Logger Deployment
+
+    ```bash
+    kubectl apply -f deployment/k8s/10-logger-deployment.yaml
+    ```
+
+12. Phase Daemon RBAC
+
+    ```bash
+    kubectl apply -f deployment/k8s/07-phase-daemon-rbac.yaml
+    ```
+
+13. Phase offset ConfigMap
+
+    ```bash
+    kubectl apply -f deployment/k8s/08-phase-daemon-configmap.yaml
+    ```
+
+14. Phase Daemon DaemonSet
+
+    ```bash
+    kubectl apply -f deployment/k8s/09-phase-daemon-daemonset.yaml
+    kubectl rollout status daemonset/phase-daemon -n rtacc --timeout=60s
+    ```
+
+`deploy-setup.sh`는 task Deployment `20~28`을 적용하지 않습니다.
+
+또한 NRI DaemonSet이나 logger의 rollout 완료는 기다리지 않고 Phase Daemon만 기다립니다.
+
+### 3.3 `deploy.sh`의 실제 동작
+
+[deploy.sh](/home/root/kube-phase-align/deployment/k8s/deploy.sh)는:
+
+- namespace
+- config PV/PVC
+- global ConfigMap
+- logs PV/PVC
+- logger service
+- 선택적으로 Phase Daemon
+- logger
+- 9개 task
+
+를 한 번에 적용합니다.
+
+옵션:
+
+```bash
+./deployment/k8s/deploy.sh
+./deployment/k8s/deploy.sh --phase-daemon
+```
+
+중요한 차이:
+
+| 항목 | `deploy-setup.sh` | `deploy.sh` |
+|---|---:|---:|
+| namespace/config/log storage | 적용 | 적용 |
+| SHM PV/PVC `11-shm-pv.yaml` | 적용 | 적용하지 않음 |
+| NRI ConfigMap/DaemonSet | 적용 가능, 기본 on | 적용하지 않음 |
+| logger | 적용 | 적용 |
+| Phase Daemon | 기본 on | 기본 off, `--phase-daemon` 필요 |
+| task 20~28 | 적용하지 않음 | 적용 |
+| core annotation | logger/task에 없음 또는 기본 manifest | 임시 YAML에 동적 삽입 |
+
+따라서 깨끗한 cluster에서 `deploy.sh`만 실행하면 task가 참조하는 `rtacc-shm-pvc`가 없고 NRI도 배포되지 않습니다.
+
+현재 올바른 조합은 최소한:
+
+```text
+deploy-setup.sh로 storage/NRI/daemon 준비
+→ experiment runner 또는 deploy.sh 방식으로 task 적용
+```
+
+입니다. 다만 실험 runner가 `deploy-setup.sh`를 자동 호출하므로 일반 실험에서는 별도 선행 실행이 필요하지 않습니다.
+
+### 3.4 기존 리소스가 있을 때
+
+대부분 `kubectl apply`이므로 같은 이름의 리소스를 update합니다.
+
+덮어쓸 수 있는 주요 리소스:
+
+- `global-env`
+- `phase-offsets`
+- `nri-phase-hook-config`
+- logger/task Deployment
+- NRI/Phase Daemon DaemonSet
+- ClusterRole/Binding
+- PV/PVC 정의
+
+주의점:
+
+- `phase-offsets`의 수동 변경은 다음 `deploy-setup.sh` 실행 때 repository YAML 값으로 되돌아갈 수 있습니다.
+- hook mode도 `12-nri-phase-hook-configmap.yaml`의 `ld-preload` 기본값으로 돌아갑니다.
+- `global-env.ARCH`는 먼저 YAML의 `x86`으로 적용된 뒤 experiment runner가 선택한 architecture로 다시 변경합니다.
+- PV의 hostPath처럼 immutable한 필드가 기존 값과 다르면 `kubectl apply`가 실패할 수 있습니다.
+- Released 상태의 `rtacc-shm-pv`는 `claimRef`를 제거해 재사용하려 합니다.
+- `imagePullPolicy: IfNotPresent` 때문에 같은 tag의 오래된 image가 남아 있으면 새 image가 사용되지 않을 수 있습니다.
+
+### 3.5 `undeploy.sh`
+
+[undeploy.sh](/home/root/kube-phase-align/deployment/k8s/undeploy.sh)가 삭제하는 것:
+
+```bash
+kubectl delete deployment --all -n rtacc
+kubectl delete daemonsets --all -n rtacc
+kubectl delete service --all -n rtacc
+```
+
+즉 이름으로 필터링하지 않고 `rtacc` namespace 안의 모든 Deployment, DaemonSet, Service를 삭제합니다.
+
+남기는 것:
+
+- `rtacc` namespace
+- ConfigMap
+  - `global-env`
+  - `phase-offsets`
+  - `nri-phase-hook-config`
+- 모든 PVC
+- 모든 PV
+- Phase Daemon ServiceAccount
+- ClusterRole/ClusterRoleBinding
+- host `/dev/shm/rtacc` 파일
+- host `/opt/nri/hooks` library/binary
+- `<repo>/logs/k8s` CSV
+- K3s containerd image
+- Docker image
+
+PV reclaim policy도 모두 `Retain`입니다.
+
+### 3.6 `deploy-setup.sh --disable-*`의 삭제 문제
+
+`--disable-nri`는 다음을 삭제합니다.
+
+- NRI DaemonSet
+- `nri-hooks-pv`
+- `nri-hooks-pvc`
+
+그러나 현재 manifest에는 `nri-hooks-pv/pvc`가 없습니다. `nri-phase-hook-config`와 host `/opt/nri/hooks`도 남습니다.
+
+`--disable-phase-daemon`은 DaemonSet, ConfigMap, ServiceAccount를 삭제하지만 RBAC 삭제 이름이 실제 manifest와 다릅니다.
+
+스크립트가 삭제하려는 이름:
+
+```text
+phase-daemon-reader
+phase-daemon-reader-binding
+```
+
+실제 생성 이름:
+
+```text
+phase-daemon-role
+phase-daemon-rolebinding
+```
+
+따라서 실제 ClusterRole과 ClusterRoleBinding은 남습니다.
+
+---
+
+## 4. 최소 실행 예제
+
+### 4.1 최소 안전 범위
+
+새 보드에서는 먼저 4-core `chain3`, 1회, 15초 Scenario 1을 권장할 수 있습니다.
+
+단, runner는 `rtacc` namespace의 Deployment를 광범위하게 삭제하고 host log/SHM을 비우므로 `rtacc`가 전용 namespace인지 먼저 확인해야 합니다.
+
+### 4.2 Vanilla mode
+
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 \
+  --nums 1 \
+  --duration 15 \
+  --arch aadp \
+  --profile chain3 \
+  --mode vanilla
+```
+
+실제 동작:
+
+- `deploy-setup.sh --disable-nri --disable-phase-daemon`
+- logger 배포
+- `sfm`, `planner`, `dasm` 배포
+- 15초 실행
+- CSV/상태 수집
+- 모든 Deployment 삭제
+
+`vanilla` 실행은 기존 NRI 및 daemon 리소스를 비활성화/삭제하므로 이미 phase 실험이 실행 중인 cluster에서는 주의해야 합니다.
+
+### 4.3 LD_PRELOAD phase mode
+
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 \
+  --nums 1 \
+  --duration 15 \
+  --arch aadp \
+  --profile chain3 \
+  --mode phase \
+  --hook-mode ld-preload
+```
+
+실제 동작:
+
+- NRI 및 Phase Daemon 활성화
+- repository의 정적 phase offset 사용
+- `PHASE_HOOK_MODE=ld-preload`
+- NRI DaemonSet rollout restart
+- logger 및 chain3 task 배포
+- 실행·수집·Deployment 삭제
+
+이 명령이 현재 제안 방식의 가장 단순한 기능 실험입니다.
+
+### 4.4 OCI hook 비교 mode
+
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 \
+  --nums 1 \
+  --duration 15 \
+  --arch aadp \
+  --profile chain3 \
+  --mode phase \
+  --hook-mode oci-hook
+```
+
+NRI가 `libphase_hook.so` 대신 legacy `startContainer` hook을 등록합니다.
+
+### 4.5 In-phase 진단 mode
+
+모든 phase를 0으로 바꾸어 injection 경로 자체를 확인합니다.
+
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 \
+  --nums 1 \
+  --duration 15 \
+  --arch aadp \
+  --profile chain3 \
+  --mode in-phase \
+  --hook-mode ld-preload
+```
+
+Runner는 현재 `phase-offsets` ConfigMap의 `.phase` 값을 임시 YAML 변환으로 0으로 바꿉니다.
+
+### 4.6 주요 runner 인자
+
+| 인자 | 의미 |
+|---|---|
+| `--scenario 1` | run마다 task/logger Deployment를 재생성 |
+| `--scenario 2` | run마다 K3s 전체 재시작 |
+| `--nums N` | scenario당 반복 횟수 |
+| `--duration S` | run당 측정 시간, 기본 120초 |
+| `--arch` | `x86`, `agx-orin`, `aadp` |
+| `--mode` | `vanilla`, `in-phase`, `phase` |
+| `--hook-mode` | `ld-preload`, `oci-hook` |
+| `--profile` | `full`, `chain3` |
+| `--setup-host-rt` | root host RT/CPU 설정 실행 |
+
+### 4.7 core binding
+
+Task manifest 자체에는 기본적으로 Pod template `core-id` annotation이 없습니다. 다음 스크립트가 임시 YAML에 삽입합니다.
+
+- [deploy.sh](/home/root/kube-phase-align/deployment/k8s/deploy.sh)
+- [run_k8s_experiments.sh](/home/root/kube-phase-align/experiments/k8s/run_k8s_experiments.sh)
+
+형식:
+
+```yaml
+spec:
+  template:
+    metadata:
+      annotations:
+        core-id: "3"
+```
+
+NRI core-binding plugin이 지원하는 key:
+
+```text
+scheduling.waters2019.io/core-id
+core-id
+cpuset.cpus
+```
+
+Task YAML을 직접 `kubectl apply`하면 core binding annotation이 없으므로 자동 pinning되지 않습니다.
+
+[10-logger-deployment.yaml](/home/root/kube-phase-align/deployment/k8s/10-logger-deployment.yaml)의 `core-id`는 Deployment 최상위 metadata에 있어 Pod annotation으로 전달되지 않습니다. 실제 pinning은 runner/deploy script가 Pod template에 동적으로 삽입할 때 적용됩니다.
+
+---
+
+## 5. 성공 여부 검증
+
+### 5.1 Pod 및 리소스 상태
+
+```bash
+kubectl get pods -n rtacc -o wide
+kubectl get deployments -n rtacc
+kubectl get daemonsets -n rtacc
+kubectl get pvc -n rtacc
+kubectl get pv
+```
+
+더 정확한 readiness 확인:
+
+```bash
+kubectl rollout status daemonset/nri-phase-hook -n rtacc
+kubectl rollout status daemonset/phase-daemon -n rtacc
+kubectl rollout status deployment/logger -n rtacc
+kubectl rollout status deployment/sfm -n rtacc
+kubectl rollout status deployment/planner -n rtacc
+kubectl rollout status deployment/dasm -n rtacc
+```
+
+Runner의 `wait_for_pods()`는 Ready condition이 아니라 `status.phase=Running` Pod 수만 세므로 runner가 성공했다고 출력해도 개별 container readiness와 로그를 다시 확인해야 합니다.
+
+### 5.2 NRI plugin 로그
+
+```bash
+kubectl logs -n rtacc daemonset/nri-phase-hook -c nri-phase-hook
+kubectl logs -n rtacc daemonset/nri-phase-hook -c nri-core-binding
+```
+
+기대할 수 있는 phase injection 로그:
+
+```text
+Injecting phase alignment hook for task: sfm
+LD_PRELOAD=/opt/nri/hooks/libphase_hook.so
+TASK_NAME=sfm
+LD_PRELOAD hook injection CONFIRMED
+```
+
+Core binding 성공 로그:
+
+```text
+Requesting OCI cpuset binding ... CPUs=1
+```
+
+### 5.3 Phase Daemon 로그
+
+```bash
+kubectl logs -n rtacc daemonset/phase-daemon
+```
+
+성공 시 기대 로그:
+
+```text
+Loaded ... phase offsets and ... task periods
+UDS server listening
+Received request for task: sfm
+Task sfm: T0 = <sec>.<nsec>, Phase offset = 19500 us
+```
+
+`Received request`와 정상 T0 응답이 보이면 task hook에서 daemon까지의 경로가 동작한 것입니다.
+
+다음은 실패 신호입니다.
+
+```text
+Task <name> not found in phase offsets
+Error reading request
+Invalid request size
+```
+
+### 5.4 task 로그
+
+```bash
+kubectl logs -n rtacc deployment/sfm
+kubectl logs -n rtacc deployment/planner
+kubectl logs -n rtacc deployment/dasm
+```
+
+Production image는 C++ debug log가 대부분 비활성화되어 있으므로 task 로그만으로 phase 성공 여부를 판단하기 어려울 수 있습니다. NRI와 daemon 로그를 함께 확인해야 합니다.
+
+### 5.5 실제 환경변수와 mount
+
+```bash
+kubectl exec -n rtacc deployment/sfm -- sh -c \
+  'printf "LD_PRELOAD=%s\nTASK_NAME=%s\n" "$LD_PRELOAD" "$TASK_NAME"'
+
+kubectl exec -n rtacc deployment/sfm -- \
+  ls -l /opt/nri/hooks/libphase_hook.so
+
+kubectl exec -n rtacc deployment/sfm -- \
+  ls -l /dev/shm/rtacc/phase-daemon.sock
+```
+
+기대값:
+
+```text
+LD_PRELOAD=/opt/nri/hooks/libphase_hook.so
+TASK_NAME=sfm
+```
+
+OCI hook mode에서는 `LD_PRELOAD`가 설정되지 않고 `TASK_NAME` 및 startContainer hook이 등록되는 것이 정상입니다.
+
+### 5.6 host socket과 NRI socket
+
+```bash
+sudo ls -l /dev/shm/rtacc/phase-daemon.sock
+sudo ls -l /opt/nri/hooks/libphase_hook.so
+sudo ls -l /opt/nri/hooks/phase-alignment-hook
+sudo ls -l /run/nri/nri.sock /var/run/nri/nri.sock
+```
+
+### 5.7 CSV 위치
+
+Logger가 직접 쓰는 host 위치:
+
+```text
+<repository>/logs/k8s/
+```
+
+주요 파일:
+
+```text
+individual_task_<task>.csv
+middle_task_<task>.csv
+e2e_chain_<id>.csv
+```
+
+Experiment runner가 수집한 위치:
+
+```text
+experiments/
+└── experiment_<timestamp>_<mode>_<hook>_<arch>_<profile>/
+    └── scenario1_run_1/
+        ├── e2e_chain_*.csv
+        ├── individual_task_*.csv
+        ├── pod_status.txt
+        ├── k8s_events.txt
+        ├── nri-phase-hook.log
+        ├── nri-core-binding.log
+        └── phase-daemon.log
+```
+
+### 5.8 phase alignment 최종 판단
+
+최소 기능 성공 기준:
+
+1. task container에 `LD_PRELOAD`와 `TASK_NAME`이 있음
+2. hook library와 daemon socket이 task container에서 보임
+3. NRI 로그에 injection confirmed가 있음
+4. daemon 로그에 각 task request와 T0가 있음
+5. `e2e_chain_3.csv`가 생성되고 데이터가 있음
+6. 두 번째 이후 release timestamp가 period를 유지하면서 설정 phase에 맞는지 CSV로 확인
+
+단순 Pod Running만으로는 phase alignment 성공을 증명하지 못합니다.
+
+---
+
+## 6. 위험 명령 목록
+
+| 명령 또는 스크립트 | 위험 |
+|---|---|
+| `scripts/setup/rtacc-realtime-setup.sh` | 모든 CPU governor/min/max frequency와 kernel RT bandwidth를 변경하며 자동 복원하지 않음 |
+| `scripts/setup/install.sh` | systemd service를 설치·활성화·즉시 시작. 현재 project path 계산 문제도 있음 |
+| Docker build script를 `--no-push` 없이 실행 | 기본적으로 GHCR에 image를 push |
+| `docker save -o /tmp/kube-phase-images.tar` | 같은 경로의 기존 tar를 덮어씀 |
+| `k3s ctr images import` | 동일 tag의 K3s image reference를 변경할 수 있음 |
+| `deploy-setup.sh` | 기존 ConfigMap, DaemonSet, logger, PV/PVC를 update |
+| `deploy-setup.sh --disable-nri` | 현재 NRI DaemonSet을 삭제 |
+| `deploy-setup.sh --disable-phase-daemon` | daemon과 phase ConfigMap을 삭제 |
+| `run_k8s_experiments.sh` | `rtacc` namespace의 Deployment를 `--all`로 반복 삭제 |
+| runner `clear_logs()` | `<repo>/logs/k8s/*`를 재귀 삭제 |
+| runner `clear_logs()` | `/dev/shm/rtacc`에서 daemon socket 외 모든 항목 삭제 |
+| runner의 hook mode 변경 | `nri-phase-hook-config`를 변경하고 NRI DaemonSet을 rollout restart |
+| `--scenario 2` | `/usr/local/bin/k3s-killall.sh` 실행 후 K3s 서비스 재시작 |
+| `undeploy.sh` | `rtacc` namespace의 모든 Deployment, DaemonSet, Service 삭제 |
+| NRI init container | host `/opt/nri/hooks`의 동일 이름 파일을 덮어씀 |
+| `kubectl apply` phase ConfigMap | 수동 최적화 phase 값을 repository 기본값으로 되돌릴 수 있음 |
+| Released PV claimRef patch | 과거 claim과 데이터가 연결된 PV를 새 claim에 재사용할 수 있음 |
+
+특히 `run_k8s_experiments.sh`의 `delete_task_deployments()`는 파일명 loop 안에서 매번 다음을 실행합니다.
+
+```bash
+kubectl delete deployment -n rtacc --all
+```
+
+따라서 `rtacc` namespace에 다른 workload가 있으면 함께 삭제됩니다.
+
+Scenario 2는 보드의 전체 K3s workload에 영향을 줍니다. 이 프로젝트 이외의 namespace와 workload도 일시 중단될 수 있습니다.
+
+---
+
+## 7. 현재 보드에서 실행 전에 추가 확인할 사항
+
+### 반드시 백업할 항목
+
+```bash
+kubectl get all -n rtacc -o yaml
+kubectl get configmap global-env phase-offsets nri-phase-hook-config \
+  -n rtacc -o yaml
+kubectl get pvc -n rtacc -o yaml
+kubectl get pv -o yaml
+kubectl get clusterrole phase-daemon-role -o yaml
+kubectl get clusterrolebinding phase-daemon-rolebinding -o yaml
+```
+
+파일 수준에서는 다음을 보존해야 합니다.
+
+```text
+<repo>/logs/k8s/
+<repo>/benchmark/config/
+deployment/k8s/08-phase-daemon-configmap.yaml의 현재 사용값
+/dev/shm/rtacc의 기존 shared-memory 객체
+/opt/nri/hooks의 기존 파일
+K3s/containerd NRI 설정
+```
+
+### 보드별 필수 확인
+
+- `rtacc` namespace가 이 프로젝트 전용인지
+- CPU 0~10이 실제로 존재하는지, 아니면 `chain3`를 써야 하는지
+- 설정 frequency가 보드에서 지원되는 값인지
+- `userspace` governor가 제공되는지
+- K3s NRI plugin과 socket이 실제 활성화됐는지
+- 현재 containerd가 NRI image의 plugin API 버전과 호환되는지
+- repository 절대경로가 Kubernetes node에서 접근 가능한지
+- `/dev/shm/rtacc`와 `/opt/nri`에 기존 중요 데이터가 없는지
+- GHCR image pull 대신 local import를 사용할 것인지
+- 기존 동일 tag image가 K3s containerd에 남아 있는지
+- privileged Pod와 hostPath가 cluster 정책에서 허용되는지
+- `phase-offsets` 값이 현재 보드용인지
+- `hardware.yaml`의 frequency와 `avg_cycles_per_loop`가 현재 보드에 맞는지
+
+현재 저장소만으로 확정할 수 없는 가장 큰 선행 조건은 K3s/containerd의 NRI 활성화 방법입니다. 실제 실험 전에는 NRI plugin 목록과 socket 존재를 먼저 확인하고, 실패할 경우 해당 보드의 K3s 버전에 맞는 containerd NRI 설정을 별도로 확정해야 합니다.

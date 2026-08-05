@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boot-release-probe
+  namespace: boot-release-metric
+  labels:
+    app: boot-release-probe
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: boot-release-probe
+  template:
+    metadata:
+      labels:
+        app: boot-release-probe
+        experiment: boot-release
+    spec:
+      hostPID: true
+      terminationGracePeriodSeconds: 3
+      containers:
+      - name: probe
+        image: localhost/boot-release-probe:v1
+        imagePullPolicy: Never
+        env:
+        - name: BR_TARGET_CPU
+          value: "63"
+        - name: BR_PERIOD_MS
+          value: "500"
+        - name: BR_OUTPUT_DIR
+          value: "/results"
+        securityContext:
+          privileged: true
+          runAsUser: 0
+          capabilities:
+            add:
+            - SYS_NICE
+            - SYS_ADMIN
+            - SYS_RESOURCE
+        volumeMounts:
+        - name: results
+          mountPath: /results
+        - name: host-cgroup
+          mountPath: /host-cgroup
+        - name: host-kernel-sys
+          mountPath: /host-proc-sys-kernel
+      volumes:
+      - name: results
+        hostPath:
+          path: /home/root/kube-phase-align/experiments/boot-release/results
+          type: DirectoryOrCreate
+      - name: host-cgroup
+        hostPath:
+          path: /sys/fs/cgroup/cpu,cpuacct
+          type: Directory
+      - name: host-kernel-sys
+        hostPath:
+          path: /proc/sys/kernel
+          type: Directory
+

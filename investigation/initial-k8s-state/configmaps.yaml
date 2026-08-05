@@ -1,0 +1,114 @@
+apiVersion: v1
+items:
+- apiVersion: v1
+  data:
+    ARCH: aadp
+    ENABLE_ASYNC_LOGGING: "1"
+    HYPER_PERIOD_MS: "1"
+    LOG_BASE_PATH: /app/logs
+    LOGGER_IP: logger-service
+    LOGGER_PORT: "9999"
+    SHARED_MEMORY_BASE_PATH: /dev/shm/rtacc
+    USE_PHASE_DAEMON: "1"
+  kind: ConfigMap
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","data":{"ARCH":"aadp","ENABLE_ASYNC_LOGGING":"1","HYPER_PERIOD_MS":"1","LOGGER_IP":"logger-service","LOGGER_PORT":"9999","LOG_BASE_PATH":"/app/logs","SHARED_MEMORY_BASE_PATH":"/dev/shm/rtacc","USE_PHASE_DAEMON":"1"},"kind":"ConfigMap","metadata":{"annotations":{},"creationTimestamp":"2026-01-28T11:18:27Z","labels":{"app":"rtacc"},"name":"global-env","namespace":"rtacc","resourceVersion":"309970","uid":"25f44fd6-473c-41da-b0c4-3f03510dadcd"}}
+    creationTimestamp: "2026-01-28T11:18:27Z"
+    labels:
+      app: rtacc
+    name: global-env
+    namespace: rtacc
+    resourceVersion: "310035"
+    uid: 25f44fd6-473c-41da-b0c4-3f03510dadcd
+- apiVersion: v1
+  data:
+    ca.crt: |
+      -----BEGIN CERTIFICATE-----
+      MIIBeDCCAR2gAwIBAgIBADAKBggqhkjOPQQDAjAjMSEwHwYDVQQDDBhrM3Mtc2Vy
+      dmVyLWNhQDE3Njc5NDA2NjQwHhcNMjYwMTA5MDYzNzQ0WhcNMzYwMTA3MDYzNzQ0
+      WjAjMSEwHwYDVQQDDBhrM3Mtc2VydmVyLWNhQDE3Njc5NDA2NjQwWTATBgcqhkjO
+      PQIBBggqhkjOPQMBBwNCAAQ21YWfqhlQiMwPF99mnpmNi0oJ4Cm/bbeFlbh/mZed
+      P4w03TgKurH48Lea4eFh/WWzU9pXUxcGikXzhApRgvdxo0IwQDAOBgNVHQ8BAf8E
+      BAMCAqQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUfsAD736TItN0YzwbVr8u
+      KtHMPpIwCgYIKoZIzj0EAwIDSQAwRgIhALYM8nPWccDOTf1GRXUs3JgdHCn3QMxK
+      SJs342NSJbuXAiEAkOBSLPx2RjvxVPASjKPW/aiBvtatT/wOftTOlEaDwiI=
+      -----END CERTIFICATE-----
+  kind: ConfigMap
+  metadata:
+    annotations:
+      kubernetes.io/description: Contains a CA bundle that can be used to verify the
+        kube-apiserver when using internal endpoints such as the internal service
+        IP or kubernetes.default.svc. No other usage is guaranteed across distributions
+        of Kubernetes clusters.
+    creationTimestamp: "2026-01-28T07:13:51Z"
+    name: kube-root-ca.crt
+    namespace: rtacc
+    resourceVersion: "143820"
+    uid: a04b02bb-8a2b-40a7-bf1d-f8f07663ba9b
+- apiVersion: v1
+  data:
+    PHASE_HOOK_MODE: oci-hook
+    TARGET_NAMESPACE: rtacc
+  kind: ConfigMap
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","data":{"PHASE_HOOK_MODE":"oci-hook","TARGET_NAMESPACE":"rtacc"},"kind":"ConfigMap","metadata":{"annotations":{},"creationTimestamp":"2026-01-28T07:19:08Z","name":"nri-phase-hook-config","namespace":"rtacc","resourceVersion":"309972","uid":"e0085bc3-5114-4e69-9df0-e18e10849935"}}
+    creationTimestamp: "2026-01-28T07:19:08Z"
+    name: nri-phase-hook-config
+    namespace: rtacc
+    resourceVersion: "309999"
+    uid: e0085bc3-5114-4e69-9df0-e18e10849935
+- apiVersion: v1
+  data:
+    canbus-polling.hyperperiod: "1200"
+    canbus-polling.init-latency: "800"
+    canbus-polling.period: "10"
+    canbus-polling.phase: "0"
+    dasm.hyperperiod: "13200"
+    dasm.init-latency: "800"
+    dasm.period: "5"
+    dasm.phase: "0"
+    detection.hyperperiod: "600"
+    detection.init-latency: "800"
+    detection.period: "200"
+    detection.phase: "0"
+    ekf.hyperperiod: "13200"
+    ekf.init-latency: "800"
+    ekf.period: "15"
+    ekf.phase: "0"
+    lane.hyperperiod: "330"
+    lane.init-latency: "800"
+    lane.period: "66"
+    lane.phase: "0"
+    lidar-grabber.hyperperiod: "13200"
+    lidar-grabber.init-latency: "800"
+    lidar-grabber.period: "33"
+    lidar-grabber.phase: "0"
+    localization.hyperperiod: "13200"
+    localization.init-latency: "800"
+    localization.period: "400"
+    localization.phase: "0"
+    planner.hyperperiod: "13200"
+    planner.init-latency: "800"
+    planner.period: "15"
+    planner.phase: "0"
+    sfm.hyperperiod: "165"
+    sfm.init-latency: "800"
+    sfm.period: "33"
+    sfm.phase: "0"
+  kind: ConfigMap
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","data":{"canbus-polling.hyperperiod":"1200","canbus-polling.init-latency":"800","canbus-polling.period":"10","canbus-polling.phase":"0","dasm.hyperperiod":"13200","dasm.init-latency":"800","dasm.period":"5","dasm.phase":"0","detection.hyperperiod":"600","detection.init-latency":"800","detection.period":"200","detection.phase":"0","ekf.hyperperiod":"13200","ekf.init-latency":"800","ekf.period":"15","ekf.phase":"0","lane.hyperperiod":"330","lane.init-latency":"800","lane.period":"66","lane.phase":"0","lidar-grabber.hyperperiod":"13200","lidar-grabber.init-latency":"800","lidar-grabber.period":"33","lidar-grabber.phase":"0","localization.hyperperiod":"13200","localization.init-latency":"800","localization.period":"400","localization.phase":"0","planner.hyperperiod":"13200","planner.init-latency":"800","planner.period":"15","planner.phase":"0","sfm.hyperperiod":"165","sfm.init-latency":"800","sfm.period":"33","sfm.phase":"0"},"kind":"ConfigMap","metadata":{"annotations":{},"creationTimestamp":"2026-01-29T07:40:00Z","name":"phase-offsets","namespace":"rtacc","resourceVersion":"270108","uid":"faada025-a748-413e-8f52-7ddb74972ecd"}}
+    creationTimestamp: "2026-01-29T07:40:00Z"
+    name: phase-offsets
+    namespace: rtacc
+    resourceVersion: "309998"
+    uid: faada025-a748-413e-8f52-7ddb74972ecd
+kind: List
+metadata:
+  resourceVersion: ""

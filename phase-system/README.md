@@ -34,7 +34,7 @@ ConfigMap key는 현재 daemon protocol에 맞춰 `<task>.phase`, `<task>.period
 flowchart LR
     subgraph CP[Control plane / configuration]
         CRD[Realtime CRDs<br/>retained, not deployed] -. future .-> CTRL[Kubebuilder controller<br/>phase calculator]
-        STATIC[08-phase-daemon-configmap.yaml<br/>current source]
+        STATIC[benchmark phase preset YAML<br/>current source]
         CTRL -. writes .-> CM[(phase-offsets ConfigMap)]
         STATIC --> CM
     end
@@ -207,7 +207,7 @@ metadata:
 | `in-phase` | on | on | 선택한 hook | phase=0 injection 자체 진단 |
 
 `phase` mode는 controller를 자동 실행해 phase를 계산한다는 뜻이 아니다. 현재는
-`deployment/k8s/08-phase-daemon-configmap.yaml`에 기록된 phase를 사용한다.
+`benchmark/config/benchmarks/<benchmark-id>/phases/*.yaml`에 기록된 phase를 사용한다.
 
 ## 확인과 문제 해결
 

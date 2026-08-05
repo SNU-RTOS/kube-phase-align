@@ -1,0 +1,110 @@
+apiVersion: v1
+items:
+- apiVersion: v1
+  kind: PersistentVolume
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"PersistentVolume","metadata":{"annotations":{},"name":"rtacc-config-pv"},"spec":{"accessModes":["ReadOnlyMany"],"capacity":{"storage":"100Mi"},"hostPath":{"path":"/home/root/workspace/RTACC/config","type":"Directory"},"persistentVolumeReclaimPolicy":"Retain","storageClassName":"manual"}}
+      pv.kubernetes.io/bound-by-controller: "yes"
+    creationTimestamp: "2026-01-28T07:19:01Z"
+    finalizers:
+    - kubernetes.io/pv-protection
+    name: rtacc-config-pv
+    resourceVersion: "143935"
+    uid: 8273b723-069d-43f0-99eb-4b85f1246e32
+  spec:
+    accessModes:
+    - ReadOnlyMany
+    capacity:
+      storage: 100Mi
+    claimRef:
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      name: rtacc-config-pvc
+      namespace: rtacc
+      resourceVersion: "143933"
+      uid: 8a1fefd8-e43c-4763-8566-2e0a1336c2de
+    hostPath:
+      path: /home/root/workspace/RTACC/config
+      type: Directory
+    persistentVolumeReclaimPolicy: Retain
+    storageClassName: manual
+    volumeMode: Filesystem
+  status:
+    lastPhaseTransitionTime: "2026-01-28T07:19:02Z"
+    phase: Bound
+- apiVersion: v1
+  kind: PersistentVolume
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"PersistentVolume","metadata":{"annotations":{},"labels":{"app":"rtacc","component":"logs"},"name":"rtacc-logs-pv"},"spec":{"accessModes":["ReadWriteMany"],"capacity":{"storage":"1Gi"},"hostPath":{"path":"/home/root/workspace/RTACC/logs/k8s","type":"DirectoryOrCreate"},"persistentVolumeReclaimPolicy":"Retain","storageClassName":"manual"}}
+      pv.kubernetes.io/bound-by-controller: "yes"
+    creationTimestamp: "2026-01-28T07:19:04Z"
+    finalizers:
+    - kubernetes.io/pv-protection
+    labels:
+      app: rtacc
+      component: logs
+    name: rtacc-logs-pv
+    resourceVersion: "143944"
+    uid: 2faca5fa-5e4f-4623-abc6-92d47e05ff0f
+  spec:
+    accessModes:
+    - ReadWriteMany
+    capacity:
+      storage: 1Gi
+    claimRef:
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      name: rtacc-logs-pvc
+      namespace: rtacc
+      resourceVersion: "143942"
+      uid: 9258116e-4e06-4ee7-8235-38286d6cf753
+    hostPath:
+      path: /home/root/workspace/RTACC/logs/k8s
+      type: DirectoryOrCreate
+    persistentVolumeReclaimPolicy: Retain
+    storageClassName: manual
+    volumeMode: Filesystem
+  status:
+    lastPhaseTransitionTime: "2026-01-28T07:19:05Z"
+    phase: Bound
+- apiVersion: v1
+  kind: PersistentVolume
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"PersistentVolume","metadata":{"annotations":{},"name":"rtacc-shm-pv"},"spec":{"accessModes":["ReadWriteMany"],"capacity":{"storage":"1Gi"},"hostPath":{"path":"/dev/shm/rtacc","type":"DirectoryOrCreate"},"persistentVolumeReclaimPolicy":"Retain","storageClassName":"manual"}}
+      pv.kubernetes.io/bound-by-controller: "yes"
+    creationTimestamp: "2026-01-28T07:19:08Z"
+    finalizers:
+    - kubernetes.io/pv-protection
+    name: rtacc-shm-pv
+    resourceVersion: "143958"
+    uid: d0e135ec-6365-483c-a49f-b8f255aadde9
+  spec:
+    accessModes:
+    - ReadWriteMany
+    capacity:
+      storage: 1Gi
+    claimRef:
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      name: rtacc-shm-pvc
+      namespace: rtacc
+      resourceVersion: "143956"
+      uid: 39fb1e20-769a-4848-9508-c2ee26b2d64a
+    hostPath:
+      path: /dev/shm/rtacc
+      type: DirectoryOrCreate
+    persistentVolumeReclaimPolicy: Retain
+    storageClassName: manual
+    volumeMode: Filesystem
+  status:
+    lastPhaseTransitionTime: "2026-01-28T07:19:08Z"
+    phase: Bound
+kind: List
+metadata:
+  resourceVersion: ""

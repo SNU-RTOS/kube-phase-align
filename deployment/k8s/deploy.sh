@@ -7,6 +7,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NAMESPACE="rtacc"
 ENABLE_PHASE_DAEMON=false
+BENCHMARK="waters2019"
+TASK_MANIFEST_DIR=""
+PHASE_CONFIG_FILE=""
+TASKS=()
 
 # Core assignments
 declare -A CORE_ASSIGNMENTS=(
@@ -20,6 +24,19 @@ declare -A CORE_ASSIGNMENTS=(
     [26-ekf-deployment.yaml]="8"
     [27-planner-deployment.yaml]="9"
     [28-dasm-deployment.yaml]="10"
+    [30-depth-estimation-deployment.yaml]="2"
+    [31-slam-deployment.yaml]="3"
+    [32-tsp-deployment.yaml]="4"
+    [33-path-planning-deployment.yaml]="5"
+    [34-mpc-deployment.yaml]="6"
+    [40-2d-perception-deployment.yaml]="2"
+    [41-3d-perception-deployment.yaml]="3"
+    [42-perception-fusion-deployment.yaml]="4"
+    [43-tracking-deployment.yaml]="5"
+    [44-prediction-deployment.yaml]="6"
+    [45-planning-deployment.yaml]="7"
+    [46-control-deployment.yaml]="8"
+    [47-localization-deployment.yaml]="9"
 )
 
 # Parse arguments
@@ -29,19 +46,44 @@ while [[ $# -gt 0 ]]; do
             ENABLE_PHASE_DAEMON=true
             shift
             ;;
+        --benchmark)
+            BENCHMARK="$2"
+            shift 2
+            ;;
         *)
             echo "Unknown option: $1"
-            echo "Usage: $0 [--phase-daemon]"
+            echo "Usage: $0 [--phase-daemon] [--benchmark waters2019|autonomous-robot|rtss2021]"
             exit 1
             ;;
     esac
 done
+
+case "$BENCHMARK" in
+    waters2019)
+        TASKS=(detection sfm lane lidar-grabber canbus-polling localization ekf planner dasm)
+        PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/waters2019/phases/default.yaml"
+        ;;
+    autonomous-robot)
+        TASKS=(depth-estimation slam tsp path-planning mpc)
+        PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/autonomous-robot/phases/default.yaml"
+        ;;
+    rtss2021)
+        TASKS=(2d-perception 3d-perception perception-fusion tracking prediction planning control localization)
+        PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/rtss2021/phases/default.yaml"
+        ;;
+    *)
+        echo "[ERROR] Invalid benchmark: $BENCHMARK"
+        exit 1
+        ;;
+esac
+TASK_MANIFEST_DIR="$SCRIPT_DIR/benchmarks/$BENCHMARK"
 
 echo "=========================================="
 echo "  rtacc Kubernetes Deployment"
 echo "=========================================="
 echo ""
 echo "PROJECT_ROOT: $PROJECT_ROOT"
+echo "Benchmark: $BENCHMARK"
 echo "Phase Daemon: $ENABLE_PHASE_DAEMON"
 echo ""
 
@@ -127,7 +169,7 @@ if [ "$ENABLE_PHASE_DAEMON" = true ]; then
     sleep 1
 
     echo "  Creating Phase Offsets ConfigMap..."
-    kubectl apply -f "$SCRIPT_DIR/08-phase-daemon-configmap.yaml"
+    kubectl apply -f "$PHASE_CONFIG_FILE"
     sleep 1
 
     echo "  Creating Phase Daemon DaemonSet..."
@@ -162,7 +204,7 @@ combined_yaml=$(mktemp)
 > "$combined_yaml"  # Empty the file
 
 # Process all YAML files and combine them
-for yaml_file in "$SCRIPT_DIR"/2{0,1,2,3,4,5,6,7,8}-*-deployment.yaml; do
+for yaml_file in "$TASK_MANIFEST_DIR"/*-deployment.yaml; do
     if [ -f "$yaml_file" ]; then
         filename=$(basename "$yaml_file")
         core="${CORE_ASSIGNMENTS[$filename]}"
@@ -194,7 +236,7 @@ echo "  Waiting for deployments to be ready"
 echo "=========================================="
 echo ""
 
-TASKS=(logger detection sfm lane lidar-grabber canbus-polling localization ekf planner dasm)
+TASKS=(logger "${TASKS[@]}")
 TIMEOUT=120
 
 for task in "${TASKS[@]}"; do

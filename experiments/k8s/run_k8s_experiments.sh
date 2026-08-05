@@ -33,7 +33,10 @@
 #   --arch ARCH             Target architecture: x86, agx-orin, or aadp (default: x86)
 #   --mode MODE             Experiment mode: vanilla, in-phase, or phase (default: phase)
 #   --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for in-phase/phase)
-#   --profile PROFILE       Task/core profile: full or chain3 (default: full)
+#   --benchmark BENCHMARK   waters2019, autonomous-robot, or rtss2021 (default: waters2019)
+#   --profile PROFILE       full, chain1, chain2, or chain3 (benchmark-dependent)
+#   --phase-preset PRESET   default, in-phase, optimal, or worst
+#   --phase-file FILE       Custom phase-offset ConfigMap YAML
 #   --duration SECONDS      Measurement duration per run (default: 120)
 
 set -e
@@ -45,6 +48,7 @@ set -e
 # Base directory
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 K8S_DIR="$BASE_DIR/deployment/k8s"
+K8S_BENCHMARK_DIR="$K8S_DIR/benchmarks"
 PHASE_SYSTEM_DIR="$BASE_DIR/phase-system"
 PHASE_HOOKS_DIR="$PHASE_SYSTEM_DIR/hooks"
 EXPERIMENTS_BASE_DIR="$BASE_DIR/experiments"
@@ -53,6 +57,7 @@ NAMESPACE="rtacc"
 
 # Experiment-specific directory (will be set in main())
 EXPERIMENTS_DIR=""
+RUN_START_TIME=""
 
 # Default values
 SCENARIOS=""
@@ -62,12 +67,15 @@ ARCH="x86"  # x86 or agx-orin
 MODE="phase"  # vanilla, in-phase, or phase (default)
 HOOK_MODE="ld-preload"  # oci-hook or ld-preload (default)
 TASK_PROFILE="full"  # full or chain3
+BENCHMARK="waters2019"
+PHASE_PRESET="default"
+PHASE_FILE=""
+PHASE_CONFIG_FILE=""
 SETUP_HOST_RT=false
-
-# AGX Orin SSH Configuration
-ORIN_SSH_HOST="rtos-orin1@147.46.89.166"
-ORIN_SSH_PORT="50023"
-ORIN_WORKSPACE="/home/rtos-orin1/workspace/RTACC"
+RESET_INFRASTRUCTURE=true
+GIT_HASH="$(git -C "$BASE_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+TASK_IMAGE="ghcr.io/snu-rtos/rtacc:${GIT_HASH}"
+LOGGER_IMAGE="ghcr.io/snu-rtos/rtacc:logger-${GIT_HASH}"
 
 # Core assignments
 declare -A CORE_ASSIGNMENTS=(
@@ -81,44 +89,264 @@ declare -A CORE_ASSIGNMENTS=(
     ["26-ekf-deployment.yaml"]="8"
     ["27-planner-deployment.yaml"]="9"
     ["28-dasm-deployment.yaml"]="10"
+    ["30-depth-estimation-deployment.yaml"]="2"
+    ["31-slam-deployment.yaml"]="3"
+    ["32-tsp-deployment.yaml"]="4"
+    ["33-path-planning-deployment.yaml"]="5"
+    ["34-mpc-deployment.yaml"]="6"
+    ["40-2d-perception-deployment.yaml"]="2"
+    ["41-3d-perception-deployment.yaml"]="3"
+    ["42-perception-fusion-deployment.yaml"]="4"
+    ["43-tracking-deployment.yaml"]="5"
+    ["44-prediction-deployment.yaml"]="6"
+    ["45-planning-deployment.yaml"]="7"
+    ["46-control-deployment.yaml"]="8"
+    ["47-localization-deployment.yaml"]="9"
 )
 
 # Deployment manifests selected by the task/core profile. The full profile is
 # for the AADP target. chain3 is the 4-core functional-test profile:
 # logger=0, sfm=1, planner=2, dasm=3.
 TASK_MANIFESTS=()
+TASK_NAMES=()
+TASK_MANIFEST_DIR=""
+declare -A TASK_PERIODS_MS=(
+    ["detection"]="200"
+    ["sfm"]="33"
+    ["lane"]="66"
+    ["lidar-grabber"]="33"
+    ["canbus-polling"]="10"
+    ["localization"]="400"
+    ["ekf"]="15"
+    ["planner"]="15"
+    ["dasm"]="5"
+    ["depth-estimation"]="500"
+    ["slam"]="1000"
+    ["tsp"]="10000"
+    ["path-planning"]="2000"
+    ["mpc"]="40"
+    ["2d-perception"]="33"
+    ["3d-perception"]="100"
+    ["perception-fusion"]="100"
+    ["tracking"]="100"
+    ["prediction"]="100"
+    ["planning"]="100"
+    ["control"]="10"
+    ["rtss2021/localization"]="100"
+)
 
 configure_task_profile() {
-    case "$TASK_PROFILE" in
+    TASK_MANIFEST_DIR="$K8S_BENCHMARK_DIR/$BENCHMARK"
+
+    if [ "$BENCHMARK" = "waters2019" ]; then
+        case "$TASK_PROFILE" in
+            full)
+                TASK_MANIFESTS=(
+                    "20-detection-deployment.yaml"
+                    "21-sfm-deployment.yaml"
+                    "22-lane-deployment.yaml"
+                    "23-lidar-grabber-deployment.yaml"
+                    "24-canbus-polling-deployment.yaml"
+                    "25-localization-deployment.yaml"
+                    "26-ekf-deployment.yaml"
+                    "27-planner-deployment.yaml"
+                    "28-dasm-deployment.yaml"
+                )
+                TASK_NAMES=(
+                    detection sfm lane lidar-grabber canbus-polling
+                    localization ekf planner dasm
+                )
+                ;;
+            chain3)
+                TASK_MANIFESTS=(
+                    "21-sfm-deployment.yaml"
+                    "27-planner-deployment.yaml"
+                    "28-dasm-deployment.yaml"
+                )
+                TASK_NAMES=(sfm planner dasm)
+                CORE_ASSIGNMENTS["21-sfm-deployment.yaml"]="1"
+                CORE_ASSIGNMENTS["27-planner-deployment.yaml"]="2"
+                CORE_ASSIGNMENTS["28-dasm-deployment.yaml"]="3"
+                ;;
+            *)
+                log_error "Invalid waters2019 profile: $TASK_PROFILE (must be full or chain3)"
+                return 1
+                ;;
+        esac
+        return
+    fi
+
+    if [ "$BENCHMARK" = "autonomous-robot" ]; then
+      case "$TASK_PROFILE" in
         full)
             TASK_MANIFESTS=(
-                "20-detection-deployment.yaml"
-                "21-sfm-deployment.yaml"
-                "22-lane-deployment.yaml"
-                "23-lidar-grabber-deployment.yaml"
-                "24-canbus-polling-deployment.yaml"
-                "25-localization-deployment.yaml"
-                "26-ekf-deployment.yaml"
-                "27-planner-deployment.yaml"
-                "28-dasm-deployment.yaml"
+                "30-depth-estimation-deployment.yaml"
+                "31-slam-deployment.yaml"
+                "32-tsp-deployment.yaml"
+                "33-path-planning-deployment.yaml"
+                "34-mpc-deployment.yaml"
             )
+            TASK_NAMES=(depth-estimation slam tsp path-planning mpc)
+            ;;
+        chain1)
+            TASK_MANIFESTS=(
+                "30-depth-estimation-deployment.yaml"
+                "34-mpc-deployment.yaml"
+            )
+            TASK_NAMES=(depth-estimation mpc)
+            CORE_ASSIGNMENTS["30-depth-estimation-deployment.yaml"]="1"
+            CORE_ASSIGNMENTS["34-mpc-deployment.yaml"]="2"
+            ;;
+        chain2)
+            TASK_MANIFESTS=(
+                "31-slam-deployment.yaml"
+                "33-path-planning-deployment.yaml"
+                "34-mpc-deployment.yaml"
+            )
+            TASK_NAMES=(slam path-planning mpc)
+            CORE_ASSIGNMENTS["31-slam-deployment.yaml"]="1"
+            CORE_ASSIGNMENTS["33-path-planning-deployment.yaml"]="2"
+            CORE_ASSIGNMENTS["34-mpc-deployment.yaml"]="3"
             ;;
         chain3)
             TASK_MANIFESTS=(
-                "21-sfm-deployment.yaml"
-                "27-planner-deployment.yaml"
-                "28-dasm-deployment.yaml"
+                "32-tsp-deployment.yaml"
+                "33-path-planning-deployment.yaml"
+                "34-mpc-deployment.yaml"
             )
-            CORE_ASSIGNMENTS["logger"]="0"
-            CORE_ASSIGNMENTS["21-sfm-deployment.yaml"]="1"
-            CORE_ASSIGNMENTS["27-planner-deployment.yaml"]="2"
-            CORE_ASSIGNMENTS["28-dasm-deployment.yaml"]="3"
+            TASK_NAMES=(tsp path-planning mpc)
+            CORE_ASSIGNMENTS["32-tsp-deployment.yaml"]="1"
+            CORE_ASSIGNMENTS["33-path-planning-deployment.yaml"]="2"
+            CORE_ASSIGNMENTS["34-mpc-deployment.yaml"]="3"
             ;;
         *)
-            log_error "Invalid task profile: $TASK_PROFILE (must be full or chain3)"
+            log_error "Invalid autonomous-robot profile: $TASK_PROFILE (must be full, chain1, chain2, or chain3)"
+            return 1
+            ;;
+      esac
+      return
+    fi
+
+    case "$TASK_PROFILE" in
+        full)
+            TASK_MANIFESTS=(
+                "40-2d-perception-deployment.yaml"
+                "41-3d-perception-deployment.yaml"
+                "42-perception-fusion-deployment.yaml"
+                "43-tracking-deployment.yaml"
+                "44-prediction-deployment.yaml"
+                "45-planning-deployment.yaml"
+                "46-control-deployment.yaml"
+                "47-localization-deployment.yaml"
+            )
+            TASK_NAMES=(2d-perception 3d-perception perception-fusion tracking prediction planning control localization)
+            ;;
+        chain1)
+            TASK_MANIFESTS=(
+                "40-2d-perception-deployment.yaml"
+                "42-perception-fusion-deployment.yaml"
+                "43-tracking-deployment.yaml"
+                "44-prediction-deployment.yaml"
+                "45-planning-deployment.yaml"
+                "46-control-deployment.yaml"
+            )
+            TASK_NAMES=(2d-perception perception-fusion tracking prediction planning control)
+            CORE_ASSIGNMENTS["40-2d-perception-deployment.yaml"]="1"
+            CORE_ASSIGNMENTS["42-perception-fusion-deployment.yaml"]="2"
+            CORE_ASSIGNMENTS["43-tracking-deployment.yaml"]="3"
+            CORE_ASSIGNMENTS["44-prediction-deployment.yaml"]="4"
+            CORE_ASSIGNMENTS["45-planning-deployment.yaml"]="5"
+            CORE_ASSIGNMENTS["46-control-deployment.yaml"]="6"
+            ;;
+        chain2)
+            TASK_MANIFESTS=(
+                "41-3d-perception-deployment.yaml"
+                "42-perception-fusion-deployment.yaml"
+                "43-tracking-deployment.yaml"
+                "44-prediction-deployment.yaml"
+                "45-planning-deployment.yaml"
+                "46-control-deployment.yaml"
+            )
+            TASK_NAMES=(3d-perception perception-fusion tracking prediction planning control)
+            CORE_ASSIGNMENTS["41-3d-perception-deployment.yaml"]="1"
+            CORE_ASSIGNMENTS["42-perception-fusion-deployment.yaml"]="2"
+            CORE_ASSIGNMENTS["43-tracking-deployment.yaml"]="3"
+            CORE_ASSIGNMENTS["44-prediction-deployment.yaml"]="4"
+            CORE_ASSIGNMENTS["45-planning-deployment.yaml"]="5"
+            CORE_ASSIGNMENTS["46-control-deployment.yaml"]="6"
+            ;;
+        chain3)
+            TASK_MANIFESTS=(
+                "47-localization-deployment.yaml"
+                "45-planning-deployment.yaml"
+                "46-control-deployment.yaml"
+            )
+            TASK_NAMES=(localization planning control)
+            CORE_ASSIGNMENTS["47-localization-deployment.yaml"]="1"
+            CORE_ASSIGNMENTS["45-planning-deployment.yaml"]="2"
+            CORE_ASSIGNMENTS["46-control-deployment.yaml"]="3"
+            ;;
+        *)
+            log_error "Invalid rtss2021 profile: $TASK_PROFILE (must be full, chain1, chain2, or chain3)"
             return 1
             ;;
     esac
+}
+
+configure_phase_file() {
+    if [ "$MODE" = "in-phase" ] && [ "$BENCHMARK" = "autonomous-robot" ] && [ -z "$PHASE_FILE" ]; then
+        PHASE_PRESET="in-phase"
+    fi
+
+    if [ -n "$PHASE_FILE" ]; then
+        PHASE_CONFIG_FILE="$(realpath -m "$PHASE_FILE")"
+        PHASE_PRESET="custom"
+    elif [ "$BENCHMARK" = "autonomous-robot" ]; then
+        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/autonomous-robot/phases/${PHASE_PRESET}.yaml"
+    else
+        if [ "$PHASE_PRESET" != "default" ]; then
+            log_error "$BENCHMARK supports --phase-preset default; use --phase-file for another ConfigMap"
+            return 1
+        fi
+        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/$BENCHMARK/phases/default.yaml"
+    fi
+
+    if [ ! -f "$PHASE_CONFIG_FILE" ]; then
+        log_error "Phase ConfigMap file not found: $PHASE_CONFIG_FILE"
+        return 1
+    fi
+
+    local phase_tasks=()
+    if [ "$BENCHMARK" = "waters2019" ]; then
+        phase_tasks=(detection sfm lane lidar-grabber canbus-polling localization ekf planner dasm)
+    elif [ "$BENCHMARK" = "autonomous-robot" ]; then
+        phase_tasks=(depth-estimation slam tsp path-planning mpc)
+    else
+        phase_tasks=(2d-perception 3d-perception perception-fusion tracking prediction planning control localization)
+    fi
+
+    local task phase_us period_ms expected_period
+    for task in "${phase_tasks[@]}"; do
+        phase_us="$(sed -nE "s/^[[:space:]]*${task}\\.phase:[[:space:]]*\"?([0-9]+)\"?.*/\\1/p" "$PHASE_CONFIG_FILE" | head -1)"
+        period_ms="$(sed -nE "s/^[[:space:]]*${task}\\.period:[[:space:]]*\"?([0-9]+)\"?.*/\\1/p" "$PHASE_CONFIG_FILE" | head -1)"
+        if [ "$BENCHMARK" = "rtss2021" ] && [ "$task" = "localization" ]; then
+            expected_period="${TASK_PERIODS_MS[rtss2021/localization]}"
+        else
+            expected_period="${TASK_PERIODS_MS[$task]}"
+        fi
+        if [ -z "$phase_us" ] || [ -z "$period_ms" ]; then
+            log_error "$PHASE_CONFIG_FILE is missing $task.phase or $task.period"
+            return 1
+        fi
+        if [ "$period_ms" -ne "$expected_period" ]; then
+            log_error "$task period=$period_ms ms, expected $expected_period ms"
+            return 1
+        fi
+        if [ "$phase_us" -ge $((period_ms * 1000)) ]; then
+            log_error "$task phase=$phase_us us must be smaller than its period"
+            return 1
+        fi
+    done
 }
 
 # =========================================
@@ -127,7 +355,7 @@ configure_task_profile() {
 
 print_usage() {
     cat << EOF
-Usage: $0 --scenario <scenarios> --nums <num_runs> [--arch <arch>] [--mode <mode>] [--hook-mode <hook_mode>]
+Usage: $0 --scenario <scenarios> --nums <num_runs> [options]
 
 Arguments:
   --scenario SCENARIOS    Comma-separated scenario numbers (1, 2, or 1,2) [required]
@@ -135,9 +363,15 @@ Arguments:
   --arch ARCH             Target architecture: x86, agx-orin, or aadp (default: x86)
   --mode MODE             Experiment mode: vanilla, in-phase, or phase (default: phase)
   --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for in-phase/phase)
-  --profile PROFILE       Task/core profile: full or chain3 (default: full)
+  --benchmark NAME        waters2019, autonomous-robot, or rtss2021 (default: waters2019)
+  --profile PROFILE       Task/core profile (default: full)
+  --phase-preset PRESET   Autonomous Robot preset: default, in-phase, optimal, or worst
+  --phase-file FILE       Custom phase-offset ConfigMap YAML (overrides preset)
   --duration SECONDS      Measurement duration per run (default: 120)
   --setup-host-rt         Explicitly run the privileged host RT/CPU setup first
+  --reuse-infrastructure  Keep existing rtacc namespace/PVs instead of resetting
+  --task-image IMAGE      Task image (default: ghcr.io/snu-rtos/rtacc:<git-hash>)
+  --logger-image IMAGE    Logger image (default: ghcr.io/snu-rtos/rtacc:logger-<git-hash>)
 
 Modes:
   vanilla:   NRI plugin disabled, phase daemon disabled
@@ -165,14 +399,26 @@ Examples:
   $0 --scenario 1 --nums 10 --mode phase              # Full phase system (same as default)
   $0 --scenario 1 --nums 10 --mode phase --hook-mode oci-hook   # Full phase system with OCI hook
   $0 --scenario 1 --nums 3 --arch aadp --profile chain3 --duration 20
+  $0 --scenario 1 --nums 30 --duration 60 --arch aadp \\
+     --benchmark autonomous-robot --profile full --mode phase \\
+     --hook-mode ld-preload --phase-preset optimal
 
 Scenarios:
   1: Quick Deployment - Deploy all tasks once per run
   2: K3s Cluster Restart - Full cluster restart between runs
 
 Profiles:
-  full:   all benchmark tasks; requires the AADP full core map (logger=0, tasks=2..10)
-  chain3: sfm -> planner -> dasm; four-core validation profile (logger=0, tasks=1..3)
+  waters2019:
+    full, chain3 (sfm -> planner -> dasm)
+  autonomous-robot:
+    full, chain1 (depth-estimation -> mpc),
+    chain2 (slam -> path-planning -> mpc),
+    chain3 (tsp -> path-planning -> mpc)
+  rtss2021:
+    full,
+    chain1 (2d-perception -> perception-fusion -> tracking -> prediction -> planning -> control),
+    chain2 (3d-perception -> perception-fusion -> tracking -> prediction -> planning -> control),
+    chain3 (localization -> planning -> control)
 EOF
 }
 
@@ -230,12 +476,34 @@ while [[ $# -gt 0 ]]; do
             fi
             shift 2
             ;;
-        --profile)
-            TASK_PROFILE="$2"
-            if [[ "$TASK_PROFILE" != "full" && "$TASK_PROFILE" != "chain3" ]]; then
-                log_error "Invalid profile: $TASK_PROFILE (must be full or chain3)"
+        --benchmark)
+            BENCHMARK="$2"
+            if [[ "$BENCHMARK" != "waters2019" && "$BENCHMARK" != "autonomous-robot" && "$BENCHMARK" != "rtss2021" ]]; then
+                log_error "Invalid benchmark: $BENCHMARK (must be waters2019, autonomous-robot, or rtss2021)"
                 exit 1
             fi
+            shift 2
+            ;;
+        --profile)
+            TASK_PROFILE="$2"
+            if [[ "$TASK_PROFILE" != "full" && "$TASK_PROFILE" != "chain1" &&
+                  "$TASK_PROFILE" != "chain2" && "$TASK_PROFILE" != "chain3" ]]; then
+                log_error "Invalid profile: $TASK_PROFILE"
+                exit 1
+            fi
+            shift 2
+            ;;
+        --phase-preset)
+            PHASE_PRESET="$2"
+            if [[ "$PHASE_PRESET" != "default" && "$PHASE_PRESET" != "in-phase" &&
+                  "$PHASE_PRESET" != "optimal" && "$PHASE_PRESET" != "worst" ]]; then
+                log_error "Invalid phase preset: $PHASE_PRESET"
+                exit 1
+            fi
+            shift 2
+            ;;
+        --phase-file)
+            PHASE_FILE="$2"
             shift 2
             ;;
         --duration)
@@ -249,6 +517,18 @@ while [[ $# -gt 0 ]]; do
         --setup-host-rt)
             SETUP_HOST_RT=true
             shift
+            ;;
+        --reuse-infrastructure)
+            RESET_INFRASTRUCTURE=false
+            shift
+            ;;
+        --task-image)
+            TASK_IMAGE="$2"
+            shift 2
+            ;;
+        --logger-image)
+            LOGGER_IMAGE="$2"
+            shift 2
             ;;
         --help|-h)
             print_usage
@@ -299,6 +579,20 @@ setup_environment() {
     return 0
 }
 
+verify_local_images() {
+    local image
+
+    for image in "$TASK_IMAGE" "$LOGGER_IMAGE"; do
+        if ! sudo k3s ctr images list -q 2>/dev/null | grep -Fx "$image" >/dev/null; then
+            log_error "Required image is not present in K3s containerd: $image"
+            log_error "Build/import the current commit image or pass --task-image/--logger-image."
+            return 1
+        fi
+    done
+
+    log_success "Using current-commit images: $TASK_IMAGE, $LOGGER_IMAGE"
+}
+
 update_configmap_arch() {
     log_info "Updating ConfigMap with ARCH: $ARCH"
 
@@ -328,20 +622,9 @@ cleanup() {
     echo ""
     log_info "Cleanup signal received. Cleaning up..."
 
-    # Delete deployments 20-28
-    log_info "Deleting task deployments..."
-    for i in {20..28}; do
-        kubectl delete deployment -n $NAMESPACE --all --ignore-not-found=true 2>/dev/null || true
-    done
-
-    # Delete logger
-    kubectl delete deployment logger -n $NAMESPACE --ignore-not-found=true 2>/dev/null || true
-
-    # Delete services
-    kubectl delete service -n $NAMESPACE --all --ignore-not-found=true 2>/dev/null || true
-
-    # Delete configmap (our specific configmap)
-    kubectl delete configmap global-env -n $NAMESPACE --ignore-not-found=true 2>/dev/null || true
+    # Keep infrastructure intact; remove only experiment Deployments.
+    log_info "Deleting experiment deployments..."
+    kubectl delete deployment -n "$NAMESPACE" --all --ignore-not-found=true 2>/dev/null || true
 
     log_success "Cleanup complete"
     exit 1
@@ -369,41 +652,61 @@ setup_infrastructure() {
     log_info "Step 2: Calling deploy-setup.sh for base infrastructure (mode: $MODE)..."
 
     # Build deploy-setup.sh command based on mode
-    local deploy_setup_cmd="$K8S_DIR/deploy-setup.sh"
+    local deploy_setup_args=("--phase-config" "$PHASE_CONFIG_FILE")
+    if [ "$RESET_INFRASTRUCTURE" = true ]; then
+        deploy_setup_args+=("--reset")
+    fi
 
     case "$MODE" in
         vanilla)
-            log_info "  Mode: vanilla (NRI plugin disabled, phase daemon disabled)"
-            deploy_setup_cmd="$deploy_setup_cmd --disable-nri --disable-phase-daemon"
+            log_info "  Mode: vanilla (phase injection disabled; common core binding retained)"
+            deploy_setup_args+=("--enable-nri" "--disable-phase-daemon")
             ;;
         in-phase)
             log_info "  Mode: in-phase (NRI plugin enabled, phase daemon enabled with zero offsets)"
-            deploy_setup_cmd="$deploy_setup_cmd --enable-nri --enable-phase-daemon"
+            deploy_setup_args+=("--enable-nri" "--enable-phase-daemon")
             ;;
         phase)
             log_info "  Mode: phase (NRI plugin enabled, phase daemon enabled with calculated offsets)"
-            deploy_setup_cmd="$deploy_setup_cmd --enable-nri --enable-phase-daemon"
+            deploy_setup_args+=("--enable-nri" "--enable-phase-daemon")
             ;;
     esac
 
-    if ! $deploy_setup_cmd; then
+    if ! "$K8S_DIR/deploy-setup.sh" "${deploy_setup_args[@]}"; then
         log_error "Infrastructure setup failed"
         return 1
     fi
 
-    # 3. Modify phase offsets if in-phase mode (set to 0)
+    # Keep core placement identical in vanilla mode while disabling only the
+    # phase injection plugin. The core-binding sidecar remains active.
+    if [ "$MODE" = "vanilla" ]; then
+        kubectl patch configmap nri-phase-hook-config -n "$NAMESPACE" \
+            --type merge -p '{"data":{"TARGET_NAMESPACE":"__disabled__"}}'
+        kubectl rollout restart daemonset/nri-phase-hook -n "$NAMESPACE"
+        kubectl rollout status daemonset/nri-phase-hook -n "$NAMESPACE" --timeout=60s
+    fi
+
+    # 3. Apply benchmark-specific periods and phase offsets. deploy-setup.sh
+    # installs this same configuration before the daemon starts; re-applying it
+    # here keeps the selected preset explicit in the experiment trace.
+    if [ "$MODE" != "vanilla" ]; then
+        log_info "Step 3: Applying phase configuration: $PHASE_CONFIG_FILE"
+        kubectl apply -f "$PHASE_CONFIG_FILE"
+    fi
+
+    # in-phase is a semantic mode, so it always wins over a preset/custom file.
     if [ "$MODE" = "in-phase" ]; then
-        log_info "Step 3: Setting phase offsets to 0 for in-phase mode..."
+        log_info "Step 3.1: Setting every selected benchmark phase to 0..."
         local temp_configmap=$(mktemp)
         kubectl get configmap phase-offsets -n $NAMESPACE -o yaml 2>/dev/null | \
             sed 's/^\([[:space:]]*[a-z-]*\.phase:[[:space:]]*\)"[0-9]*"/\1"0"/' > "$temp_configmap"
-        kubectl apply -f "$temp_configmap" 2>/dev/null || true
+        kubectl apply -f "$temp_configmap"
         rm "$temp_configmap"
         log_success "Phase offsets set to 0"
     elif [ "$MODE" = "phase" ]; then
-        log_info "Step 3: Using calculated phase offsets from ConfigMap"
+        log_info "Step 3.1: Using phase preset '$PHASE_PRESET'"
     else
-        log_info "Step 3: Skipping phase offset configuration (vanilla mode - no phase daemon)"
+        log_info "Step 3: Skipping phase configuration (vanilla mode - no phase daemon)"
     fi
 
     # 3.5. Update hook mode if not vanilla
@@ -419,10 +722,10 @@ setup_infrastructure() {
         # Restart NRI plugin DaemonSet to apply the new hook mode
         log_info "Restarting NRI plugin DaemonSet..."
         kubectl rollout restart daemonset -n $NAMESPACE nri-phase-hook 2>/dev/null || true
-        sleep 5
+        kubectl rollout status daemonset/nri-phase-hook -n "$NAMESPACE" --timeout=60s
         log_success "NRI plugin DaemonSet restarted"
     else
-        log_info "Step 3.5: Skipping hook mode configuration (vanilla mode - NRI disabled)"
+        log_info "Step 3.5: Skipping hook mode configuration (vanilla phase injection disabled)"
     fi
 
     # 4. Update ConfigMap with correct ARCH value
@@ -444,9 +747,10 @@ deploy_logger() {
 
     # Add core-id annotation to template.metadata using sed
     # Insert annotations after "metadata:" line in template section
-    sed '/^  template:$/,/^  [^ ]/ {
+    sed -e '/^  template:$/,/^  [^ ]/ {
         /^    metadata:$/ a\      annotations:\n        core-id: "'$logger_core'"
-    }' "$K8S_DIR/10-logger-deployment.yaml" > "$temp_yaml"
+    }' -e "s|image: ghcr.io/snu-rtos/rtacc:logger|image: $LOGGER_IMAGE|" \
+        "$K8S_DIR/10-logger-deployment.yaml" > "$temp_yaml"
 
     kubectl apply -f "$temp_yaml"
     rm "$temp_yaml"
@@ -464,7 +768,7 @@ deploy_tasks() {
 
     # Process all YAML files and combine them
     for filename in "${TASK_MANIFESTS[@]}"; do
-        local yaml_file="$K8S_DIR/$filename"
+        local yaml_file="$TASK_MANIFEST_DIR/$filename"
         if [ -f "$yaml_file" ]; then
             local core="${CORE_ASSIGNMENTS[$filename]}"
 
@@ -475,9 +779,10 @@ deploy_tasks() {
                 cat "$yaml_file" >> "$combined_yaml"
             else
                 # Add core-id annotation to template.metadata using sed
-                sed '/^  template:$/,/^  [^ ]/ {
+                sed -e '/^  template:$/,/^  [^ ]/ {
                     /^    metadata:$/ a\      annotations:\n        core-id: "'$core'"
-                }' "$yaml_file" >> "$combined_yaml"
+                }' -e "s|image: ghcr.io/snu-rtos/rtacc:latest|image: $TASK_IMAGE|" \
+                    "$yaml_file" >> "$combined_yaml"
             fi
             # Add YAML separator between documents
             echo "---" >> "$combined_yaml"
@@ -494,41 +799,27 @@ deploy_tasks() {
 }
 
 delete_task_deployments() {
-    log_info "Deleting task deployments (20-28)..."
+    log_info "Deleting benchmark task deployments..."
 
-    for i in {20..28}; do
-        kubectl delete deployment -n $NAMESPACE --all --ignore-not-found=true 2>/dev/null || true
-    done
+    kubectl delete deployment -n "$NAMESPACE" --all --ignore-not-found=true 2>/dev/null || true
 
     sleep 2
     log_success "Task deployments deleted"
 }
 
-wait_for_pods() {
-    local expected_count=$1
-    local timeout=${2:-120}
-    local elapsed=0
+wait_for_deployments() {
+    local timeout="$1"
+    shift
 
-    log_info "Waiting for $expected_count pods to be ready (timeout: ${timeout}s)..."
-
-    while [ $elapsed -lt $timeout ]; do
-        local ready_count=$(kubectl get pods -n $NAMESPACE --field-selector=status.phase=Running 2>/dev/null | grep -v NAME | wc -l || echo 0)
-
-        if [ "$ready_count" -ge "$expected_count" ]; then
-            log_success "All $ready_count pods are ready"
-            sleep 3  # Additional wait for initialization
-            return 0
+    for deployment in "$@"; do
+        log_info "Waiting for deployment/$deployment..."
+        if ! kubectl rollout status "deployment/$deployment" -n "$NAMESPACE" \
+            --timeout="${timeout}s"; then
+            log_error "deployment/$deployment did not become Available"
+            kubectl get pods -n "$NAMESPACE" -l "app=$deployment" -o wide || true
+            return 1
         fi
-
-        sleep 2
-        elapsed=$((elapsed + 2))
-        echo -n "."
     done
-
-    echo ""
-    log_error "Timeout waiting for pods. Current status:"
-    kubectl get pods -n $NAMESPACE || true
-    return 1
 }
 
 collect_logs() {
@@ -538,6 +829,25 @@ collect_logs() {
 
     log_info "Collecting logs for scenario $scenario, run $run_number..."
     mkdir -p "$result_dir"
+
+    {
+        echo "benchmark=$BENCHMARK"
+        echo "profile=$TASK_PROFILE"
+        echo "mode=$MODE"
+        echo "hook_mode=$HOOK_MODE"
+        echo "phase_preset=$PHASE_PRESET"
+        echo "phase_config_file=$PHASE_CONFIG_FILE"
+        echo "architecture=$ARCH"
+        echo "task_image=$TASK_IMAGE"
+        echo "logger_image=$LOGGER_IMAGE"
+        echo "duration_seconds=$EXEC_TIME"
+        echo "run_start_time=$RUN_START_TIME"
+    } > "$result_dir/run.env"
+
+    if [ "$MODE" != "vanilla" ]; then
+        kubectl get configmap phase-offsets -n "$NAMESPACE" -o yaml \
+            > "$result_dir/phase-offsets.yaml" 2>&1 || true
+    fi
 
     # Copy logs
     if [ -d "$HOST_LOGS_DIR" ] && [ -n "$(ls -A "$HOST_LOGS_DIR" 2>/dev/null)" ]; then
@@ -559,13 +869,16 @@ collect_logs() {
     # without relying on the current cluster log buffer.
     if kubectl get daemonset nri-phase-hook -n $NAMESPACE >/dev/null 2>&1; then
         kubectl logs -n $NAMESPACE daemonset/nri-phase-hook -c nri-phase-hook \
+            --since-time="$RUN_START_TIME" \
             > "$result_dir/nri-phase-hook.log" 2>&1 || true
         kubectl logs -n $NAMESPACE daemonset/nri-phase-hook -c nri-core-binding \
+            --since-time="$RUN_START_TIME" \
             > "$result_dir/nri-core-binding.log" 2>&1 || true
     fi
 
     if kubectl get daemonset phase-daemon -n $NAMESPACE >/dev/null 2>&1; then
         kubectl logs -n $NAMESPACE daemonset/phase-daemon \
+            --since-time="$RUN_START_TIME" \
             > "$result_dir/phase-daemon.log" 2>&1 || true
     fi
 }
@@ -601,13 +914,14 @@ run_scenario_1() {
         log_info "========================================"
 
         clear_logs
+        RUN_START_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
         # Deploy logger first
         log_info "Deploying logger..."
         deploy_logger
 
         # Wait for logger to be ready
-        if ! wait_for_pods 1 60; then
+        if ! wait_for_deployments 60 logger; then
             log_error "Logger failed to start"
             failed_count=$((failed_count + 1))
             continue
@@ -617,8 +931,7 @@ run_scenario_1() {
         deploy_tasks
 
         # Wait for logger plus the tasks selected by the profile.
-        local expected_pods=$((1 + ${#TASK_MANIFESTS[@]}))
-        if ! wait_for_pods "$expected_pods" 120; then
+        if ! wait_for_deployments 120 "${TASK_NAMES[@]}"; then
             log_error "Failed to start pods in run $run"
             failed_count=$((failed_count + 1))
             continue
@@ -634,6 +947,18 @@ run_scenario_1() {
 
         # Collect logs
         collect_logs "$run" "1"
+
+        # A run is successful only when live RT/core state and every expected
+        # E2E chain file pass verification.
+        local result_dir="$EXPERIMENTS_DIR/scenario1_run_${run}"
+        if ! bash "$BASE_DIR/experiments/k8s/verify_k8s_run.sh" \
+            --result-dir "$result_dir" --benchmark "$BENCHMARK" --profile "$TASK_PROFILE" \
+            --mode "$MODE" --hook-mode "$HOOK_MODE"; then
+            log_error "Verification failed in run $run (see $result_dir/verification.txt)"
+            failed_count=$((failed_count + 1))
+            kubectl delete deployment -n $NAMESPACE --all --ignore-not-found=true 2>/dev/null || true
+            continue
+        fi
 
         # Delete all deployments (including logger) for clean slate next run
         log_info "Cleaning up all deployments for next run..."
@@ -653,7 +978,7 @@ run_scenario_1() {
     log_info "Failed: $failed_count"
     log_info "Results in: $EXPERIMENTS_DIR/scenario1_run_*"
 
-    return 0
+    [ "$failed_count" -eq 0 ]
 }
 
 # =========================================
@@ -712,15 +1037,14 @@ run_scenario_2() {
     deploy_logger
 
     # Wait for logger to be ready
-    if ! wait_for_pods 1 60; then
+    if ! wait_for_deployments 60 logger; then
         log_error "Logger failed to start during warmup"
         return 1
     fi
 
     deploy_tasks
 
-    local expected_pods=$((1 + ${#TASK_MANIFESTS[@]}))
-    if ! wait_for_pods "$expected_pods" 120; then
+    if ! wait_for_deployments 120 "${TASK_NAMES[@]}"; then
         log_error "Warmup failed"
         return 1
     fi
@@ -747,9 +1071,10 @@ run_scenario_2() {
         # Clear logs after cluster restart (before pod recovery)
         log_info "Clearing logs after cluster restart..."
         clear_logs
+        RUN_START_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
         # Wait for pods to recover (K8s auto-redeploys)
-        if ! wait_for_pods "$expected_pods" 120; then
+        if ! wait_for_deployments 120 logger "${TASK_NAMES[@]}"; then
             log_error "Pods failed to recover in run $run"
             failed_count=$((failed_count + 1))
             continue
@@ -764,7 +1089,7 @@ run_scenario_2() {
         deploy_logger
 
         # Wait for logger to be ready
-        if ! wait_for_pods 1 60; then
+        if ! wait_for_deployments 60 logger; then
             log_error "Logger failed to restart in run $run"
             failed_count=$((failed_count + 1))
             continue
@@ -781,6 +1106,15 @@ run_scenario_2() {
         # Collect logs
         collect_logs "$run" "2"
 
+        local result_dir="$EXPERIMENTS_DIR/scenario2_run_${run}"
+        if ! bash "$BASE_DIR/experiments/k8s/verify_k8s_run.sh" \
+            --result-dir "$result_dir" --benchmark "$BENCHMARK" --profile "$TASK_PROFILE" \
+            --mode "$MODE" --hook-mode "$HOOK_MODE"; then
+            log_error "Verification failed in run $run (see $result_dir/verification.txt)"
+            failed_count=$((failed_count + 1))
+            continue
+        fi
+
         success_count=$((success_count + 1))
         log_success "Run $run/$NUM_RUNS completed"
     done
@@ -794,7 +1128,7 @@ run_scenario_2() {
     log_info "Failed: $failed_count"
     log_info "Results in: $EXPERIMENTS_DIR/scenario2_run_*"
 
-    return 0
+    [ "$failed_count" -eq 0 ]
 }
 
 # =========================================
@@ -802,15 +1136,18 @@ run_scenario_2() {
 # =========================================
 
 main() {
+    configure_task_profile
+    configure_phase_file
+
     # Create experiment-specific directory with timestamp
     local timestamp=$(date +"%Y%m%d_%H%M%S")
     local experiment_name="experiment_${timestamp}"
 
     # Add suffix based on mode, hook mode (if applicable), and architecture
     if [ "$MODE" != "vanilla" ]; then
-        experiment_name="${experiment_name}_${MODE}_${HOOK_MODE}_${ARCH}_${TASK_PROFILE}"
+        experiment_name="${experiment_name}_${BENCHMARK}_${MODE}_${HOOK_MODE}_${PHASE_PRESET}_${ARCH}_${TASK_PROFILE}"
     else
-        experiment_name="${experiment_name}_${MODE}_${ARCH}_${TASK_PROFILE}"
+        experiment_name="${experiment_name}_${BENCHMARK}_${MODE}_${ARCH}_${TASK_PROFILE}"
     fi
 
     EXPERIMENTS_DIR="$EXPERIMENTS_BASE_DIR/$experiment_name"
@@ -818,18 +1155,24 @@ main() {
     log_info "========================================"
     log_info "K8s Experiment Runner"
     log_info "========================================"
+    log_info "Benchmark: $BENCHMARK"
     log_info "Mode: $MODE"
     log_info "Hook Mode: $HOOK_MODE"
     log_info "Architecture: $ARCH"
     log_info "Task profile: $TASK_PROFILE"
+    log_info "Phase preset: $PHASE_PRESET"
+    log_info "Phase config: $PHASE_CONFIG_FILE"
     log_info "Scenarios: $SCENARIOS"
     log_info "Runs per scenario: $NUM_RUNS"
     log_info "Execution time per run: ${EXEC_TIME}s"
+    log_info "Task image: $TASK_IMAGE"
+    log_info "Logger image: $LOGGER_IMAGE"
     log_info ""
     log_info "Configuration:"
     case "$MODE" in
         vanilla)
-            log_info "  - NRI Plugin: Disabled"
+            log_info "  - Phase Injection: Disabled"
+            log_info "  - NRI Core Binding: Enabled (common to all modes)"
             log_info "  - Phase Daemon: Disabled"
             log_info "  - Hook Mode: N/A (vanilla mode)"
             ;;
@@ -842,7 +1185,7 @@ main() {
         phase)
             log_info "  - NRI Plugin: Enabled"
             log_info "  - Phase Daemon: Enabled"
-            log_info "  - Phase Offsets: Calculated (full phase system)"
+            log_info "  - Phase Offsets: $PHASE_PRESET ($PHASE_CONFIG_FILE)"
             log_info "  - Hook Mode: $HOOK_MODE"
             ;;
     esac
@@ -854,7 +1197,7 @@ main() {
     mkdir -p "$EXPERIMENTS_DIR"
     mkdir -p "$HOST_LOGS_DIR"
 
-    configure_task_profile
+    verify_local_images
 
     local overall_success=0
     local overall_failed=0
@@ -919,7 +1262,8 @@ main() {
     log_info "Total scenario runs: $(find "$EXPERIMENTS_DIR" -maxdepth 1 -type d -name "scenario*_run_*" 2>/dev/null | wc -l)"
     echo ""
     log_success "Experiment execution completed"
+
+    [ "$overall_failed" -eq 0 ]
 }
 
 main "$@"
-exit 0

@@ -1,0 +1,42 @@
+RUN_ID=final-chain3-20260723_220008
+RUN_LOG_DIR=/home/root/workspace/RTACC/logs/k8s/final-chain3-20260723_220008
+EVIDENCE_DIR=/home/root/kube-phase-align/investigation/final-chain3-20260723_220008
+
+Deployments:
+sfm image=localhost/rtacc-local:68c2793 core-id=1
+planner image=localhost/rtacc-local:68c2793 core-id=2
+dasm image=localhost/rtacc-local:68c2793 core-id=3
+
+Processes:
+--- sfm
+    PID    PPID CLS RTPRIO PSR COMMAND         COMMAND
+      1       0  FF     99   1 main            /app/main /app/config/tasks/sfm.yaml
+    101       0  TS      -   1 ps              ps -eo pid,ppid,cls,rtprio,psr,comm,args
+--- planner
+    PID    PPID CLS RTPRIO PSR COMMAND         COMMAND
+      1       0  FF     99   2 main            /app/main /app/config/tasks/planner.yaml
+    101       0  TS      -   2 ps              ps -eo pid,ppid,cls,rtprio,psr,comm,args
+--- dasm
+    PID    PPID CLS RTPRIO PSR COMMAND         COMMAND
+      1       0  FF     99   3 main            /app/main /app/config/tasks/dasm.yaml
+    102       0  TS      -   3 ps              ps -eo pid,ppid,cls,rtprio,psr,comm,args
+
+Parent RT budgets:
+940000
+940000
+
+E2E statistics:
+{
+  "evaluated_samples": 5000,
+  "minimum_us": 16439.0,
+  "mean_us": 36569.3972,
+  "median_us": 36567.0,
+  "p95_us": 53556.0,
+  "p99_us": 56621.0,
+  "maximum_us": 56641.0,
+  "unique_source_jobs": 759,
+  "mean_sink_reads_per_source": 6.587615283267457,
+  "maximum_sink_reads_per_source": 9,
+  "latency_over_100ms": 0,
+  "latency_over_500ms": 0
+}

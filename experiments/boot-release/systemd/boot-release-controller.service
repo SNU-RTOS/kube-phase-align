@@ -1,0 +1,17 @@
+[Unit]
+Description=Bounded boot-to-first-release experiment controller
+After=k3s.service
+Requires=k3s.service
+ConditionPathExists=/home/root/kube-phase-align/experiments/boot-release/results/controller/state
+
+[Service]
+Type=oneshot
+ExecStart=/home/root/kube-phase-align/experiments/boot-release/scripts/reboot_controller.sh --boot
+CPUAffinity=0
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=420
+
+[Install]
+WantedBy=multi-user.target
+

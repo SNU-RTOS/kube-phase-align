@@ -21,12 +21,14 @@
  *   - SCHED_TYPE: Scheduler type (default: fifo)
  *   - ENABLE_ASYNC_LOGGING: Enable UDP logging (default: 1)
  *   - SHARED_MEMORY_PATH: SHM base path (default: /dev/shm/rtacc)
+ *   - HARDWARE_CONFIG_PATH: hardware.yaml path (default: benchmark/config/hardware.yaml)
  */
 
 void printUsage(const char* program_name) {
     DEBUG_LOG_CERR << "Usage: " << program_name << " <config_path>\n\n";
     DEBUG_LOG_CERR << "Example:\n";
-    DEBUG_LOG_CERR << "  " << program_name << " benchmark/config/tasks/detection.yaml\n\n";
+    DEBUG_LOG_CERR << "  " << program_name
+                   << " benchmark/config/benchmarks/waters2019/tasks/detection.yaml\n\n";
     DEBUG_LOG_CERR << "Environment Variables:\n";
     DEBUG_LOG_CERR << "  ARCH                     Architecture (aadp|x86|agx-orin|rpi4)\n";
     DEBUG_LOG_CERR << "  LOGGER_IP                Logger server IP\n";

@@ -450,7 +450,7 @@ struct LogMessage {
 ### Task YAML 구조
 
 ```yaml
-# config/tasks/detection.yaml
+# benchmark/config/benchmarks/waters2019/tasks/detection.yaml
 task:
   name: "detection"
   type: "SOURCE"             # SOURCE, MIDDLE, SINK
@@ -492,7 +492,7 @@ runtime:
 ### Planner YAML (SINK, Multiple Inputs)
 
 ```yaml
-# config/tasks/planner.yaml
+# benchmark/config/benchmarks/waters2019/tasks/planner.yaml
 task:
   name: "planner"
   type: "SINK"               # SINK는 출력 없음
@@ -571,7 +571,7 @@ export ARCH=aadp
 export LOGGER_IP=127.0.0.1
 export OFFSET_FOR_PHASE_MS=42.0
 
-sudo ./build/task-runner config/tasks/detection.yaml
+sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/detection.yaml
 ```
 
 ### 실행 (전체 Chain)
@@ -581,21 +581,21 @@ sudo ./build/task-runner config/tasks/detection.yaml
 ./build/logger_server &
 
 # 2. Chain 1 (LiDAR → Localization → EKF → Planner)
-OFFSET_FOR_PHASE_MS=35.0 sudo ./build/task-runner config/tasks/lidar-grabber.yaml &
-OFFSET_FOR_PHASE_MS=28.0 sudo ./build/task-runner config/tasks/localization.yaml &
-OFFSET_FOR_PHASE_MS=20.0 sudo ./build/task-runner config/tasks/ekf.yaml &
+OFFSET_FOR_PHASE_MS=35.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/lidar-grabber.yaml &
+OFFSET_FOR_PHASE_MS=28.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/localization.yaml &
+OFFSET_FOR_PHASE_MS=20.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/ekf.yaml &
 
 # 3. Chain 3 (SFM → Planner)
-OFFSET_FOR_PHASE_MS=15.0 sudo ./build/task-runner config/tasks/sfm.yaml &
+OFFSET_FOR_PHASE_MS=15.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/sfm.yaml &
 
 # 4. Chain 4 (Lane → Planner)
-OFFSET_FOR_PHASE_MS=10.0 sudo ./build/task-runner config/tasks/lane.yaml &
+OFFSET_FOR_PHASE_MS=10.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/lane.yaml &
 
 # 5. Chain 5 (Detection → Planner)
-OFFSET_FOR_PHASE_MS=42.0 sudo ./build/task-runner config/tasks/detection.yaml &
+OFFSET_FOR_PHASE_MS=42.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/detection.yaml &
 
 # 6. Planner (SINK)
-OFFSET_FOR_PHASE_MS=0.0 sudo ./build/task-runner config/tasks/planner.yaml &
+OFFSET_FOR_PHASE_MS=0.0 sudo ./build/task-runner benchmark/config/benchmarks/waters2019/tasks/planner.yaml &
 ```
 
 ---

@@ -1,0 +1,43 @@
+# Benchmark 문서
+
+이 디렉터리는 공통 TaskRunner와 phase-alignment system 위에서 실행되는 세
+benchmark의 설계와 사용법을 동일한 수준에서 정리한다.
+
+| Benchmark ID | 태스크 수 | Chain 수 | 설정 | 보고서 |
+|---|---:|---:|---|---|
+| `waters2019` | 9 | 5 (원본 DAG 경로는 8) | `benchmark/config/benchmarks/waters2019` | [WATERS 2019](WATERS_2019_BENCHMARK_REPORT_KO.md) |
+| `autonomous-robot` | 5 | 3 | `benchmark/config/benchmarks/autonomous-robot` | [Autonomous Robot](AUTONOMOUS_ROBOT_BENCHMARK_KO.md) |
+| `rtss2021` | 8 | 3 | `benchmark/config/benchmarks/rtss2021` | [RTSS 2021](RTSS_2021_BENCHMARK_KO.md) |
+
+세 benchmark는 다음과 같은 공통 디렉터리 규칙을 사용한다.
+
+```text
+benchmark/config/benchmarks/<benchmark-id>/
+├── tasks/       # 태스크별 period, 통신, CPU/GPU phase 정의
+└── phases/      # native(.conf), Kubernetes(.yaml) phase preset
+
+deployment/k8s/benchmarks/<benchmark-id>/
+└── *-deployment.yaml
+```
+
+공통 하드웨어 모델과 container entrypoint는 각각
+`benchmark/config/hardware.yaml`, `benchmark/config/rt-entrypoint.sh`에 있다.
+
+## 실행 선택
+
+두 실행 경로 모두 `--benchmark` 값으로 동일한 benchmark ID를 받는다.
+
+```bash
+# Native
+sudo ./experiments/native/run_all_tasks.sh --benchmark waters2019
+sudo ./experiments/native/run_all_tasks.sh --benchmark autonomous-robot
+sudo ./experiments/native/run_all_tasks.sh --benchmark rtss2021 --arch aadp
+
+# Kubernetes experiment
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 1 --benchmark waters2019
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 1 --benchmark autonomous-robot
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 1 --benchmark rtss2021 --arch aadp
+```

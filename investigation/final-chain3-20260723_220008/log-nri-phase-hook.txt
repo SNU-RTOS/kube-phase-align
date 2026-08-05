@@ -1,0 +1,608 @@
+[NRI-PhaseHook] Installing phase hook binaries...
+'/opt/nri/hooks/libphase_hook.so' -> '/host/opt/nri/hooks/libphase_hook.so'
+'/opt/nri/hooks/phase-alignment-hook' -> '/host/opt/nri/hooks/phase-alignment-hook'
+[NRI-PhaseHook] Installation complete
+  LD_PRELOAD Library: /opt/nri/hooks/libphase_hook.so
+  OCI Hook Binary: /opt/nri/hooks/phase-alignment-hook
+
+Note: NRI plugins run inside DaemonSet container, not copied to host
+2026/07/23 10:50:58 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:50:58 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:50:58 [PhaseHookPlugin] Container ID: a16d97740e1ffc4b08d1f8adba6edab5948d61f2c01066612fa28d3a2b35693a
+2026/07/23 10:50:58 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:50:58 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:50:58 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:50:58 [PhaseHookPlugin] ===================================
+2026/07/23 10:50:58 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:50:58 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:50:58 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:50:58 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:50:58 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:50:58 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:50:58 [PhaseHookPlugin] Container ID: 0e620e68629caa000f75d0950b940ac1ec3b712d039213c1d6d3286a0f68f5f0
+2026/07/23 10:50:58 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:50:58 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:50:58 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:50:58 [PhaseHookPlugin] ===================================
+2026/07/23 10:51:12 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:51:12 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:51:12 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:51:12 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:51:12 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:51:12 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:51:12 [PhaseHookPlugin] Container ID: 1cc2681ab624b49ffc9c84c2ddec0c96b1c29e01f8aa8a3c4e8806abd4438407
+2026/07/23 10:51:12 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:51:12 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:51:12 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:51:12 [PhaseHookPlugin] ===================================
+2026/07/23 10:51:39 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:51:39 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:51:39 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:51:39 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:51:39 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:51:39 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:51:39 [PhaseHookPlugin] Container ID: 2d8fce139d44eed187ec18bdbbdcc048b6ab56fe7bd38d89827823b16ec99964
+2026/07/23 10:51:39 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:51:39 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:51:39 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:51:39 [PhaseHookPlugin] ===================================
+2026/07/23 10:52:21 [PhaseHookPlugin] Stopping pod sandbox: 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:52:23 [PhaseHookPlugin] Running pod sandbox: 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080 (namespace: rtacc)
+2026/07/23 10:52:23 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:52:23 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:52:23 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:52:23 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:52:23 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:52:23 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:52:23 [PhaseHookPlugin] Container ID: edb552222b4f8dc7adf05e6472ed790a5ba6febb4a90e598c1ea92a7511caf83
+2026/07/23 10:52:23 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:52:23 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:52:23 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:52:23 [PhaseHookPlugin] ===================================
+2026/07/23 10:52:23 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:52:23 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:52:23 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:52:23 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:52:23 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:52:23 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:52:23 [PhaseHookPlugin] Container ID: 5649664bb3ec4ef77dcd5f018a51922d83c9cce2ce62d2fb4e0436013d869ecd
+2026/07/23 10:52:23 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:52:23 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:52:23 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:52:23 [PhaseHookPlugin] ===================================
+2026/07/23 10:52:37 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:52:37 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:52:37 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:52:37 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:52:37 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:52:37 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:52:37 [PhaseHookPlugin] Container ID: f22a508c3a180843f194fc709ac1d35f8b2d814bca234710c61ea564e97b2282
+2026/07/23 10:52:37 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:52:37 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:52:37 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:52:37 [PhaseHookPlugin] ===================================
+2026/07/23 10:52:44 [PhaseHookPlugin] Removing pod sandbox: 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:53:06 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:53:06 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:53:06 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:53:06 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:53:06 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:53:06 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:53:06 [PhaseHookPlugin] Container ID: 3750a71d929e433e57832fd0b93eb2f808717c1f2cf953a3ba23fd9fb2665c3e
+2026/07/23 10:53:06 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:53:06 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:53:06 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:53:06 [PhaseHookPlugin] ===================================
+2026/07/23 10:53:47 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:53:47 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:53:47 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:53:47 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:53:47 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:53:47 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:53:47 [PhaseHookPlugin] Container ID: 40516c9ed5da13254f660c0ef429ba2dbb2e13776d7ddbb1f696e7245adb47eb
+2026/07/23 10:53:47 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:53:47 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:53:47 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:53:47 [PhaseHookPlugin] ===================================
+2026/07/23 10:54:18 [PhaseHookPlugin] Stopping pod sandbox: c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:54:44 [PhaseHookPlugin] Removing pod sandbox: c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:55:15 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:55:15 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:55:15 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:55:15 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:55:15 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:55:15 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:55:15 [PhaseHookPlugin] Container ID: c83561c4351cc6896d69365c6b6a8a7ff04024f3abc3d277f555bbe4ec08e8b1
+2026/07/23 10:55:15 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:55:15 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:55:15 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:55:15 [PhaseHookPlugin] ===================================
+2026/07/23 10:58:00 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 10:58:00 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 10:58:00 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 10:58:00 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 10:58:00 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 10:58:00 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 10:58:00 [PhaseHookPlugin] Container ID: cee5344d9ca5e08d473cf8fec2281217444af427cd422c7c7cd3ee9f98d339b3
+2026/07/23 10:58:00 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 10:58:00 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 10:58:00 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 10:58:00 [PhaseHookPlugin] ===================================
+2026/07/23 11:03:08 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 11:03:08 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:03:08 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:03:08 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 11:03:08 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:03:08 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:03:08 [PhaseHookPlugin] Container ID: 158040db05b2dcca94049a15eb888ed0566d065fc66f683f840420e0895283c4
+2026/07/23 11:03:08 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 11:03:08 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:03:08 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:03:08 [PhaseHookPlugin] ===================================
+2026/07/23 11:08:02 [PhaseHookPlugin] Stopping pod sandbox: 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 11:08:03 [PhaseHookPlugin] Running pod sandbox: 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654 (namespace: rtacc)
+2026/07/23 11:08:03 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 11:08:03 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:08:03 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:08:03 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 11:08:03 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:08:03 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:08:03 [PhaseHookPlugin] Container ID: e6b33412ea9f1b148a67944f048957176df9ad7d82f8b16dfd87cbdd2827fe42
+2026/07/23 11:08:03 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 11:08:03 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:08:03 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:08:03 [PhaseHookPlugin] ===================================
+2026/07/23 11:08:44 [PhaseHookPlugin] Removing pod sandbox: 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 11:09:03 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 11:09:03 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:09:03 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:09:03 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 11:09:03 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:09:03 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:09:03 [PhaseHookPlugin] Container ID: 410cf4fd89a5716cb7ba47b7bd5589f63059e731cb52e100a10ed8ae82c6eef6
+2026/07/23 11:09:03 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 11:09:03 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:09:03 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:09:03 [PhaseHookPlugin] ===================================
+2026/07/23 11:10:16 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 11:10:16 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:10:16 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:10:16 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 11:10:16 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:10:16 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:10:16 [PhaseHookPlugin] Container ID: 6d5114d4c23338d6ac72b0b5a0c49bda0e234687bf921594bee556fd68e2e6c3
+2026/07/23 11:10:16 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 11:10:16 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:10:16 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:10:16 [PhaseHookPlugin] ===================================
+2026/07/23 11:11:16 [PhaseHookPlugin] Stopping pod sandbox: 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:11:17 [PhaseHookPlugin] Running pod sandbox: 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1 (namespace: rtacc)
+2026/07/23 11:11:17 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 11:11:17 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:11:17 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:11:17 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 11:11:17 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:11:17 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:11:17 [PhaseHookPlugin] Container ID: c21521b269e73895ad5899e94a5609125884b19097346bf4a89d1314e4e13b4a
+2026/07/23 11:11:17 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 11:11:17 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:11:17 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:11:17 [PhaseHookPlugin] ===================================
+2026/07/23 11:11:44 [PhaseHookPlugin] Removing pod sandbox: 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:26:17 [PhaseHookPlugin] Running pod sandbox: 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb (namespace: rtacc)
+2026/07/23 11:26:17 [PhaseHookPlugin] Injecting phase alignment hook for task: planner (mode: oci-hook)
+2026/07/23 11:26:17 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:26:17 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:26:17 [PhaseHookPlugin]   TASK_NAME=planner
+2026/07/23 11:26:17 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:26:17 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:26:17 [PhaseHookPlugin] Container ID: c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e
+2026/07/23 11:26:17 [PhaseHookPlugin] Task Name: planner
+2026/07/23 11:26:17 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:26:17 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:26:17 [PhaseHookPlugin] ===================================
+2026/07/23 11:34:12 [PhaseHookPlugin] Running pod sandbox: 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916 (namespace: rtacc)
+2026/07/23 11:34:12 [PhaseHookPlugin] Injecting phase alignment hook for task: dasm (mode: oci-hook)
+2026/07/23 11:34:12 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 11:34:12 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 11:34:12 [PhaseHookPlugin]   TASK_NAME=dasm
+2026/07/23 11:34:12 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 11:34:12 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 11:34:12 [PhaseHookPlugin] Container ID: dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71
+2026/07/23 11:34:12 [PhaseHookPlugin] Task Name: dasm
+2026/07/23 11:34:12 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 11:34:12 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 11:34:12 [PhaseHookPlugin] ===================================
+2026/07/23 11:45:35 [PhaseHookPlugin] Stopping pod sandbox: ed1692666998b9215a02e3d926ce66946a6651dac329d9d751a4267ee20412d0
+2026/07/23 11:45:36 [PhaseHookPlugin] Running pod sandbox: 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59 (namespace: rtacc)
+2026/07/23 11:45:44 [PhaseHookPlugin] Removing pod sandbox: ed1692666998b9215a02e3d926ce66946a6651dac329d9d751a4267ee20412d0
+2026/07/23 12:20:50 [PhaseHookPlugin] Stopping pod sandbox: 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59
+2026/07/23 12:20:51 [PhaseHookPlugin] Running pod sandbox: 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1 (namespace: rtacc)
+2026/07/23 12:21:44 [PhaseHookPlugin] Removing pod sandbox: 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59
+2026/07/23 12:22:22 [PhaseHookPlugin] Stopping pod sandbox: 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 12:22:23 [PhaseHookPlugin] Running pod sandbox: ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d (namespace: rtacc)
+2026/07/23 12:22:23 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 12:22:23 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 12:22:23 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 12:22:23 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 12:22:23 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 12:22:23 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 12:22:23 [PhaseHookPlugin] Container ID: 32c6368067608639beb32fc72274745a62737733a08d5e0f04940152de14d680
+2026/07/23 12:22:23 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 12:22:23 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 12:22:23 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 12:22:23 [PhaseHookPlugin] ===================================
+2026/07/23 12:22:44 [PhaseHookPlugin] Removing pod sandbox: 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 12:38:41 [PhaseHookPlugin] Stopping pod sandbox: 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb
+2026/07/23 12:38:42 [PhaseHookPlugin] Running pod sandbox: ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb (namespace: rtacc)
+2026/07/23 12:38:42 [PhaseHookPlugin] Injecting phase alignment hook for task: planner (mode: oci-hook)
+2026/07/23 12:38:42 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 12:38:42 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 12:38:42 [PhaseHookPlugin]   TASK_NAME=planner
+2026/07/23 12:38:42 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 12:38:42 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 12:38:42 [PhaseHookPlugin] Container ID: f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220
+2026/07/23 12:38:42 [PhaseHookPlugin] Task Name: planner
+2026/07/23 12:38:42 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 12:38:42 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 12:38:42 [PhaseHookPlugin] ===================================
+2026/07/23 12:38:44 [PhaseHookPlugin] Removing pod sandbox: 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb
+2026/07/23 12:39:53 [PhaseHookPlugin] Stopping pod sandbox: 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916
+2026/07/23 12:39:54 [PhaseHookPlugin] Running pod sandbox: 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b (namespace: rtacc)
+2026/07/23 12:39:54 [PhaseHookPlugin] Injecting phase alignment hook for task: dasm (mode: oci-hook)
+2026/07/23 12:39:54 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 12:39:54 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 12:39:54 [PhaseHookPlugin]   TASK_NAME=dasm
+2026/07/23 12:39:54 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 12:39:54 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 12:39:54 [PhaseHookPlugin] Container ID: 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b
+2026/07/23 12:39:54 [PhaseHookPlugin] Task Name: dasm
+2026/07/23 12:39:54 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 12:39:54 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 12:39:54 [PhaseHookPlugin] ===================================
+2026/07/23 12:40:44 [PhaseHookPlugin] Removing pod sandbox: 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916
+2026/07/23 13:00:08 [PhaseHookPlugin] Stopping pod sandbox: ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 13:00:08 [PhaseHookPlugin] Stopping pod sandbox: 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b
+2026/07/23 13:00:08 [PhaseHookPlugin] Stopping pod sandbox: ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb
+2026/07/23 13:00:40 [PhaseHookPlugin] Stopping pod sandbox: 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1
+2026/07/23 13:00:41 [PhaseHookPlugin] Running pod sandbox: 9d962080eb4edc1e09af02c108b482d93c30e9343509b9c5b2f826aa6c5d6c2a (namespace: rtacc)
+2026/07/23 13:00:42 [PhaseHookPlugin] Running pod sandbox: 7d03f75ed276b48dc4477d1e861e49ec4b99eed23d6e8e26746e8faab81887aa (namespace: rtacc)
+2026/07/23 13:00:42 [PhaseHookPlugin] Injecting phase alignment hook for task: sfm (mode: oci-hook)
+2026/07/23 13:00:42 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 13:00:42 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 13:00:42 [PhaseHookPlugin]   TASK_NAME=sfm
+2026/07/23 13:00:42 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 13:00:42 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 13:00:42 [PhaseHookPlugin] Container ID: 0f6fb96065c74ef7b765ed3f0348a52fc56ac884c3a44a12b5d2395d5822abec
+2026/07/23 13:00:42 [PhaseHookPlugin] Task Name: sfm
+2026/07/23 13:00:42 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 13:00:42 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 13:00:42 [PhaseHookPlugin] ===================================
+2026/07/23 13:00:44 [PhaseHookPlugin] Removing pod sandbox: ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 13:00:44 [PhaseHookPlugin] Removing pod sandbox: 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b
+2026/07/23 13:00:45 [PhaseHookPlugin] Removing pod sandbox: 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1
+2026/07/23 13:00:45 [PhaseHookPlugin] Removing pod sandbox: ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb
+2026/07/23 13:00:58 [PhaseHookPlugin] Running pod sandbox: e1bcf956e612e7e12e3d6c6c3aa61aec55030a7347bb4a8de93fa9bcd492ca0f (namespace: rtacc)
+2026/07/23 13:00:58 [PhaseHookPlugin] Injecting phase alignment hook for task: planner (mode: oci-hook)
+2026/07/23 13:00:58 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 13:00:58 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 13:00:58 [PhaseHookPlugin]   TASK_NAME=planner
+2026/07/23 13:00:58 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 13:00:58 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 13:00:58 [PhaseHookPlugin] Container ID: 19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081
+2026/07/23 13:00:58 [PhaseHookPlugin] Task Name: planner
+2026/07/23 13:00:58 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 13:00:58 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 13:00:58 [PhaseHookPlugin] ===================================
+2026/07/23 13:01:14 [PhaseHookPlugin] Running pod sandbox: 653999f97814a6379d026a454b7a8045e342633847d354594222e44569390d34 (namespace: rtacc)
+2026/07/23 13:01:14 [PhaseHookPlugin] Injecting phase alignment hook for task: dasm (mode: oci-hook)
+2026/07/23 13:01:14 [PhaseHookPlugin] Injecting OCI startContainer hook
+2026/07/23 13:01:14 [PhaseHookPlugin]   Hook binary: /opt/nri/hooks/phase-alignment-hook
+2026/07/23 13:01:14 [PhaseHookPlugin]   TASK_NAME=dasm
+2026/07/23 13:01:14 [PhaseHookPlugin]   Auto-mounted: /opt/nri/hooks/phase-alignment-hook (ro)
+2026/07/23 13:01:14 [PhaseHookPlugin] ===== POST-CREATE VERIFICATION =====
+2026/07/23 13:01:14 [PhaseHookPlugin] Container ID: dc3ac8dcb4c2a876c7b7006f581cbdde95a407082a91ac7042a9ae99a85b9541
+2026/07/23 13:01:14 [PhaseHookPlugin] Task Name: dasm
+2026/07/23 13:01:14 [PhaseHookPlugin] Mode: oci-hook
+2026/07/23 13:01:14 [PhaseHookPlugin] ✓ OCI startContainer hook registered
+2026/07/23 13:01:14 [PhaseHookPlugin] ===================================
+2026/07/23 08:28:04 Running pod sandbox: ed1692666998b9215a02e3d926ce66946a6651dac329d9d751a4267ee20412d0
+2026/07/23 08:28:04 Creating container: 9fec1e6ba5d9b673b23c15afc93784dc86c854438fe94dd3c35659d82bff8d74 in pod ed1692666998b9215a02e3d926ce66946a6651dac329d9d751a4267ee20412d0
+2026/07/23 08:28:04 Requesting OCI cpuset binding for container 9fec1e6ba5d9b673b23c15afc93784dc86c854438fe94dd3c35659d82bff8d74 to CPUs=0
+2026/07/23 08:28:04 Post-creating container: 9fec1e6ba5d9b673b23c15afc93784dc86c854438fe94dd3c35659d82bff8d74
+2026/07/23 08:28:05 Starting container: 9fec1e6ba5d9b673b23c15afc93784dc86c854438fe94dd3c35659d82bff8d74
+2026/07/23 08:28:05 Post-starting container: 9fec1e6ba5d9b673b23c15afc93784dc86c854438fe94dd3c35659d82bff8d74
+2026/07/23 10:28:55 Running pod sandbox: 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:28:55 Creating container: ec3ec26c305b8cccbee2d7f6735a0921ceaac484a80aab8ca23c46d0b7098c33 in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:28:55 Requesting OCI cpuset binding for container ec3ec26c305b8cccbee2d7f6735a0921ceaac484a80aab8ca23c46d0b7098c33 to CPUs=1
+2026/07/23 10:28:55 Post-creating container: ec3ec26c305b8cccbee2d7f6735a0921ceaac484a80aab8ca23c46d0b7098c33
+2026/07/23 10:28:55 Starting container: ec3ec26c305b8cccbee2d7f6735a0921ceaac484a80aab8ca23c46d0b7098c33
+2026/07/23 10:28:55 Post-starting container: ec3ec26c305b8cccbee2d7f6735a0921ceaac484a80aab8ca23c46d0b7098c33
+2026/07/23 10:28:56 Creating container: abd03776729548d16d9dcebc2c44d682bcb28c0acbb95ba04da411cba9907a53 in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:28:56 Requesting OCI cpuset binding for container abd03776729548d16d9dcebc2c44d682bcb28c0acbb95ba04da411cba9907a53 to CPUs=1
+2026/07/23 10:28:56 Post-creating container: abd03776729548d16d9dcebc2c44d682bcb28c0acbb95ba04da411cba9907a53
+2026/07/23 10:28:56 Starting container: abd03776729548d16d9dcebc2c44d682bcb28c0acbb95ba04da411cba9907a53
+2026/07/23 10:28:56 Post-starting container: abd03776729548d16d9dcebc2c44d682bcb28c0acbb95ba04da411cba9907a53
+2026/07/23 10:28:57 Removing container: ec3ec26c305b8cccbee2d7f6735a0921ceaac484a80aab8ca23c46d0b7098c33
+2026/07/23 10:29:08 Creating container: 02d7979b5bd9ad7d9dc2675e30ba45ba7e4439bbe740af203791d6948b56d495 in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:29:08 Requesting OCI cpuset binding for container 02d7979b5bd9ad7d9dc2675e30ba45ba7e4439bbe740af203791d6948b56d495 to CPUs=1
+2026/07/23 10:29:08 Post-creating container: 02d7979b5bd9ad7d9dc2675e30ba45ba7e4439bbe740af203791d6948b56d495
+2026/07/23 10:29:08 Starting container: 02d7979b5bd9ad7d9dc2675e30ba45ba7e4439bbe740af203791d6948b56d495
+2026/07/23 10:29:08 Post-starting container: 02d7979b5bd9ad7d9dc2675e30ba45ba7e4439bbe740af203791d6948b56d495
+2026/07/23 10:29:09 Removing container: abd03776729548d16d9dcebc2c44d682bcb28c0acbb95ba04da411cba9907a53
+2026/07/23 10:29:38 Creating container: 83f1e122c03924df724b7ca5c89f1dc8a22e1f42f81d9ee5c8f87f4854f2dc49 in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:29:38 Requesting OCI cpuset binding for container 83f1e122c03924df724b7ca5c89f1dc8a22e1f42f81d9ee5c8f87f4854f2dc49 to CPUs=1
+2026/07/23 10:29:38 Post-creating container: 83f1e122c03924df724b7ca5c89f1dc8a22e1f42f81d9ee5c8f87f4854f2dc49
+2026/07/23 10:29:38 Starting container: 83f1e122c03924df724b7ca5c89f1dc8a22e1f42f81d9ee5c8f87f4854f2dc49
+2026/07/23 10:29:38 Post-starting container: 83f1e122c03924df724b7ca5c89f1dc8a22e1f42f81d9ee5c8f87f4854f2dc49
+2026/07/23 10:29:39 Removing container: 02d7979b5bd9ad7d9dc2675e30ba45ba7e4439bbe740af203791d6948b56d495
+2026/07/23 10:30:21 Creating container: 42f78d0899872da4388b246c01f69442c0b19fc38c7692568ea87fc6e75e1a87 in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:30:21 Requesting OCI cpuset binding for container 42f78d0899872da4388b246c01f69442c0b19fc38c7692568ea87fc6e75e1a87 to CPUs=1
+2026/07/23 10:30:21 Post-creating container: 42f78d0899872da4388b246c01f69442c0b19fc38c7692568ea87fc6e75e1a87
+2026/07/23 10:30:21 Starting container: 42f78d0899872da4388b246c01f69442c0b19fc38c7692568ea87fc6e75e1a87
+2026/07/23 10:30:21 Post-starting container: 42f78d0899872da4388b246c01f69442c0b19fc38c7692568ea87fc6e75e1a87
+2026/07/23 10:30:21 Removing container: 83f1e122c03924df724b7ca5c89f1dc8a22e1f42f81d9ee5c8f87f4854f2dc49
+2026/07/23 10:31:53 Creating container: 0acc09474dca30f5d6dec2358e1512940abdd2cafd098a2307d2e94c8fff5690 in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:31:53 Requesting OCI cpuset binding for container 0acc09474dca30f5d6dec2358e1512940abdd2cafd098a2307d2e94c8fff5690 to CPUs=1
+2026/07/23 10:31:53 Post-creating container: 0acc09474dca30f5d6dec2358e1512940abdd2cafd098a2307d2e94c8fff5690
+2026/07/23 10:31:53 Starting container: 0acc09474dca30f5d6dec2358e1512940abdd2cafd098a2307d2e94c8fff5690
+2026/07/23 10:31:53 Post-starting container: 0acc09474dca30f5d6dec2358e1512940abdd2cafd098a2307d2e94c8fff5690
+2026/07/23 10:31:53 Removing container: 42f78d0899872da4388b246c01f69442c0b19fc38c7692568ea87fc6e75e1a87
+2026/07/23 10:34:36 Creating container: 4d3cb5467d75eefa6cd7222b46f0824c92411790b7abfc1b2c20e92a5300cdde in pod 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:34:36 Requesting OCI cpuset binding for container 4d3cb5467d75eefa6cd7222b46f0824c92411790b7abfc1b2c20e92a5300cdde to CPUs=1
+2026/07/23 10:34:36 Post-creating container: 4d3cb5467d75eefa6cd7222b46f0824c92411790b7abfc1b2c20e92a5300cdde
+2026/07/23 10:34:36 Starting container: 4d3cb5467d75eefa6cd7222b46f0824c92411790b7abfc1b2c20e92a5300cdde
+2026/07/23 10:34:36 Post-starting container: 4d3cb5467d75eefa6cd7222b46f0824c92411790b7abfc1b2c20e92a5300cdde
+2026/07/23 10:34:36 Removing container: 0acc09474dca30f5d6dec2358e1512940abdd2cafd098a2307d2e94c8fff5690
+2026/07/23 10:38:11 Stopping pod sandbox: 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:38:11 Running pod sandbox: c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:38:11 Creating container: d6449770e21f9d33c5a340d87e2ced71503a257e75ed67ed07e74b6f09055440 in pod c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:38:11 Requesting OCI cpuset binding for container d6449770e21f9d33c5a340d87e2ced71503a257e75ed67ed07e74b6f09055440 to CPUs=1
+2026/07/23 10:38:11 Post-creating container: d6449770e21f9d33c5a340d87e2ced71503a257e75ed67ed07e74b6f09055440
+2026/07/23 10:38:11 Starting container: d6449770e21f9d33c5a340d87e2ced71503a257e75ed67ed07e74b6f09055440
+2026/07/23 10:38:11 Post-starting container: d6449770e21f9d33c5a340d87e2ced71503a257e75ed67ed07e74b6f09055440
+2026/07/23 10:38:12 Creating container: cdd3238caff578863d638c3fd7498a189996a7637b53a3121ce166352c7bf8e3 in pod c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:38:12 Requesting OCI cpuset binding for container cdd3238caff578863d638c3fd7498a189996a7637b53a3121ce166352c7bf8e3 to CPUs=1
+2026/07/23 10:38:12 Post-creating container: cdd3238caff578863d638c3fd7498a189996a7637b53a3121ce166352c7bf8e3
+2026/07/23 10:38:12 Starting container: cdd3238caff578863d638c3fd7498a189996a7637b53a3121ce166352c7bf8e3
+2026/07/23 10:38:12 Post-starting container: cdd3238caff578863d638c3fd7498a189996a7637b53a3121ce166352c7bf8e3
+2026/07/23 10:38:13 Removing container: d6449770e21f9d33c5a340d87e2ced71503a257e75ed67ed07e74b6f09055440
+2026/07/23 10:38:25 Creating container: dd170990709754b7c24f29f8cf98d191357671647d1ebb765ab65460767fb981 in pod c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:38:25 Requesting OCI cpuset binding for container dd170990709754b7c24f29f8cf98d191357671647d1ebb765ab65460767fb981 to CPUs=1
+2026/07/23 10:38:25 Post-creating container: dd170990709754b7c24f29f8cf98d191357671647d1ebb765ab65460767fb981
+2026/07/23 10:38:25 Starting container: dd170990709754b7c24f29f8cf98d191357671647d1ebb765ab65460767fb981
+2026/07/23 10:38:25 Post-starting container: dd170990709754b7c24f29f8cf98d191357671647d1ebb765ab65460767fb981
+2026/07/23 10:38:26 Removing container: cdd3238caff578863d638c3fd7498a189996a7637b53a3121ce166352c7bf8e3
+2026/07/23 10:38:44 Removing container: 4d3cb5467d75eefa6cd7222b46f0824c92411790b7abfc1b2c20e92a5300cdde
+2026/07/23 10:38:44 Removing pod sandbox: 75e022941e0aaefdb0019b6c5ee368421f7b4d334775a61223186ba448b5a627
+2026/07/23 10:38:51 Creating container: 867be0cbd7907ba64cde43d639bf3ff2bb563c15e34426630040d7ecdbf12d64 in pod c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:38:51 Requesting OCI cpuset binding for container 867be0cbd7907ba64cde43d639bf3ff2bb563c15e34426630040d7ecdbf12d64 to CPUs=1
+2026/07/23 10:38:51 Post-creating container: 867be0cbd7907ba64cde43d639bf3ff2bb563c15e34426630040d7ecdbf12d64
+2026/07/23 10:38:51 Starting container: 867be0cbd7907ba64cde43d639bf3ff2bb563c15e34426630040d7ecdbf12d64
+2026/07/23 10:38:51 Post-starting container: 867be0cbd7907ba64cde43d639bf3ff2bb563c15e34426630040d7ecdbf12d64
+2026/07/23 10:38:51 Removing container: dd170990709754b7c24f29f8cf98d191357671647d1ebb765ab65460767fb981
+2026/07/23 10:39:42 Creating container: c03e6507fadc15f918e8420f296109992c6b39c1b54bc3d55186616990b38fb2 in pod c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:39:42 Requesting OCI cpuset binding for container c03e6507fadc15f918e8420f296109992c6b39c1b54bc3d55186616990b38fb2 to CPUs=1
+2026/07/23 10:39:42 Post-creating container: c03e6507fadc15f918e8420f296109992c6b39c1b54bc3d55186616990b38fb2
+2026/07/23 10:39:42 Starting container: c03e6507fadc15f918e8420f296109992c6b39c1b54bc3d55186616990b38fb2
+2026/07/23 10:39:42 Post-starting container: c03e6507fadc15f918e8420f296109992c6b39c1b54bc3d55186616990b38fb2
+2026/07/23 10:39:42 Removing container: 867be0cbd7907ba64cde43d639bf3ff2bb563c15e34426630040d7ecdbf12d64
+2026/07/23 10:40:07 Stopping pod sandbox: c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:40:44 Removing container: c03e6507fadc15f918e8420f296109992c6b39c1b54bc3d55186616990b38fb2
+2026/07/23 10:40:44 Removing pod sandbox: c7a3b765a7c434ae934af73459f845145bdeaeff63cf70f56afc49a190685566
+2026/07/23 10:42:21 Running pod sandbox: cf560f63534830d1ec2ee1419ae819f2f1351d27dac752811fa9b0f462e5cf15
+2026/07/23 10:42:22 Creating container: c11469afb85710aa32781b32640b06b688dd498f115c6e0d9b22cc98fba259e2 in pod cf560f63534830d1ec2ee1419ae819f2f1351d27dac752811fa9b0f462e5cf15
+2026/07/23 10:42:22 No core-id/cpuset annotation found for pod cf560f63534830d1ec2ee1419ae819f2f1351d27dac752811fa9b0f462e5cf15
+2026/07/23 10:42:22 Post-creating container: c11469afb85710aa32781b32640b06b688dd498f115c6e0d9b22cc98fba259e2
+2026/07/23 10:42:22 Starting container: c11469afb85710aa32781b32640b06b688dd498f115c6e0d9b22cc98fba259e2
+2026/07/23 10:42:22 Post-starting container: c11469afb85710aa32781b32640b06b688dd498f115c6e0d9b22cc98fba259e2
+2026/07/23 10:45:06 Stopping pod sandbox: cf560f63534830d1ec2ee1419ae819f2f1351d27dac752811fa9b0f462e5cf15
+2026/07/23 10:45:07 Removing container: c11469afb85710aa32781b32640b06b688dd498f115c6e0d9b22cc98fba259e2
+2026/07/23 10:45:44 Removing pod sandbox: cf560f63534830d1ec2ee1419ae819f2f1351d27dac752811fa9b0f462e5cf15
+2026/07/23 10:46:01 Running pod sandbox: c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:46:01 Creating container: 17cad01b4e35708462e9723ed82faf069a67a0be446db9b077c6bd063f6407fe in pod c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:46:01 No core-id/cpuset annotation found for pod c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:46:01 Post-creating container: 17cad01b4e35708462e9723ed82faf069a67a0be446db9b077c6bd063f6407fe
+2026/07/23 10:46:01 Starting container: 17cad01b4e35708462e9723ed82faf069a67a0be446db9b077c6bd063f6407fe
+2026/07/23 10:46:01 Post-starting container: 17cad01b4e35708462e9723ed82faf069a67a0be446db9b077c6bd063f6407fe
+2026/07/23 10:50:58 Running pod sandbox: 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:50:58 Creating container: a16d97740e1ffc4b08d1f8adba6edab5948d61f2c01066612fa28d3a2b35693a in pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:50:58 No core-id/cpuset annotation found for pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:50:58 Post-creating container: a16d97740e1ffc4b08d1f8adba6edab5948d61f2c01066612fa28d3a2b35693a
+2026/07/23 10:50:58 Starting container: a16d97740e1ffc4b08d1f8adba6edab5948d61f2c01066612fa28d3a2b35693a
+2026/07/23 10:50:58 Post-starting container: a16d97740e1ffc4b08d1f8adba6edab5948d61f2c01066612fa28d3a2b35693a
+2026/07/23 10:50:58 Creating container: 0e620e68629caa000f75d0950b940ac1ec3b712d039213c1d6d3286a0f68f5f0 in pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:50:58 No core-id/cpuset annotation found for pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:50:58 Post-creating container: 0e620e68629caa000f75d0950b940ac1ec3b712d039213c1d6d3286a0f68f5f0
+2026/07/23 10:50:58 Starting container: 0e620e68629caa000f75d0950b940ac1ec3b712d039213c1d6d3286a0f68f5f0
+2026/07/23 10:50:58 Post-starting container: 0e620e68629caa000f75d0950b940ac1ec3b712d039213c1d6d3286a0f68f5f0
+2026/07/23 10:50:59 Removing container: a16d97740e1ffc4b08d1f8adba6edab5948d61f2c01066612fa28d3a2b35693a
+2026/07/23 10:51:12 Creating container: 1cc2681ab624b49ffc9c84c2ddec0c96b1c29e01f8aa8a3c4e8806abd4438407 in pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:51:12 No core-id/cpuset annotation found for pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:51:12 Post-creating container: 1cc2681ab624b49ffc9c84c2ddec0c96b1c29e01f8aa8a3c4e8806abd4438407
+2026/07/23 10:51:12 Starting container: 1cc2681ab624b49ffc9c84c2ddec0c96b1c29e01f8aa8a3c4e8806abd4438407
+2026/07/23 10:51:12 Post-starting container: 1cc2681ab624b49ffc9c84c2ddec0c96b1c29e01f8aa8a3c4e8806abd4438407
+2026/07/23 10:51:12 Removing container: 0e620e68629caa000f75d0950b940ac1ec3b712d039213c1d6d3286a0f68f5f0
+2026/07/23 10:51:39 Creating container: 2d8fce139d44eed187ec18bdbbdcc048b6ab56fe7bd38d89827823b16ec99964 in pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:51:39 No core-id/cpuset annotation found for pod 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:51:39 Post-creating container: 2d8fce139d44eed187ec18bdbbdcc048b6ab56fe7bd38d89827823b16ec99964
+2026/07/23 10:51:39 Starting container: 2d8fce139d44eed187ec18bdbbdcc048b6ab56fe7bd38d89827823b16ec99964
+2026/07/23 10:51:39 Post-starting container: 2d8fce139d44eed187ec18bdbbdcc048b6ab56fe7bd38d89827823b16ec99964
+2026/07/23 10:51:39 Removing container: 1cc2681ab624b49ffc9c84c2ddec0c96b1c29e01f8aa8a3c4e8806abd4438407
+2026/07/23 10:52:21 Stopping pod sandbox: 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:52:23 Running pod sandbox: 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:23 Creating container: edb552222b4f8dc7adf05e6472ed790a5ba6febb4a90e598c1ea92a7511caf83 in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:23 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:23 Post-creating container: edb552222b4f8dc7adf05e6472ed790a5ba6febb4a90e598c1ea92a7511caf83
+2026/07/23 10:52:23 Starting container: edb552222b4f8dc7adf05e6472ed790a5ba6febb4a90e598c1ea92a7511caf83
+2026/07/23 10:52:23 Post-starting container: edb552222b4f8dc7adf05e6472ed790a5ba6febb4a90e598c1ea92a7511caf83
+2026/07/23 10:52:23 Creating container: 5649664bb3ec4ef77dcd5f018a51922d83c9cce2ce62d2fb4e0436013d869ecd in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:23 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:23 Post-creating container: 5649664bb3ec4ef77dcd5f018a51922d83c9cce2ce62d2fb4e0436013d869ecd
+2026/07/23 10:52:24 Starting container: 5649664bb3ec4ef77dcd5f018a51922d83c9cce2ce62d2fb4e0436013d869ecd
+2026/07/23 10:52:24 Post-starting container: 5649664bb3ec4ef77dcd5f018a51922d83c9cce2ce62d2fb4e0436013d869ecd
+2026/07/23 10:52:24 Removing container: edb552222b4f8dc7adf05e6472ed790a5ba6febb4a90e598c1ea92a7511caf83
+2026/07/23 10:52:37 Creating container: f22a508c3a180843f194fc709ac1d35f8b2d814bca234710c61ea564e97b2282 in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:37 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:52:37 Post-creating container: f22a508c3a180843f194fc709ac1d35f8b2d814bca234710c61ea564e97b2282
+2026/07/23 10:52:37 Starting container: f22a508c3a180843f194fc709ac1d35f8b2d814bca234710c61ea564e97b2282
+2026/07/23 10:52:37 Post-starting container: f22a508c3a180843f194fc709ac1d35f8b2d814bca234710c61ea564e97b2282
+2026/07/23 10:52:38 Removing container: 5649664bb3ec4ef77dcd5f018a51922d83c9cce2ce62d2fb4e0436013d869ecd
+2026/07/23 10:52:44 Removing container: 2d8fce139d44eed187ec18bdbbdcc048b6ab56fe7bd38d89827823b16ec99964
+2026/07/23 10:52:44 Removing pod sandbox: 7b10fc9171b30cc31d6ddf2b014e7c6d6cff49bb5df70ae9398518e95201b51a
+2026/07/23 10:53:06 Creating container: 3750a71d929e433e57832fd0b93eb2f808717c1f2cf953a3ba23fd9fb2665c3e in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:53:06 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:53:06 Post-creating container: 3750a71d929e433e57832fd0b93eb2f808717c1f2cf953a3ba23fd9fb2665c3e
+2026/07/23 10:53:06 Starting container: 3750a71d929e433e57832fd0b93eb2f808717c1f2cf953a3ba23fd9fb2665c3e
+2026/07/23 10:53:06 Post-starting container: 3750a71d929e433e57832fd0b93eb2f808717c1f2cf953a3ba23fd9fb2665c3e
+2026/07/23 10:53:07 Removing container: f22a508c3a180843f194fc709ac1d35f8b2d814bca234710c61ea564e97b2282
+2026/07/23 10:53:47 Creating container: 40516c9ed5da13254f660c0ef429ba2dbb2e13776d7ddbb1f696e7245adb47eb in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:53:47 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:53:47 Post-creating container: 40516c9ed5da13254f660c0ef429ba2dbb2e13776d7ddbb1f696e7245adb47eb
+2026/07/23 10:53:47 Starting container: 40516c9ed5da13254f660c0ef429ba2dbb2e13776d7ddbb1f696e7245adb47eb
+2026/07/23 10:53:47 Post-starting container: 40516c9ed5da13254f660c0ef429ba2dbb2e13776d7ddbb1f696e7245adb47eb
+2026/07/23 10:53:48 Removing container: 3750a71d929e433e57832fd0b93eb2f808717c1f2cf953a3ba23fd9fb2665c3e
+2026/07/23 10:54:18 Stopping pod sandbox: c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:54:19 Removing container: 17cad01b4e35708462e9723ed82faf069a67a0be446db9b077c6bd063f6407fe
+2026/07/23 10:54:44 Removing pod sandbox: c5be96e1744a0b7969e5d21180fba1aaf30268702ba6dd0f795a574a57741898
+2026/07/23 10:55:15 Creating container: c83561c4351cc6896d69365c6b6a8a7ff04024f3abc3d277f555bbe4ec08e8b1 in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:55:15 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:55:15 Post-creating container: c83561c4351cc6896d69365c6b6a8a7ff04024f3abc3d277f555bbe4ec08e8b1
+2026/07/23 10:55:15 Starting container: c83561c4351cc6896d69365c6b6a8a7ff04024f3abc3d277f555bbe4ec08e8b1
+2026/07/23 10:55:15 Post-starting container: c83561c4351cc6896d69365c6b6a8a7ff04024f3abc3d277f555bbe4ec08e8b1
+2026/07/23 10:55:16 Removing container: 40516c9ed5da13254f660c0ef429ba2dbb2e13776d7ddbb1f696e7245adb47eb
+2026/07/23 10:58:00 Creating container: cee5344d9ca5e08d473cf8fec2281217444af427cd422c7c7cd3ee9f98d339b3 in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:58:00 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 10:58:00 Post-creating container: cee5344d9ca5e08d473cf8fec2281217444af427cd422c7c7cd3ee9f98d339b3
+2026/07/23 10:58:00 Starting container: cee5344d9ca5e08d473cf8fec2281217444af427cd422c7c7cd3ee9f98d339b3
+2026/07/23 10:58:00 Post-starting container: cee5344d9ca5e08d473cf8fec2281217444af427cd422c7c7cd3ee9f98d339b3
+2026/07/23 10:58:00 Removing container: c83561c4351cc6896d69365c6b6a8a7ff04024f3abc3d277f555bbe4ec08e8b1
+2026/07/23 11:03:08 Creating container: 158040db05b2dcca94049a15eb888ed0566d065fc66f683f840420e0895283c4 in pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 11:03:08 No core-id/cpuset annotation found for pod 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 11:03:08 Post-creating container: 158040db05b2dcca94049a15eb888ed0566d065fc66f683f840420e0895283c4
+2026/07/23 11:03:08 Starting container: 158040db05b2dcca94049a15eb888ed0566d065fc66f683f840420e0895283c4
+2026/07/23 11:03:08 Post-starting container: 158040db05b2dcca94049a15eb888ed0566d065fc66f683f840420e0895283c4
+2026/07/23 11:03:09 Removing container: cee5344d9ca5e08d473cf8fec2281217444af427cd422c7c7cd3ee9f98d339b3
+2026/07/23 11:08:02 Stopping pod sandbox: 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 11:08:02 Removing container: 158040db05b2dcca94049a15eb888ed0566d065fc66f683f840420e0895283c4
+2026/07/23 11:08:03 Running pod sandbox: 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:08:03 Creating container: e6b33412ea9f1b148a67944f048957176df9ad7d82f8b16dfd87cbdd2827fe42 in pod 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:08:03 No core-id/cpuset annotation found for pod 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:08:03 Post-creating container: e6b33412ea9f1b148a67944f048957176df9ad7d82f8b16dfd87cbdd2827fe42
+2026/07/23 11:08:03 Starting container: e6b33412ea9f1b148a67944f048957176df9ad7d82f8b16dfd87cbdd2827fe42
+2026/07/23 11:08:03 Post-starting container: e6b33412ea9f1b148a67944f048957176df9ad7d82f8b16dfd87cbdd2827fe42
+2026/07/23 11:08:44 Removing pod sandbox: 01b6035fb4eabfe560f21b070061cd58ee768cb0654b132a5df58cd41194e080
+2026/07/23 11:09:03 Creating container: 410cf4fd89a5716cb7ba47b7bd5589f63059e731cb52e100a10ed8ae82c6eef6 in pod 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:09:03 No core-id/cpuset annotation found for pod 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:09:03 Post-creating container: 410cf4fd89a5716cb7ba47b7bd5589f63059e731cb52e100a10ed8ae82c6eef6
+2026/07/23 11:09:04 Starting container: 410cf4fd89a5716cb7ba47b7bd5589f63059e731cb52e100a10ed8ae82c6eef6
+2026/07/23 11:09:04 Post-starting container: 410cf4fd89a5716cb7ba47b7bd5589f63059e731cb52e100a10ed8ae82c6eef6
+2026/07/23 11:10:05 Removing container: e6b33412ea9f1b148a67944f048957176df9ad7d82f8b16dfd87cbdd2827fe42
+2026/07/23 11:10:16 Creating container: 6d5114d4c23338d6ac72b0b5a0c49bda0e234687bf921594bee556fd68e2e6c3 in pod 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:10:16 No core-id/cpuset annotation found for pod 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:10:16 Post-creating container: 6d5114d4c23338d6ac72b0b5a0c49bda0e234687bf921594bee556fd68e2e6c3
+2026/07/23 11:10:16 Starting container: 6d5114d4c23338d6ac72b0b5a0c49bda0e234687bf921594bee556fd68e2e6c3
+2026/07/23 11:10:16 Post-starting container: 6d5114d4c23338d6ac72b0b5a0c49bda0e234687bf921594bee556fd68e2e6c3
+2026/07/23 11:11:16 Stopping pod sandbox: 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:11:17 Removing container: 6d5114d4c23338d6ac72b0b5a0c49bda0e234687bf921594bee556fd68e2e6c3
+2026/07/23 11:11:17 Removing container: 410cf4fd89a5716cb7ba47b7bd5589f63059e731cb52e100a10ed8ae82c6eef6
+2026/07/23 11:11:17 Running pod sandbox: 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 11:11:17 Creating container: c21521b269e73895ad5899e94a5609125884b19097346bf4a89d1314e4e13b4a in pod 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 11:11:17 No core-id/cpuset annotation found for pod 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 11:11:17 Post-creating container: c21521b269e73895ad5899e94a5609125884b19097346bf4a89d1314e4e13b4a
+2026/07/23 11:11:17 Starting container: c21521b269e73895ad5899e94a5609125884b19097346bf4a89d1314e4e13b4a
+2026/07/23 11:11:17 Post-starting container: c21521b269e73895ad5899e94a5609125884b19097346bf4a89d1314e4e13b4a
+2026/07/23 11:11:44 Removing pod sandbox: 0ef2716c758735cc1a5607e35b6b9be3d9a76d2db4117afc419f0bf4a8537654
+2026/07/23 11:26:17 Running pod sandbox: 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb
+2026/07/23 11:26:17 Creating container: c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e in pod 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb
+2026/07/23 11:26:17 Requesting OCI cpuset binding for container c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e to CPUs=2
+2026/07/23 11:26:17 Post-creating container: c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e
+2026/07/23 11:26:17 Starting container: c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e
+2026/07/23 11:26:17 Post-starting container: c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e
+2026/07/23 11:34:12 Running pod sandbox: 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916
+2026/07/23 11:34:12 Creating container: dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71 in pod 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916
+2026/07/23 11:34:12 Requesting OCI cpuset binding for container dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71 to CPUs=3
+2026/07/23 11:34:12 Post-creating container: dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71
+2026/07/23 11:34:12 Starting container: dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71
+2026/07/23 11:34:12 Post-starting container: dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71
+2026/07/23 11:45:35 Stopping pod sandbox: ed1692666998b9215a02e3d926ce66946a6651dac329d9d751a4267ee20412d0
+2026/07/23 11:45:36 Removing container: 9fec1e6ba5d9b673b23c15afc93784dc86c854438fe94dd3c35659d82bff8d74
+2026/07/23 11:45:36 Running pod sandbox: 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59
+2026/07/23 11:45:36 Creating container: 956f6dcc60ebf2382d51cdc3dcbb21a03f772a2da974730f1b231ab59893fe89 in pod 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59
+2026/07/23 11:45:36 Requesting OCI cpuset binding for container 956f6dcc60ebf2382d51cdc3dcbb21a03f772a2da974730f1b231ab59893fe89 to CPUs=0
+2026/07/23 11:45:36 Post-creating container: 956f6dcc60ebf2382d51cdc3dcbb21a03f772a2da974730f1b231ab59893fe89
+2026/07/23 11:45:36 Starting container: 956f6dcc60ebf2382d51cdc3dcbb21a03f772a2da974730f1b231ab59893fe89
+2026/07/23 11:45:36 Post-starting container: 956f6dcc60ebf2382d51cdc3dcbb21a03f772a2da974730f1b231ab59893fe89
+2026/07/23 11:45:44 Removing pod sandbox: ed1692666998b9215a02e3d926ce66946a6651dac329d9d751a4267ee20412d0
+2026/07/23 12:20:50 Stopping pod sandbox: 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59
+2026/07/23 12:20:51 Running pod sandbox: 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1
+2026/07/23 12:20:51 Creating container: 145d91941dc31cebd3de4aa2ecf6e42e421a55e6a8dc743013a622f16edf4b8a in pod 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1
+2026/07/23 12:20:51 Requesting OCI cpuset binding for container 145d91941dc31cebd3de4aa2ecf6e42e421a55e6a8dc743013a622f16edf4b8a to CPUs=0
+2026/07/23 12:20:51 Post-creating container: 145d91941dc31cebd3de4aa2ecf6e42e421a55e6a8dc743013a622f16edf4b8a
+2026/07/23 12:20:51 Starting container: 145d91941dc31cebd3de4aa2ecf6e42e421a55e6a8dc743013a622f16edf4b8a
+2026/07/23 12:20:51 Post-starting container: 145d91941dc31cebd3de4aa2ecf6e42e421a55e6a8dc743013a622f16edf4b8a
+2026/07/23 12:20:51 Removing container: 956f6dcc60ebf2382d51cdc3dcbb21a03f772a2da974730f1b231ab59893fe89
+2026/07/23 12:21:44 Removing pod sandbox: 9553c9df5e102c0189285a65a6e9dd7fea57cc18bf23ccb1c24190c4b0deca59
+2026/07/23 12:22:22 Stopping pod sandbox: 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 12:22:23 Running pod sandbox: ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 12:22:23 Creating container: 32c6368067608639beb32fc72274745a62737733a08d5e0f04940152de14d680 in pod ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 12:22:23 No core-id/cpuset annotation found for pod ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 12:22:23 Post-creating container: 32c6368067608639beb32fc72274745a62737733a08d5e0f04940152de14d680
+2026/07/23 12:22:23 Starting container: 32c6368067608639beb32fc72274745a62737733a08d5e0f04940152de14d680
+2026/07/23 12:22:23 Post-starting container: 32c6368067608639beb32fc72274745a62737733a08d5e0f04940152de14d680
+2026/07/23 12:22:23 Removing container: c21521b269e73895ad5899e94a5609125884b19097346bf4a89d1314e4e13b4a
+2026/07/23 12:22:44 Removing pod sandbox: 18f401b2f0f1a9b618b02023735a57f23a09b28fe0d1d0975b7db93afd2a4fd1
+2026/07/23 12:38:41 Stopping pod sandbox: 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb
+2026/07/23 12:38:41 Removing container: c3a8bdefea07a32c7759ff8bccb98411697337a8c30567eb164ae33257042b3e
+2026/07/23 12:38:42 Running pod sandbox: ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb
+2026/07/23 12:38:42 Creating container: f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220 in pod ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb
+2026/07/23 12:38:42 Requesting OCI cpuset binding for container f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220 to CPUs=2
+2026/07/23 12:38:42 Post-creating container: f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220
+2026/07/23 12:38:42 Starting container: f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220
+2026/07/23 12:38:42 Post-starting container: f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220
+2026/07/23 12:38:44 Removing pod sandbox: 87d283028bbbc1000307760ba642a5fc413b108150067a71c0fab195a49eecfb
+2026/07/23 12:39:53 Stopping pod sandbox: 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916
+2026/07/23 12:39:54 Removing container: dfc8e2cc42797437bc2567a853bf0428cc2c5624c000cef979543a98627a8e71
+2026/07/23 12:39:54 Running pod sandbox: 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b
+2026/07/23 12:39:54 Creating container: 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b in pod 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b
+2026/07/23 12:39:54 Requesting OCI cpuset binding for container 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b to CPUs=3
+2026/07/23 12:39:54 Post-creating container: 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b
+2026/07/23 12:39:54 Starting container: 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b
+2026/07/23 12:39:54 Post-starting container: 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b
+2026/07/23 12:40:44 Removing pod sandbox: 7de8fc7577d8b79d1a86c331885c2dfbccf00db0ae94979ece69afa39a3be916
+2026/07/23 13:00:08 Stopping pod sandbox: ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 13:00:08 Stopping pod sandbox: 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b
+2026/07/23 13:00:08 Stopping pod sandbox: ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb
+2026/07/23 13:00:09 Removing container: f42ee8f916e1410d36a97ec4f8f7a8f0c82ed07070525ef5e357565b6dee0220
+2026/07/23 13:00:09 Removing container: 9fcd526b8687ffcab6bb8bdbe1d60b62181e3571d8baf1117790f3e8784f0e2b
+2026/07/23 13:00:09 Removing container: 32c6368067608639beb32fc72274745a62737733a08d5e0f04940152de14d680
+2026/07/23 13:00:40 Stopping pod sandbox: 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1
+2026/07/23 13:00:41 Removing container: 145d91941dc31cebd3de4aa2ecf6e42e421a55e6a8dc743013a622f16edf4b8a
+2026/07/23 13:00:41 Running pod sandbox: 9d962080eb4edc1e09af02c108b482d93c30e9343509b9c5b2f826aa6c5d6c2a
+2026/07/23 13:00:41 Creating container: 20e69f53c5bf607a36775c33d0e52feea270cb06fa10b21f973772c15279ddb1 in pod 9d962080eb4edc1e09af02c108b482d93c30e9343509b9c5b2f826aa6c5d6c2a
+2026/07/23 13:00:41 Requesting OCI cpuset binding for container 20e69f53c5bf607a36775c33d0e52feea270cb06fa10b21f973772c15279ddb1 to CPUs=0
+2026/07/23 13:00:41 Post-creating container: 20e69f53c5bf607a36775c33d0e52feea270cb06fa10b21f973772c15279ddb1
+2026/07/23 13:00:41 Starting container: 20e69f53c5bf607a36775c33d0e52feea270cb06fa10b21f973772c15279ddb1
+2026/07/23 13:00:41 Post-starting container: 20e69f53c5bf607a36775c33d0e52feea270cb06fa10b21f973772c15279ddb1
+2026/07/23 13:00:42 Running pod sandbox: 7d03f75ed276b48dc4477d1e861e49ec4b99eed23d6e8e26746e8faab81887aa
+2026/07/23 13:00:42 Creating container: 0f6fb96065c74ef7b765ed3f0348a52fc56ac884c3a44a12b5d2395d5822abec in pod 7d03f75ed276b48dc4477d1e861e49ec4b99eed23d6e8e26746e8faab81887aa
+2026/07/23 13:00:42 Requesting OCI cpuset binding for container 0f6fb96065c74ef7b765ed3f0348a52fc56ac884c3a44a12b5d2395d5822abec to CPUs=1
+2026/07/23 13:00:42 Post-creating container: 0f6fb96065c74ef7b765ed3f0348a52fc56ac884c3a44a12b5d2395d5822abec
+2026/07/23 13:00:42 Starting container: 0f6fb96065c74ef7b765ed3f0348a52fc56ac884c3a44a12b5d2395d5822abec
+2026/07/23 13:00:42 Post-starting container: 0f6fb96065c74ef7b765ed3f0348a52fc56ac884c3a44a12b5d2395d5822abec
+2026/07/23 13:00:44 Removing pod sandbox: ac996943782b1ac939a3db2ebe18253476d7a7ed30d378982c6a2ff79878b57d
+2026/07/23 13:00:44 Removing pod sandbox: 2ecf3bc7db1a2afa34099173d0e5a8137c73c6f351b12a150f2f2d3c02f5ba4b
+2026/07/23 13:00:45 Removing pod sandbox: 44d7a0b75d3064df9a533d65f90a9eae33c07476f38f9466f9f2b4e9b92b21a1
+2026/07/23 13:00:45 Removing pod sandbox: ba4bea29918ebbbc343c070db667d4bc8af55169cc636f4c054f41af5ec9c5cb
+2026/07/23 13:00:58 Running pod sandbox: e1bcf956e612e7e12e3d6c6c3aa61aec55030a7347bb4a8de93fa9bcd492ca0f
+2026/07/23 13:00:58 Creating container: 19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081 in pod e1bcf956e612e7e12e3d6c6c3aa61aec55030a7347bb4a8de93fa9bcd492ca0f
+2026/07/23 13:00:58 Requesting OCI cpuset binding for container 19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081 to CPUs=2
+2026/07/23 13:00:58 Post-creating container: 19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081
+2026/07/23 13:00:58 Starting container: 19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081
+2026/07/23 13:00:58 Post-starting container: 19e96dd336ea5121ba46ebed62d0d1581634decc6b48d37ea9a0ba20fd343081
+2026/07/23 13:01:14 Running pod sandbox: 653999f97814a6379d026a454b7a8045e342633847d354594222e44569390d34
+2026/07/23 13:01:14 Creating container: dc3ac8dcb4c2a876c7b7006f581cbdde95a407082a91ac7042a9ae99a85b9541 in pod 653999f97814a6379d026a454b7a8045e342633847d354594222e44569390d34
+2026/07/23 13:01:14 Requesting OCI cpuset binding for container dc3ac8dcb4c2a876c7b7006f581cbdde95a407082a91ac7042a9ae99a85b9541 to CPUs=3
+2026/07/23 13:01:14 Post-creating container: dc3ac8dcb4c2a876c7b7006f581cbdde95a407082a91ac7042a9ae99a85b9541
+2026/07/23 13:01:14 Starting container: dc3ac8dcb4c2a876c7b7006f581cbdde95a407082a91ac7042a9ae99a85b9541
+2026/07/23 13:01:14 Post-starting container: dc3ac8dcb4c2a876c7b7006f581cbdde95a407082a91ac7042a9ae99a85b9541

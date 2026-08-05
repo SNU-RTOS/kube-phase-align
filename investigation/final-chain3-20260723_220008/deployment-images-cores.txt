@@ -1,0 +1,3 @@
+sfm image=localhost/rtacc-local:68c2793 core-id=1
+planner image=localhost/rtacc-local:68c2793 core-id=2
+dasm image=localhost/rtacc-local:68c2793 core-id=3

@@ -1,0 +1,77 @@
+2026/07/08 01:29:53 Phase Daemon starting (namespace=rtacc, socket=/dev/shm/rtacc/phase-daemon.sock, mockMode=false)
+2026/07/08 01:29:53 Loaded 9 phase offsets and 9 task periods from ConfigMap
+2026/07/08 01:29:53 UDS server starting on /dev/shm/rtacc/phase-daemon.sock
+2026/07/08 01:29:53 ConfigMap watcher started
+2026/07/08 01:29:53 UDS server listening
+2026/07/23 10:28:55 Received request for task: sfm
+2026/07/23 10:28:55 Task sfm: T0 = 1328482.848000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:28:56 Received request for task: sfm
+2026/07/23 10:28:56 Task sfm: T0 = 1328483.772000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:29:08 Received request for task: sfm
+2026/07/23 10:29:08 Task sfm: T0 = 1328495.751000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:29:38 Received request for task: sfm
+2026/07/23 10:29:38 Task sfm: T0 = 1328525.748000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:30:21 Received request for task: sfm
+2026/07/23 10:30:21 Task sfm: T0 = 1328568.747000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:31:53 Received request for task: sfm
+2026/07/23 10:31:53 Task sfm: T0 = 1328660.718000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:34:36 Received request for task: sfm
+2026/07/23 10:34:36 Task sfm: T0 = 1328823.738000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:38:11 Received request for task: sfm
+2026/07/23 10:38:11 Task sfm: T0 = 1329039.162000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:38:12 Received request for task: sfm
+2026/07/23 10:38:12 Task sfm: T0 = 1329039.888000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:38:25 Received request for task: sfm
+2026/07/23 10:38:25 Task sfm: T0 = 1329052.758000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:38:51 Received request for task: sfm
+2026/07/23 10:38:51 Task sfm: T0 = 1329078.729000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:39:42 Received request for task: sfm
+2026/07/23 10:39:42 Task sfm: T0 = 1329129.747000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:50:58 Received request for task: sfm
+2026/07/23 10:50:58 Task sfm: T0 = 1329805.752000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:50:58 Received request for task: sfm
+2026/07/23 10:50:58 Task sfm: T0 = 1329806.379000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:51:12 Received request for task: sfm
+2026/07/23 10:51:12 Task sfm: T0 = 1329819.744000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:51:39 Received request for task: sfm
+2026/07/23 10:51:39 Task sfm: T0 = 1329846.738000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:52:23 Received request for task: sfm
+2026/07/23 10:52:23 Task sfm: T0 = 1329891.024000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:52:24 Received request for task: sfm
+2026/07/23 10:52:24 Task sfm: T0 = 1329891.552000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:52:37 Received request for task: sfm
+2026/07/23 10:52:37 Task sfm: T0 = 1329904.752000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:53:06 Received request for task: sfm
+2026/07/23 10:53:06 Task sfm: T0 = 1329933.726000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:53:47 Received request for task: sfm
+2026/07/23 10:53:47 Task sfm: T0 = 1329974.745000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:55:15 Received request for task: sfm
+2026/07/23 10:55:15 Task sfm: T0 = 1330062.756000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 10:58:00 Received request for task: sfm
+2026/07/23 10:58:00 Task sfm: T0 = 1330227.723000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:03:08 Received request for task: sfm
+2026/07/23 11:03:08 Task sfm: T0 = 1330535.745000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:08:03 Received request for task: sfm
+2026/07/23 11:08:03 Task sfm: T0 = 1330830.864000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:09:04 Received request for task: sfm
+2026/07/23 11:09:04 Task sfm: T0 = 1330891.518000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:10:16 Received request for task: sfm
+2026/07/23 11:10:16 Task sfm: T0 = 1330963.755000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:11:17 Received request for task: sfm
+2026/07/23 11:11:17 Task sfm: T0 = 1331025.300000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:26:17 Received request for task: planner
+2026/07/23 11:26:17 Task planner: T0 = 1331925.015000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 11:34:12 Received request for task: dasm
+2026/07/23 11:34:12 Task dasm: T0 = 1332400.320000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 12:22:23 Received request for task: sfm
+2026/07/23 12:22:23 Task sfm: T0 = 1335291.045000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 12:38:42 Received request for task: planner
+2026/07/23 12:38:42 Task planner: T0 = 1336269.825000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 12:39:54 Received request for task: dasm
+2026/07/23 12:39:54 Task dasm: T0 = 1336342.040000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 13:00:42 Received request for task: sfm
+2026/07/23 13:00:42 Task sfm: T0 = 1337590.320000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 13:00:58 Received request for task: planner
+2026/07/23 13:00:58 Task planner: T0 = 1337606.295000000 (sec.nsec), Phase offset = 0 us
+2026/07/23 13:01:14 Received request for task: dasm
+2026/07/23 13:01:14 Task dasm: T0 = 1337622.365000000 (sec.nsec), Phase offset = 0 us

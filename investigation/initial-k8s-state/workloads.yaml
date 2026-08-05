@@ -1,0 +1,751 @@
+apiVersion: v1
+items:
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/restartedAt: "2026-01-29T20:28:19+09:00"
+    creationTimestamp: "2026-01-29T11:28:19Z"
+    generateName: nri-phase-hook-
+    generation: 1
+    labels:
+      app: nri-phase-hook
+      controller-revision-hash: f685bff7d
+      pod-template-generation: "3"
+    name: nri-phase-hook-vtrnc
+    namespace: rtacc
+    ownerReferences:
+    - apiVersion: apps/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: DaemonSet
+      name: nri-phase-hook
+      uid: 9624eac0-335b-4c18-8275-55bb8be8b158
+    resourceVersion: "4191448"
+    uid: 5a579176-002f-490e-b00b-fac3e5f1eebf
+  spec:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchFields:
+            - key: metadata.name
+              operator: In
+              values:
+              - ava
+    containers:
+    - command:
+      - /opt/nri/plugins/01-nri-phase-hook
+      env:
+      - name: LD_PRELOAD_PATH
+        value: /opt/nri/hooks/libphase_hook.so
+      - name: OCI_HOOK_PATH
+        value: /opt/nri/hooks/phase-alignment-hook
+      envFrom:
+      - configMapRef:
+          name: nri-phase-hook-config
+      image: ghcr.io/snu-rtos/rtacc:nri
+      imagePullPolicy: Always
+      name: nri-phase-hook
+      resources: {}
+      securityContext:
+        privileged: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /var/run/nri
+        name: nri-sock
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-wjhgk
+        readOnly: true
+    - command:
+      - /opt/nri/plugins/02-nri-core-binding
+      image: ghcr.io/snu-rtos/rtacc:nri
+      imagePullPolicy: Always
+      name: nri-core-binding
+      resources: {}
+      securityContext:
+        privileged: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /var/run/nri
+        name: nri-sock
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-wjhgk
+        readOnly: true
+    dnsPolicy: ClusterFirst
+    enableServiceLinks: true
+    hostNetwork: true
+    hostPID: true
+    initContainers:
+    - command:
+      - sh
+      - -c
+      - |
+        echo "[NRI-PhaseHook] Installing phase hook binaries..."
+        mkdir -p /host/opt/nri/hooks
+
+        # Copy hook binaries (both modes) - used by task containers
+        cp -v /opt/nri/hooks/libphase_hook.so /host/opt/nri/hooks/
+        cp -v /opt/nri/hooks/phase-alignment-hook /host/opt/nri/hooks/
+        chmod 644 /host/opt/nri/hooks/libphase_hook.so
+        chmod 755 /host/opt/nri/hooks/phase-alignment-hook
+
+        echo "[NRI-PhaseHook] Installation complete"
+        echo "  LD_PRELOAD Library: /opt/nri/hooks/libphase_hook.so"
+        echo "  OCI Hook Binary: /opt/nri/hooks/phase-alignment-hook"
+        echo ""
+        echo "Note: NRI plugins run inside DaemonSet container, not copied to host"
+      image: ghcr.io/snu-rtos/rtacc:nri
+      imagePullPolicy: Always
+      name: install-hook
+      resources: {}
+      securityContext:
+        privileged: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /host/opt/nri
+        name: nri-installation
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-wjhgk
+        readOnly: true
+    nodeName: ava
+    preemptionPolicy: PreemptLowerPriority
+    priority: 0
+    restartPolicy: Always
+    schedulerName: default-scheduler
+    securityContext: {}
+    serviceAccount: default
+    serviceAccountName: default
+    terminationGracePeriodSeconds: 30
+    tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/disk-pressure
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/memory-pressure
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/pid-pressure
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/unschedulable
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/network-unavailable
+      operator: Exists
+    volumes:
+    - hostPath:
+        path: /opt/nri
+        type: DirectoryOrCreate
+      name: nri-installation
+    - hostPath:
+        path: /var/run/nri
+        type: DirectoryOrCreate
+      name: nri-sock
+    - name: kube-api-access-wjhgk
+      projected:
+        defaultMode: 420
+        sources:
+        - serviceAccountToken:
+            expirationSeconds: 3607
+            path: token
+        - configMap:
+            items:
+            - key: ca.crt
+              path: ca.crt
+            name: kube-root-ca.crt
+        - downwardAPI:
+            items:
+            - fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.namespace
+              path: namespace
+  status:
+    conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-07-08T01:29:54Z"
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-01-29T11:28:21Z"
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-07-08T01:29:56Z"
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-07-08T01:29:56Z"
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-01-29T11:28:19Z"
+      status: "True"
+      type: PodScheduled
+    containerStatuses:
+    - containerID: containerd://4844fbbcba23ed36033b45edc3f7f3995c01aa7f3646f2ca846d1626e296973c
+      image: ghcr.io/snu-rtos/rtacc:nri
+      imageID: ghcr.io/snu-rtos/rtacc@sha256:1272aa378ab68beae462faa4af45d5962c77d8e5338c3e69adf8cb0ff0431f75
+      lastState:
+        terminated:
+          containerID: containerd://401790e93ff402c04cfd237de6c075ed59743d2eed5b57514529ddd867b82278
+          exitCode: 143
+          finishedAt: "2026-07-08T01:24:43Z"
+          reason: Error
+          startedAt: "2026-07-01T10:20:01Z"
+      name: nri-core-binding
+      ready: true
+      resources: {}
+      restartCount: 18
+      started: true
+      state:
+        running:
+          startedAt: "2026-07-08T01:29:55Z"
+      user:
+        linux:
+          gid: 0
+          supplementalGroups:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 6
+          - 10
+          - 11
+          - 20
+          - 26
+          - 27
+          uid: 0
+      volumeMounts:
+      - mountPath: /var/run/nri
+        name: nri-sock
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-wjhgk
+        readOnly: true
+        recursiveReadOnly: Disabled
+    - containerID: containerd://1af88fa5477d1d9e920cbd81afcf8707c8e7f9d1aa0795976f351bdad87a226e
+      image: ghcr.io/snu-rtos/rtacc:nri
+      imageID: ghcr.io/snu-rtos/rtacc@sha256:1272aa378ab68beae462faa4af45d5962c77d8e5338c3e69adf8cb0ff0431f75
+      lastState:
+        terminated:
+          containerID: containerd://6640b45034329ea89a82cdca29b738d25b8c9370a2fdc27ad4c726395ba1d123
+          exitCode: 143
+          finishedAt: "2026-07-08T01:24:43Z"
+          reason: Error
+          startedAt: "2026-07-01T10:20:00Z"
+      name: nri-phase-hook
+      ready: true
+      resources: {}
+      restartCount: 18
+      started: true
+      state:
+        running:
+          startedAt: "2026-07-08T01:29:55Z"
+      user:
+        linux:
+          gid: 0
+          supplementalGroups:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 6
+          - 10
+          - 11
+          - 20
+          - 26
+          - 27
+          uid: 0
+      volumeMounts:
+      - mountPath: /var/run/nri
+        name: nri-sock
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-wjhgk
+        readOnly: true
+        recursiveReadOnly: Disabled
+    hostIP: 192.168.196.111
+    hostIPs:
+    - ip: 192.168.196.111
+    initContainerStatuses:
+    - containerID: containerd://6ee52cc24ad78531bd5ae50f560fcf409e0aa605a43fe1ec02d205a36842f75f
+      image: ghcr.io/snu-rtos/rtacc:nri
+      imageID: ghcr.io/snu-rtos/rtacc@sha256:1272aa378ab68beae462faa4af45d5962c77d8e5338c3e69adf8cb0ff0431f75
+      lastState: {}
+      name: install-hook
+      ready: true
+      resources: {}
+      restartCount: 5
+      started: false
+      state:
+        terminated:
+          containerID: containerd://6ee52cc24ad78531bd5ae50f560fcf409e0aa605a43fe1ec02d205a36842f75f
+          exitCode: 0
+          finishedAt: "2026-07-08T01:29:53Z"
+          reason: Completed
+          startedAt: "2026-07-08T01:29:53Z"
+      user:
+        linux:
+          gid: 0
+          supplementalGroups:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 6
+          - 10
+          - 11
+          - 20
+          - 26
+          - 27
+          uid: 0
+      volumeMounts:
+      - mountPath: /host/opt/nri
+        name: nri-installation
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-wjhgk
+        readOnly: true
+        recursiveReadOnly: Disabled
+    phase: Running
+    podIP: 192.168.196.111
+    podIPs:
+    - ip: 192.168.196.111
+    qosClass: BestEffort
+    startTime: "2026-01-29T11:28:19Z"
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    creationTimestamp: "2026-01-29T07:40:01Z"
+    generateName: phase-daemon-
+    generation: 1
+    labels:
+      app: phase-daemon
+      controller-revision-hash: 669c4c4dfb
+      pod-template-generation: "1"
+      type: system
+    name: phase-daemon-qx82g
+    namespace: rtacc
+    ownerReferences:
+    - apiVersion: apps/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: DaemonSet
+      name: phase-daemon
+      uid: b1c44e73-5498-4ec6-a740-bc61a1bd3c64
+    resourceVersion: "4191430"
+    uid: 88aedaa5-12e0-47a1-b307-7398f76d7071
+  spec:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchFields:
+            - key: metadata.name
+              operator: In
+              values:
+              - ava
+    containers:
+    - args:
+      - -namespace=rtacc
+      - -socket=/dev/shm/rtacc/phase-daemon.sock
+      command:
+      - /usr/local/bin/phase-daemon
+      image: ghcr.io/snu-rtos/rtacc:phase-daemon
+      imagePullPolicy: Always
+      name: daemon
+      resources: {}
+      securityContext:
+        capabilities:
+          add:
+          - SYS_NICE
+        privileged: false
+        runAsUser: 0
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /dev/shm/rtacc
+        name: shm
+      - mountPath: /opt/nri/
+        name: phase-hook
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-9tw5k
+        readOnly: true
+    dnsPolicy: ClusterFirst
+    enableServiceLinks: true
+    nodeName: ava
+    preemptionPolicy: PreemptLowerPriority
+    priority: 0
+    restartPolicy: Always
+    schedulerName: default-scheduler
+    securityContext: {}
+    serviceAccount: phase-daemon
+    serviceAccountName: phase-daemon
+    terminationGracePeriodSeconds: 30
+    tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/disk-pressure
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/memory-pressure
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/pid-pressure
+      operator: Exists
+    - effect: NoSchedule
+      key: node.kubernetes.io/unschedulable
+      operator: Exists
+    volumes:
+    - hostPath:
+        path: /dev/shm/rtacc
+        type: DirectoryOrCreate
+      name: shm
+    - hostPath:
+        path: /opt/nri/
+        type: DirectoryOrCreate
+      name: phase-hook
+    - name: kube-api-access-9tw5k
+      projected:
+        defaultMode: 420
+        sources:
+        - serviceAccountToken:
+            expirationSeconds: 3607
+            path: token
+        - configMap:
+            items:
+            - key: ca.crt
+              path: ca.crt
+            name: kube-root-ca.crt
+        - downwardAPI:
+            items:
+            - fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.namespace
+              path: namespace
+  status:
+    conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-07-08T01:29:54Z"
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-01-29T07:40:01Z"
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-07-08T01:29:54Z"
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-07-08T01:29:54Z"
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-01-29T07:40:01Z"
+      status: "True"
+      type: PodScheduled
+    containerStatuses:
+    - containerID: containerd://c9c55a2769a610081a5d512c7ace195107b18671c80f0f032a638b19ec92271d
+      image: ghcr.io/snu-rtos/rtacc:phase-daemon
+      imageID: ghcr.io/snu-rtos/rtacc@sha256:cebec5d97613ff0775bfa435a1d71c3cc50912b4f365e60c70e94f3cdd3789ed
+      lastState:
+        terminated:
+          containerID: containerd://30a4e43bf599909358e4b3604dde5ae951a2ba13720592268c3e0a1afe3a88c0
+          exitCode: 0
+          finishedAt: "2026-07-08T01:24:43Z"
+          reason: Completed
+          startedAt: "2026-07-01T10:19:59Z"
+      name: daemon
+      ready: true
+      resources: {}
+      restartCount: 7
+      started: true
+      state:
+        running:
+          startedAt: "2026-07-08T01:29:53Z"
+      user:
+        linux:
+          gid: 0
+          supplementalGroups:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 6
+          - 10
+          - 11
+          - 20
+          - 26
+          - 27
+          uid: 0
+      volumeMounts:
+      - mountPath: /dev/shm/rtacc
+        name: shm
+      - mountPath: /opt/nri/
+        name: phase-hook
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-9tw5k
+        readOnly: true
+        recursiveReadOnly: Disabled
+    hostIP: 192.168.196.111
+    hostIPs:
+    - ip: 192.168.196.111
+    phase: Running
+    podIP: 10.42.0.211
+    podIPs:
+    - ip: 10.42.0.211
+    qosClass: BestEffort
+    startTime: "2026-01-29T07:40:01Z"
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"labels":{"app":"logger"},"name":"logger-service","namespace":"rtacc"},"spec":{"ports":[{"name":"udp-logs","port":9999,"protocol":"UDP","targetPort":9999}],"selector":{"app":"logger"},"type":"ClusterIP"}}
+    creationTimestamp: "2026-01-28T11:18:31Z"
+    labels:
+      app: logger
+    name: logger-service
+    namespace: rtacc
+    resourceVersion: "172133"
+    uid: 81f97f0d-8af4-4fa4-b61d-a0922d33d6b8
+  spec:
+    clusterIP: 10.43.203.129
+    clusterIPs:
+    - 10.43.203.129
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: udp-logs
+      port: 9999
+      protocol: UDP
+      targetPort: 9999
+    selector:
+      app: logger
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: apps/v1
+  kind: DaemonSet
+  metadata:
+    annotations:
+      deprecated.daemonset.template.generation: "3"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"DaemonSet","metadata":{"annotations":{},"labels":{"app":"nri-phase-hook"},"name":"nri-phase-hook","namespace":"rtacc"},"spec":{"selector":{"matchLabels":{"app":"nri-phase-hook"}},"template":{"metadata":{"labels":{"app":"nri-phase-hook"}},"spec":{"containers":[{"command":["/opt/nri/plugins/01-nri-phase-hook"],"env":[{"name":"LD_PRELOAD_PATH","value":"/opt/nri/hooks/libphase_hook.so"},{"name":"OCI_HOOK_PATH","value":"/opt/nri/hooks/phase-alignment-hook"}],"envFrom":[{"configMapRef":{"name":"nri-phase-hook-config"}}],"image":"ghcr.io/snu-rtos/rtacc:nri","imagePullPolicy":"Always","name":"nri-phase-hook","securityContext":{"privileged":true},"volumeMounts":[{"mountPath":"/var/run/nri","name":"nri-sock"}]},{"command":["/opt/nri/plugins/02-nri-core-binding"],"image":"ghcr.io/snu-rtos/rtacc:nri","imagePullPolicy":"Always","name":"nri-core-binding","securityContext":{"privileged":true},"volumeMounts":[{"mountPath":"/var/run/nri","name":"nri-sock"}]}],"hostNetwork":true,"hostPID":true,"initContainers":[{"command":["sh","-c","echo \"[NRI-PhaseHook] Installing phase hook binaries...\"\nmkdir -p /host/opt/nri/hooks\n\n# Copy hook binaries (both modes) - used by task containers\ncp -v /opt/nri/hooks/libphase_hook.so /host/opt/nri/hooks/\ncp -v /opt/nri/hooks/phase-alignment-hook /host/opt/nri/hooks/\nchmod 644 /host/opt/nri/hooks/libphase_hook.so\nchmod 755 /host/opt/nri/hooks/phase-alignment-hook\n\necho \"[NRI-PhaseHook] Installation complete\"\necho \"  LD_PRELOAD Library: /opt/nri/hooks/libphase_hook.so\"\necho \"  OCI Hook Binary: /opt/nri/hooks/phase-alignment-hook\"\necho \"\"\necho \"Note: NRI plugins run inside DaemonSet container, not copied to host\"\n"],"image":"ghcr.io/snu-rtos/rtacc:nri","imagePullPolicy":"Always","name":"install-hook","securityContext":{"privileged":true},"volumeMounts":[{"mountPath":"/host/opt/nri","name":"nri-installation"}]}],"volumes":[{"hostPath":{"path":"/opt/nri","type":"DirectoryOrCreate"},"name":"nri-installation"},{"hostPath":{"path":"/var/run/nri","type":"DirectoryOrCreate"},"name":"nri-sock"}]}}}}
+    creationTimestamp: "2026-01-29T07:39:56Z"
+    generation: 3
+    labels:
+      app: nri-phase-hook
+    name: nri-phase-hook
+    namespace: rtacc
+    resourceVersion: "4191449"
+    uid: 9624eac0-335b-4c18-8275-55bb8be8b158
+  spec:
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app: nri-phase-hook
+    template:
+      metadata:
+        annotations:
+          kubectl.kubernetes.io/restartedAt: "2026-01-29T20:28:19+09:00"
+        creationTimestamp: null
+        labels:
+          app: nri-phase-hook
+      spec:
+        containers:
+        - command:
+          - /opt/nri/plugins/01-nri-phase-hook
+          env:
+          - name: LD_PRELOAD_PATH
+            value: /opt/nri/hooks/libphase_hook.so
+          - name: OCI_HOOK_PATH
+            value: /opt/nri/hooks/phase-alignment-hook
+          envFrom:
+          - configMapRef:
+              name: nri-phase-hook-config
+          image: ghcr.io/snu-rtos/rtacc:nri
+          imagePullPolicy: Always
+          name: nri-phase-hook
+          resources: {}
+          securityContext:
+            privileged: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /var/run/nri
+            name: nri-sock
+        - command:
+          - /opt/nri/plugins/02-nri-core-binding
+          image: ghcr.io/snu-rtos/rtacc:nri
+          imagePullPolicy: Always
+          name: nri-core-binding
+          resources: {}
+          securityContext:
+            privileged: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /var/run/nri
+            name: nri-sock
+        dnsPolicy: ClusterFirst
+        hostNetwork: true
+        hostPID: true
+        initContainers:
+        - command:
+          - sh
+          - -c
+          - |
+            echo "[NRI-PhaseHook] Installing phase hook binaries..."
+            mkdir -p /host/opt/nri/hooks
+
+            # Copy hook binaries (both modes) - used by task containers
+            cp -v /opt/nri/hooks/libphase_hook.so /host/opt/nri/hooks/
+            cp -v /opt/nri/hooks/phase-alignment-hook /host/opt/nri/hooks/
+            chmod 644 /host/opt/nri/hooks/libphase_hook.so
+            chmod 755 /host/opt/nri/hooks/phase-alignment-hook
+
+            echo "[NRI-PhaseHook] Installation complete"
+            echo "  LD_PRELOAD Library: /opt/nri/hooks/libphase_hook.so"
+            echo "  OCI Hook Binary: /opt/nri/hooks/phase-alignment-hook"
+            echo ""
+            echo "Note: NRI plugins run inside DaemonSet container, not copied to host"
+          image: ghcr.io/snu-rtos/rtacc:nri
+          imagePullPolicy: Always
+          name: install-hook
+          resources: {}
+          securityContext:
+            privileged: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /host/opt/nri
+            name: nri-installation
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        terminationGracePeriodSeconds: 30
+        volumes:
+        - hostPath:
+            path: /opt/nri
+            type: DirectoryOrCreate
+          name: nri-installation
+        - hostPath:
+            path: /var/run/nri
+            type: DirectoryOrCreate
+          name: nri-sock
+    updateStrategy:
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+      type: RollingUpdate
+  status:
+    currentNumberScheduled: 1
+    desiredNumberScheduled: 1
+    numberAvailable: 1
+    numberMisscheduled: 0
+    numberReady: 1
+    observedGeneration: 3
+    updatedNumberScheduled: 1
+- apiVersion: apps/v1
+  kind: DaemonSet
+  metadata:
+    annotations:
+      deprecated.daemonset.template.generation: "1"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"DaemonSet","metadata":{"annotations":{},"labels":{"app":"phase-daemon"},"name":"phase-daemon","namespace":"rtacc"},"spec":{"selector":{"matchLabels":{"app":"phase-daemon"}},"template":{"metadata":{"labels":{"app":"phase-daemon","type":"system"}},"spec":{"containers":[{"args":["-namespace=rtacc","-socket=/dev/shm/rtacc/phase-daemon.sock"],"command":["/usr/local/bin/phase-daemon"],"image":"ghcr.io/snu-rtos/rtacc:phase-daemon","imagePullPolicy":"Always","name":"daemon","securityContext":{"capabilities":{"add":["SYS_NICE"]},"privileged":false,"runAsUser":0},"volumeMounts":[{"mountPath":"/dev/shm/rtacc","name":"shm"},{"mountPath":"/opt/nri/","name":"phase-hook"}]}],"hostNetwork":false,"serviceAccountName":"phase-daemon","volumes":[{"hostPath":{"path":"/dev/shm/rtacc","type":"DirectoryOrCreate"},"name":"shm"},{"hostPath":{"path":"/opt/nri/","type":"DirectoryOrCreate"},"name":"phase-hook"}]}}}}
+    creationTimestamp: "2026-01-29T07:40:01Z"
+    generation: 1
+    labels:
+      app: phase-daemon
+    name: phase-daemon
+    namespace: rtacc
+    resourceVersion: "4191431"
+    uid: b1c44e73-5498-4ec6-a740-bc61a1bd3c64
+  spec:
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app: phase-daemon
+    template:
+      metadata:
+        creationTimestamp: null
+        labels:
+          app: phase-daemon
+          type: system
+      spec:
+        containers:
+        - args:
+          - -namespace=rtacc
+          - -socket=/dev/shm/rtacc/phase-daemon.sock
+          command:
+          - /usr/local/bin/phase-daemon
+          image: ghcr.io/snu-rtos/rtacc:phase-daemon
+          imagePullPolicy: Always
+          name: daemon
+          resources: {}
+          securityContext:
+            capabilities:
+              add:
+              - SYS_NICE
+            privileged: false
+            runAsUser: 0
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /dev/shm/rtacc
+            name: shm
+          - mountPath: /opt/nri/
+            name: phase-hook
+        dnsPolicy: ClusterFirst
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        serviceAccount: phase-daemon
+        serviceAccountName: phase-daemon
+        terminationGracePeriodSeconds: 30
+        volumes:
+        - hostPath:
+            path: /dev/shm/rtacc
+            type: DirectoryOrCreate
+          name: shm
+        - hostPath:
+            path: /opt/nri/
+            type: DirectoryOrCreate
+          name: phase-hook
+    updateStrategy:
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+      type: RollingUpdate
+  status:
+    currentNumberScheduled: 1
+    desiredNumberScheduled: 1
+    numberAvailable: 1
+    numberMisscheduled: 0
+    numberReady: 1
+    observedGeneration: 1
+    updatedNumberScheduled: 1
+kind: List
+metadata:
+  resourceVersion: ""

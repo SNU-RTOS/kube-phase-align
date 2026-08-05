@@ -1,0 +1,21 @@
+task:
+  name: "tracking"
+  type: "MIDDLE"
+  period_ms: 100
+  chainId: [1, 2]
+
+communication:
+  method: "SHM"
+  inputs:
+    - source_task: "perception-fusion"
+      size: 256
+  outputs:
+    size: 256
+
+runtime:
+  execution_phases:
+    - name: "complete"
+      type: "CPU"
+      ticks:
+        - arch: "aadp"
+          ticks: 60733476

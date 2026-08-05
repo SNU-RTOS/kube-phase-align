@@ -14,6 +14,8 @@
 #   --no-logger     Disable async UDP logging (use file logging)
 #   --duration N    Run for N seconds then stop (default: run until Ctrl+C)
 #   --arch ARCH     Set architecture (default: x86)
+#   --benchmark B   waters2019, autonomous-robot, or rtss2021
+#   --phase-preset  Autonomous Robot: default, in-phase, optimal, or worst
 #   --phase-file F  Per-task phase offset config file path
 #   --pinning       Pin tasks to CPU cores (0,1,2,...) using cgroup v2
 #
@@ -32,9 +34,10 @@ set -e  # Exit on error
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BUILD_DIR="$PROJECT_ROOT/build"
-CONFIG_DIR="$PROJECT_ROOT/benchmark/config/tasks"
+BENCHMARK_CONFIG_ROOT="$PROJECT_ROOT/benchmark/config/benchmarks"
+CONFIG_DIR="$BENCHMARK_CONFIG_ROOT/waters2019/tasks"
 LOG_DIR="$PROJECT_ROOT/logs"
-DEFAULT_PHASE_FILE="$PROJECT_ROOT/benchmark/config/task_phases.conf"
+DEFAULT_PHASE_FILE="$BENCHMARK_CONFIG_ROOT/waters2019/phases/default.conf"
 # LD_PRELOAD="$PROJECT_ROOT/phase-system/hooks/libphase_hook.so"
 
 # Configuration
@@ -50,6 +53,10 @@ DEBUG_MODE=0
 DURATION=0
 PINNING_MODE=0
 PHASE_FILE="${PHASE_FILE:-$DEFAULT_PHASE_FILE}"
+BENCHMARK="waters2019"
+PHASE_PRESET="default"
+PHASE_FILE_EXPLICIT=0
+[ -n "${PHASE_FILE+x}" ] && [ "$PHASE_FILE" != "$DEFAULT_PHASE_FILE" ] && PHASE_FILE_EXPLICIT=1
 
 # Task list with their config files
 declare -A TASK_CONFIGS=(
@@ -63,6 +70,46 @@ declare -A TASK_CONFIGS=(
     ["detection"]="detection.yaml"
     ["planner"]="planner.yaml"
 )
+
+configure_benchmark() {
+    if [ "$BENCHMARK" = "waters2019" ]; then
+        CONFIG_DIR="$BENCHMARK_CONFIG_ROOT/waters2019/tasks"
+        if [ "$PHASE_FILE_EXPLICIT" -eq 0 ]; then
+            PHASE_FILE="$BENCHMARK_CONFIG_ROOT/waters2019/phases/default.conf"
+        fi
+        return
+    fi
+
+    if [ "$BENCHMARK" = "autonomous-robot" ]; then
+        CONFIG_DIR="$BENCHMARK_CONFIG_ROOT/autonomous-robot/tasks"
+        TASK_CONFIGS=(
+            ["depth-estimation"]="depth-estimation.yaml"
+            ["slam"]="slam.yaml"
+            ["tsp"]="tsp.yaml"
+            ["path-planning"]="path-planning.yaml"
+            ["mpc"]="mpc.yaml"
+        )
+        if [ "$PHASE_FILE_EXPLICIT" -eq 0 ]; then
+            PHASE_FILE="$BENCHMARK_CONFIG_ROOT/autonomous-robot/phases/${PHASE_PRESET}.conf"
+        fi
+        return
+    fi
+
+    CONFIG_DIR="$BENCHMARK_CONFIG_ROOT/rtss2021/tasks"
+    TASK_CONFIGS=(
+        ["2d-perception"]="2d-perception.yaml"
+        ["3d-perception"]="3d-perception.yaml"
+        ["perception-fusion"]="perception-fusion.yaml"
+        ["tracking"]="tracking.yaml"
+        ["prediction"]="prediction.yaml"
+        ["planning"]="planning.yaml"
+        ["control"]="control.yaml"
+        ["localization"]="localization.yaml"
+    )
+    if [ "$PHASE_FILE_EXPLICIT" -eq 0 ]; then
+        PHASE_FILE="$BENCHMARK_CONFIG_ROOT/rtss2021/phases/default.conf"
+    fi
+}
 
 # Task phase offsets (ms): default immediate start (-1.0), overridden by phase file
 declare -A TASK_PHASE_OFFSETS=()
@@ -128,8 +175,26 @@ while [[ $# -gt 0 ]]; do
             ARCH="$2"
             shift 2
             ;;
+        --benchmark)
+            BENCHMARK="$2"
+            if [[ "$BENCHMARK" != "waters2019" && "$BENCHMARK" != "autonomous-robot" && "$BENCHMARK" != "rtss2021" ]]; then
+                echo "[ERROR] Invalid benchmark: $BENCHMARK"
+                exit 1
+            fi
+            shift 2
+            ;;
+        --phase-preset)
+            PHASE_PRESET="$2"
+            if [[ "$PHASE_PRESET" != "default" && "$PHASE_PRESET" != "in-phase" && "$PHASE_PRESET" != "optimal" &&
+                  "$PHASE_PRESET" != "worst" ]]; then
+                echo "[ERROR] Invalid phase preset: $PHASE_PRESET"
+                exit 1
+            fi
+            shift 2
+            ;;
         --phase-file)
             PHASE_FILE="$2"
+            PHASE_FILE_EXPLICIT=1
             shift 2
             ;;
         --pinning)
@@ -148,6 +213,15 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+configure_benchmark
+
+# Initialize after benchmark selection so the associative array contains only
+# tasks belonging to the selected benchmark.
+TASK_PHASE_OFFSETS=()
+for task_name in "${!TASK_CONFIGS[@]}"; do
+    TASK_PHASE_OFFSETS["$task_name"]="-1.0"
+done
+
 # Load per-task phase offsets from config file
 load_phase_offsets "$PHASE_FILE"
 
@@ -155,6 +229,7 @@ load_phase_offsets "$PHASE_FILE"
 echo "=========================================="
 echo "  TaskRunner - All Tasks Launcher"
 echo "=========================================="
+echo "Benchmark: $BENCHMARK"
 echo "Architecture: $ARCH"
 echo "Log Path: $LOG_BASE_PATH"
 echo "Async Logging: $ENABLE_ASYNC_LOGGING"
@@ -197,7 +272,7 @@ export LOGGER_IP
 export LOGGER_PORT
 export ENABLE_ASYNC_LOGGING
 export HYPER_PERIOD_MS
-export SHARED_MEMORY_PATH="/dev/shm/rtacc"
+export SHARED_MEMORY_PATH="${SHARED_MEMORY_PATH:-/dev/shm/rtacc}"
 # export LD_PRELOAD
 
 # Array to store PIDs

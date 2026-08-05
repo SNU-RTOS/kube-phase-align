@@ -1,0 +1,18 @@
+task:
+  name: "3d-perception"
+  type: "SOURCE"
+  period_ms: 100
+  chainId: [2]
+
+communication:
+  method: "SHM"
+  outputs:
+    size: 256
+
+runtime:
+  execution_phases:
+    - name: "complete"
+      type: "CPU"
+      ticks:
+        - arch: "aadp"
+          ticks: 5715931

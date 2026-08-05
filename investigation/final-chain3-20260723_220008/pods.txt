@@ -1,0 +1,7 @@
+NAME                       READY   STATUS    RESTARTS       AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+dasm-c5cf884dc-ggxsg       1/1     Running   0              6m24s   10.42.0.231       ava    <none>           <none>
+logger-7bddc7696d-mf7lm    1/1     Running   0              6m58s   10.42.0.228       ava    <none>           <none>
+nri-phase-hook-vtrnc       2/2     Running   36 (15d ago)   175d    192.168.196.111   ava    <none>           <none>
+phase-daemon-qx82g         1/1     Running   7 (15d ago)    175d    10.42.0.211       ava    <none>           <none>
+planner-6f9cc949f9-h52bh   1/1     Running   0              6m40s   10.42.0.230       ava    <none>           <none>
+sfm-5d8bdcc744-7ffjr       1/1     Running   0              6m56s   10.42.0.229       ava    <none>           <none>

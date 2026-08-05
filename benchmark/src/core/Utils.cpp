@@ -138,9 +138,11 @@ int getEnvironmentVariableAsInt(const std::string& var_name, int default_value) 
 HardwareSpec loadHardwareSpec(const std::string& arch, const std::string& hardware_yaml_path) {
     HardwareSpec spec;
     spec.arch_name = arch;
+    const std::string resolved_path =
+        getEnvironmentVariable("HARDWARE_CONFIG_PATH", hardware_yaml_path);
 
     try {
-        YAML::Node config = YAML::LoadFile(hardware_yaml_path);
+        YAML::Node config = YAML::LoadFile(resolved_path);
 
         if (!config["architectures"] || !config["architectures"][arch]) {
             DEBUG_LOG_CERR << "[Utils] Architecture '" << arch << "' not found in hardware.yaml, using defaults" << std::endl;
@@ -162,7 +164,8 @@ HardwareSpec loadHardwareSpec(const std::string& arch, const std::string& hardwa
         }
 
     } catch (const YAML::Exception& e) {
-        DEBUG_LOG_CERR << "[Utils] Failed to load hardware.yaml: " << e.what() << std::endl;
+        DEBUG_LOG_CERR << "[Utils] Failed to load hardware.yaml from "
+                       << resolved_path << ": " << e.what() << std::endl;
         DEBUG_LOG_CERR << "[Utils] Using default values for " << arch << std::endl;
     }
 

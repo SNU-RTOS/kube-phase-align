@@ -39,7 +39,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-detection
-    command: ["/app/main", "/app/config/tasks/detection.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/detection.yaml"]
     env_file:
       - .env
     volumes:
@@ -62,7 +62,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-sfm
-    command: ["/app/main", "/app/config/tasks/sfm.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/sfm.yaml"]
     env_file:
       - .env
     volumes:
@@ -85,7 +85,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-lane
-    command: ["/app/main", "/app/config/tasks/lane.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/lane.yaml"]
     env_file:
       - .env
     volumes:
@@ -108,7 +108,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-lidar-grabber
-    command: ["/app/main", "/app/config/tasks/lidar-grabber.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/lidar-grabber.yaml"]
     env_file:
       - .env
     volumes:
@@ -131,7 +131,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-canbus-polling
-    command: ["/app/main", "/app/config/tasks/canbus-polling.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/canbus-polling.yaml"]
     env_file:
       - .env
     volumes:
@@ -154,7 +154,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-dasm
-    command: ["/app/main", "/app/config/tasks/dasm.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/dasm.yaml"]
     env_file:
       - .env
     volumes:
@@ -178,7 +178,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-localization
-    command: ["/app/main", "/app/config/tasks/localization.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/localization.yaml"]
     env_file:
       - .env
     volumes:
@@ -203,7 +203,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-ekf
-    command: ["/app/main", "/app/config/tasks/ekf.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/ekf.yaml"]
     env_file:
       - .env
     volumes:
@@ -228,7 +228,7 @@ services:
       memlock: -1     # Unlimited memory locking
     user: "0:0"  # Run as root to solve permission issues
     container_name: rtacc-planner
-    command: ["/app/main", "/app/config/tasks/planner.yaml"]
+    command: ["/app/main", "/app/config/benchmarks/waters2019/tasks/planner.yaml"]
     env_file:
       - .env
     volumes:
