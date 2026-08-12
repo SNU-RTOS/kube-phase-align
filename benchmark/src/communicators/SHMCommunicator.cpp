@@ -207,9 +207,17 @@ bool SHMCommunicator::initProducer(size_t output_size) {
     // Set structure pointer
     producer_->shm_buf = static_cast<SHMBuffer*>(producer_->mapped_addr);
 
-    // Initialize: current_idx = 0, buffer_size
-    producer_->shm_buf->current_idx.store(0, std::memory_order_relaxed);
+    // Preserve the last published buffer when a producer restarts and reopens
+    // an existing SHM file. Resetting a valid index here can expose the older
+    // buffer to consumers until the producer completes its first new write.
+    int current_idx = producer_->shm_buf->current_idx.load(std::memory_order_acquire);
+    if (current_idx != 0 && current_idx != 1) {
+        producer_->shm_buf->current_idx.store(0, std::memory_order_release);
+        current_idx = 0;
+    }
     producer_->shm_buf->buffer_size = output_size;
+
+    SHM_PRINT("Producer active buffer: %d\n", current_idx);
 
     producer_->initialized = true;
 
