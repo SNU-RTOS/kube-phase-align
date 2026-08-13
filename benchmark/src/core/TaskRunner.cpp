@@ -46,7 +46,8 @@ bool TaskRunner::initialize(const std::string& task_config_path) {
         return false;
     }
 
-    // 4. Create and initialize SCHEDULER ONLY (SCHED_FIFO setup)
+    // 4. Create and initialize the selected scheduler. Deadline policy
+    // activation is intentionally deferred until its aligned second release.
     SchedulingConfig sched_config;
     sched_config.task_name = task_config_.name;
     sched_config.period_ms = task_config_.period_ms;
@@ -54,6 +55,7 @@ bool TaskRunner::initialize(const std::string& task_config_path) {
     sched_config.offset_for_phase_ms = getPhaseOffset();
     sched_config.hyper_period_ms = Utils::getEnvironmentVariableAsInt("HYPER_PERIOD_MS", 6600);
     sched_config.sched_type = Utils::getEnvironmentVariable("SCHED_TYPE", "fifo");
+    sched_config.runtime_ratio = task_config_.sched_runtime_ratio;
 
     scheduler_ = TaskFactory::createScheduler(sched_config);
     if (!scheduler_) {
@@ -94,7 +96,8 @@ void TaskRunner::run() {
         // First cycle behavior:
         // - OFFSET_FOR_PHASE_MS < 0: immediate start
         // - OFFSET_FOR_PHASE_MS >= 0: aligned to n*period + phase
-        // From second cycle, scheduler runs periodic absolute-time waits.
+        // From the second cycle, the selected scheduler owns release control:
+        // FIFO uses absolute sleeps; Deadline aligns once, then uses CBS yields.
         uint64_t arrival_time_us = scheduler_->waitNextCycle();
         if (arrival_time_us == 0) {
             WARN_LOG("Scheduler wait failed, exiting");

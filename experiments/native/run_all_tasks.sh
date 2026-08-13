@@ -15,7 +15,7 @@
 #   --duration N    Run for N seconds then stop (default: run until Ctrl+C)
 #   --arch ARCH     Set architecture (default: x86)
 #   --benchmark B   waters2019, autonomous-robot, or rtss2021
-#   --phase-preset  Autonomous Robot: default, in-phase, optimal, or worst
+#   --phase-preset  Phase preset name: in-phase or optimal (default: optimal)
 #   --phase-file F  Per-task phase offset config file path
 #   --pinning       Pin tasks to CPU cores (0,1,2,...) using cgroup v2
 #
@@ -37,7 +37,7 @@ BUILD_DIR="$PROJECT_ROOT/build"
 BENCHMARK_CONFIG_ROOT="$PROJECT_ROOT/benchmark/config/benchmarks"
 CONFIG_DIR="$BENCHMARK_CONFIG_ROOT/waters2019/tasks"
 LOG_DIR="$PROJECT_ROOT/logs"
-DEFAULT_PHASE_FILE="$BENCHMARK_CONFIG_ROOT/waters2019/phases/default.conf"
+DEFAULT_PHASE_FILE="$BENCHMARK_CONFIG_ROOT/waters2019/phases/optimal.conf"
 # LD_PRELOAD="$PROJECT_ROOT/phase-system/hooks/libphase_hook.so"
 
 # Configuration
@@ -54,7 +54,7 @@ DURATION=0
 PINNING_MODE=0
 PHASE_FILE="${PHASE_FILE:-$DEFAULT_PHASE_FILE}"
 BENCHMARK="waters2019"
-PHASE_PRESET="default"
+PHASE_PRESET="optimal"
 PHASE_FILE_EXPLICIT=0
 [ -n "${PHASE_FILE+x}" ] && [ "$PHASE_FILE" != "$DEFAULT_PHASE_FILE" ] && PHASE_FILE_EXPLICIT=1
 
@@ -75,7 +75,7 @@ configure_benchmark() {
     if [ "$BENCHMARK" = "waters2019" ]; then
         CONFIG_DIR="$BENCHMARK_CONFIG_ROOT/waters2019/tasks"
         if [ "$PHASE_FILE_EXPLICIT" -eq 0 ]; then
-            PHASE_FILE="$BENCHMARK_CONFIG_ROOT/waters2019/phases/default.conf"
+            PHASE_FILE="$BENCHMARK_CONFIG_ROOT/waters2019/phases/${PHASE_PRESET}.conf"
         fi
         return
     fi
@@ -107,7 +107,7 @@ configure_benchmark() {
         ["localization"]="localization.yaml"
     )
     if [ "$PHASE_FILE_EXPLICIT" -eq 0 ]; then
-        PHASE_FILE="$BENCHMARK_CONFIG_ROOT/rtss2021/phases/default.conf"
+        PHASE_FILE="$BENCHMARK_CONFIG_ROOT/rtss2021/phases/${PHASE_PRESET}.conf"
     fi
 }
 
@@ -185,8 +185,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --phase-preset)
             PHASE_PRESET="$2"
-            if [[ "$PHASE_PRESET" != "default" && "$PHASE_PRESET" != "in-phase" && "$PHASE_PRESET" != "optimal" &&
-                  "$PHASE_PRESET" != "worst" ]]; then
+            if [[ "$PHASE_PRESET" != "in-phase" && "$PHASE_PRESET" != "optimal" ]]; then
                 echo "[ERROR] Invalid phase preset: $PHASE_PRESET"
                 exit 1
             fi

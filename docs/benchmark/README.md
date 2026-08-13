@@ -22,6 +22,11 @@ deployment/k8s/benchmarks/<benchmark-id>/
 
 공통 하드웨어 모델과 container entrypoint는 각각
 `benchmark/config/hardware.yaml`, `benchmark/config/rt-entrypoint.sh`에 있다.
+비활성화된 Deadline prototype과 T0 activation 오차는
+[SCHED_DEADLINE 검토 기록](SCHED_DEADLINE_KO.md)에 정리되어 있다.
+
+2026-08-13 확정 optimal preset은 세 benchmark 모두 제공한다. Kubernetes 값은
+microsecond 정수, native 값은 millisecond 실수로 같은 phase를 표현한다.
 
 ## 실행 선택
 
@@ -40,4 +45,12 @@ sudo ./experiments/native/run_all_tasks.sh --benchmark rtss2021 --arch aadp
   --scenario 1 --nums 1 --benchmark autonomous-robot
 ./experiments/k8s/run_k8s_experiments.sh \
   --scenario 1 --nums 1 --benchmark rtss2021 --arch aadp
+
+# 최종 optimal phase로 FIFO 실험
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 10 --benchmark waters2019 --arch aadp \
+  --mode phase --phase-preset optimal --scheduler fifo
 ```
+
+현재 검증·운영 scheduler는 FIFO다. Deadline source는 후속 연구를 위해 남아 있지만
+기본 비활성이고 논문 실험 경로에 포함하지 않는다.

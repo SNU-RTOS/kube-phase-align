@@ -10,7 +10,7 @@ NAMESPACE="rtacc"
 ENABLE_PHASE_DAEMON=true   # Default: Phase Daemon enabled
 ENABLE_NRI_PLUGIN=true     # Default: NRI plugin enabled
 RESET_INFRASTRUCTURE=false
-PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/waters2019/phases/default.yaml"
+PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/waters2019/phases/optimal.yaml"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do

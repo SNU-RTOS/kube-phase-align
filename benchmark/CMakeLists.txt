@@ -86,6 +86,7 @@ set(CORE_SOURCES
 
 set(SCHEDULER_SOURCES
     src/schedulers/FIFOScheduler.cpp
+    src/schedulers/DeadlineScheduler.cpp
 )
 
 set(WORKLOAD_SOURCES
@@ -125,6 +126,7 @@ target_link_libraries(main
     yaml-cpp
     spdlog::spdlog
     Threads::Threads
+    ${CMAKE_DL_LIBS}
     rt
 )
 

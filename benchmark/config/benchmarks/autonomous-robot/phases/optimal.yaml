@@ -7,12 +7,11 @@ metadata:
     benchmark: autonomous-robot
     phase-preset: optimal
 data:
-  # Millisecond offsets represented in the daemon's microsecond unit.
-  # Completions are placed on downstream release boundaries in steady state.
-  depth-estimation.phase: "34000"
-  slam.phase: "599000"
-  tsp.phase: "1279000"
-  path-planning.phase: "37000"
+  # Final optimal offsets supplied on 2026-08-13, represented in microseconds.
+  depth-estimation.phase: "13298"
+  slam.phase: "357863"
+  tsp.phase: "33130"
+  path-planning.phase: "796322"
   mpc.phase: "0"
 
   depth-estimation.period: "500"

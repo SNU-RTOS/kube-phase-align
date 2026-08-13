@@ -9,9 +9,10 @@ BENCHMARK="waters2019"
 RESULT_DIR=""
 MODE="vanilla"
 HOOK_MODE="ld-preload"
+SCHEDULER_TYPE="fifo"
 
 usage() {
-    echo "Usage: $0 --result-dir DIR [--benchmark waters2019|autonomous-robot|rtss2021] [--profile PROFILE] [--mode vanilla|in-phase|phase] [--hook-mode ld-preload|oci-hook]"
+    echo "Usage: $0 --result-dir DIR [--benchmark waters2019|autonomous-robot|rtss2021] [--profile PROFILE] [--mode vanilla|in-phase|phase] [--hook-mode ld-preload|oci-hook] [--scheduler fifo|deadline]"
 }
 
 while [ "$#" -gt 0 ]; do
@@ -34,6 +35,11 @@ while [ "$#" -gt 0 ]; do
             ;;
         --hook-mode)
             HOOK_MODE="$2"
+            shift 2
+            ;;
+        --scheduler)
+            SCHEDULER_TYPE="$2"
+            case "$SCHEDULER_TYPE" in fifo|deadline) ;; *) echo "[verify] invalid scheduler: $SCHEDULER_TYPE" >&2; exit 64 ;; esac
             shift 2
             ;;
         --help|-h)
@@ -133,6 +139,12 @@ else
     exit 64
 fi
 
+if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+    for index in "${!CORES[@]}"; do
+        CORES[$index]=$((index + 1))
+    done
+fi
+
 SUMMARY="$RESULT_DIR/verification.txt"
 : > "$SUMMARY"
 
@@ -148,7 +160,7 @@ fail() {
 
 report "RTACC K8s run verification"
 report "benchmark=$BENCHMARK profile=$PROFILE"
-report "mode=$MODE hook_mode=$HOOK_MODE"
+report "mode=$MODE hook_mode=$HOOK_MODE scheduler=$SCHEDULER_TYPE"
 
 for deployment in logger "${TASKS[@]}"; do
     if ! kubectl wait -n "$NAMESPACE" \
@@ -173,26 +185,23 @@ for index in "${!TASKS[@]}"; do
 
     # This runner targets the single K3s board and executes on that node. Read
     # the shared host cgroup directly and match each task by its config path.
-    shared="/sys/fs/cgroup/cpu,cpuacct/kubepods.slice/kubepods-besteffort.slice/rtacc-tasks"
     probe="$(
         main_pid=""
-        if [ -r "$shared/cgroup.procs" ]; then
-            for pid in $(cat "$shared/cgroup.procs"); do
-                cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
-                case "$cmdline" in
-                    "/app/main /app/config/benchmarks/${BENCHMARK}/tasks/${task}.yaml"*)
-                        main_pid="$pid"
-                        break
-                        ;;
-                esac
-            done
-        fi
+        for proc in /proc/[0-9]*; do
+            cmdline="$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)"
+            case "$cmdline" in
+                "/app/main /app/config/benchmarks/${BENCHMARK}/tasks/${task}.yaml"*)
+                    main_pid="${proc##*/}"
+                    break
+                    ;;
+            esac
+        done
 
         if [ -n "$main_pid" ]; then
             policy="$(awk '/^policy/ {print $3}' "/proc/$main_pid/sched")"
             cpus="$(awk '/^Cpus_allowed_list:/ {print $2}' "/proc/$main_pid/status")"
-            runtime="$(cat "$shared/cpu.rt_runtime_us")"
-            printf '%s %s %s\n' "$policy" "$cpus" "$runtime"
+            cpuset_path="$(awk -F: '$2 == "cpuset" {print $3}' "/proc/$main_pid/cgroup")"
+            printf '%s %s %s %s\n' "$main_pid" "$policy" "$cpus" "$cpuset_path"
         fi
     )"
 
@@ -201,11 +210,26 @@ for index in "${!TASKS[@]}"; do
         continue
     fi
 
-    read -r policy cpus runtime <<< "$probe"
-    [ "$policy" = "1" ] || fail "$task: scheduler policy=$policy, expected SCHED_FIFO(1)"
+    read -r main_pid policy cpus cpuset_path <<< "$probe"
     [ "$cpus" = "$expected_core" ] || fail "$task: Cpus_allowed_list=$cpus, expected $expected_core"
-    [ "$runtime" = "-1" ] || fail "$task: shared cpu.rt_runtime_us=$runtime, expected -1"
-    report "PASS: $task policy=SCHED_FIFO core=$cpus rt_runtime_us=$runtime"
+    if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+        [ "$policy" = "6" ] || fail "$task: scheduler policy=$policy, expected SCHED_DEADLINE(6)"
+        [ "$cpuset_path" = "/rtacc-deadline/cpu$expected_core" ] ||
+            fail "$task: cpuset=$cpuset_path, expected /rtacc-deadline/cpu$expected_core"
+        runtime="$(cat /proc/sys/kernel/sched_rt_runtime_us)"
+        [ "$runtime" -gt 0 ] 2>/dev/null || fail "$task: global sched_rt_runtime_us=$runtime, expected positive admission budget"
+        report "PASS: $task policy=SCHED_DEADLINE core=$cpus cpuset=$cpuset_path admission_us=$runtime"
+    else
+        shared="/sys/fs/cgroup/cpu,cpuacct/kubepods.slice/kubepods-besteffort.slice/rtacc-tasks"
+        [ "$policy" = "1" ] || fail "$task: scheduler policy=$policy, expected SCHED_FIFO(1)"
+        case "$(awk -F: '$2 == "cpu,cpuacct" || $2 == "cpuacct,cpu" {print $3}' "/proc/$main_pid/cgroup")" in
+            */rtacc-tasks) ;;
+            *) fail "$task: process is not in the shared FIFO rtacc-tasks cpu cgroup" ;;
+        esac
+        runtime="$(cat "$shared/cpu.rt_runtime_us")"
+        [ "$runtime" = "-1" ] || fail "$task: shared cpu.rt_runtime_us=$runtime, expected -1"
+        report "PASS: $task policy=SCHED_FIFO core=$cpus rt_runtime_us=$runtime"
+    fi
 done
 
 if [ "$BENCHMARK" = "autonomous-robot" ] || [ "$BENCHMARK" = "rtss2021" ]; then

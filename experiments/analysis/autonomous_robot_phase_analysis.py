@@ -29,15 +29,15 @@ HYPERPERIOD_MS = 10_000
 @dataclass(frozen=True)
 class Task:
     period_ms: int
-    execution_ms: int
+    execution_ms: float
 
 
 TASKS: Mapping[str, Task] = {
-    "depth-estimation": Task(500, 46),
-    "slam": Task(1_000, 438),
-    "tsp": Task(10_000, 8_758),
-    "path-planning": Task(2_000, 123),
-    "mpc": Task(40, 32),
+    "depth-estimation": Task(500, 46.702),
+    "slam": Task(1_000, 438.459),
+    "tsp": Task(10_000, 8_763.192),
+    "path-planning": Task(2_000, 123.678),
+    "mpc": Task(40, 32.805),
 }
 
 PRESET_DIR = (
@@ -46,17 +46,15 @@ PRESET_DIR = (
 )
 
 
-def load_phase_config(path: Path) -> Dict[str, int]:
+def load_phase_config(path: Path) -> Dict[str, float]:
     text = path.read_text(encoding="utf-8")
-    result: Dict[str, int] = {}
+    result: Dict[str, float] = {}
     for name, value in re.findall(
         r"^\s*([a-z][a-z-]*)\.phase:\s*[\"']?([0-9]+)[\"']?\s*$",
         text,
         re.MULTILINE,
     ):
-        if int(value) % 1_000:
-            raise ValueError(f"{path}: {name}.phase={value} us is not whole milliseconds")
-        result[name] = int(value) // 1_000
+        result[name] = int(value) / 1_000.0
 
     missing = sorted(set(TASKS) - set(result))
     extra = sorted(set(result) - set(TASKS))
@@ -72,7 +70,7 @@ def load_phase_config(path: Path) -> Dict[str, int]:
     return result
 
 
-def releases(phase_ms: int, period_ms: int, start: int, end: int) -> Iterable[int]:
+def releases(phase_ms: float, period_ms: int, start: int, end: int) -> Iterable[float]:
     first_k = (start - phase_ms) // period_ms
     value = phase_ms + first_k * period_ms
     while value < start:
@@ -90,7 +88,7 @@ def latest_at_compat(events: List[Tuple[int, object]], when: int):
     return events[index - 1][1] if index else None
 
 
-def source_events(name: str, phase_ms: int, start: int, end: int):
+def source_events(name: str, phase_ms: float, start: int, end: int):
     task = TASKS[name]
     return [
         (release + task.execution_ms, release)
@@ -98,7 +96,7 @@ def source_events(name: str, phase_ms: int, start: int, end: int):
     ]
 
 
-def simulate(phases: Mapping[str, int]) -> Dict[int, List[float]]:
+def simulate(phases: Mapping[str, float]) -> Dict[int, List[float]]:
     start = -2 * HYPERPERIOD_MS
     end = 3 * HYPERPERIOD_MS
 
@@ -107,15 +105,15 @@ def simulate(phases: Mapping[str, int]) -> Dict[int, List[float]]:
     tsp = source_events("tsp", phases["tsp"], start, end)
 
     path_task = TASKS["path-planning"]
-    path_outputs: List[Tuple[int, Dict[int, int]]] = []
+    path_outputs: List[Tuple[float, Dict[int, float]]] = []
     for release in releases(phases["path-planning"], path_task.period_ms, start, end):
         slam_source = latest_at_compat(slam, release)
         tsp_source = latest_at_compat(tsp, release)
-        metadata: Dict[int, int] = {}
+        metadata: Dict[int, float] = {}
         if slam_source is not None:
-            metadata[2] = int(slam_source)
+            metadata[2] = float(slam_source)
         if tsp_source is not None:
-            metadata[3] = int(tsp_source)
+            metadata[3] = float(tsp_source)
         path_outputs.append((release + path_task.execution_ms, metadata))
 
     mpc_task = TASKS["mpc"]
@@ -126,7 +124,7 @@ def simulate(phases: Mapping[str, int]) -> Dict[int, List[float]]:
         completion = release + mpc_task.execution_ms
         depth_source = latest_at_compat(depth, release)
         if depth_source is not None:
-            result[1].append(completion - int(depth_source))
+            result[1].append(completion - float(depth_source))
 
         path_metadata = latest_at_compat(path_outputs, release)
         if path_metadata:
@@ -137,29 +135,19 @@ def simulate(phases: Mapping[str, int]) -> Dict[int, List[float]]:
     return result
 
 
-def expected_boundary_presets() -> Tuple[Dict[str, int], Dict[str, int]]:
-    # MPC phase is the reference. For an optimal boundary, producer completion
-    # is congruent with consumer release modulo gcd(periods). The adversarial
-    # boundary is 1 ms later, which makes latest-value consumption wait for the
-    # next downstream release.
-    optimal = {
-        "mpc": 0,
-        "depth-estimation": 34,
-        "path-planning": 37,
-        "slam": 599,
-        "tsp": 1_279,
+def expected_optimal_preset() -> Dict[str, float]:
+    # The optimal values are the final externally established offsets supplied
+    # on 2026-08-13.
+    return {
+        "mpc": 0.0,
+        "depth-estimation": 13.298,
+        "path-planning": 796.322,
+        "slam": 357.863,
+        "tsp": 33.130,
     }
-    worst = {
-        "mpc": 0,
-        "depth-estimation": 35,
-        "path-planning": 38,
-        "slam": 601,
-        "tsp": 1_281,
-    }
-    return optimal, worst
 
 
-def print_result(label: str, phases: Mapping[str, int]) -> None:
+def print_result(label: str, phases: Mapping[str, float]) -> None:
     values = simulate(phases)
     phase_text = ", ".join(f"{name}={phases[name]}" for name in TASKS)
     print(f"[{label}] phases_ms: {phase_text}")
@@ -181,28 +169,23 @@ def main() -> int:
     )
     parser.add_argument(
         "--preset",
-        choices=("in-phase", "optimal", "worst", "all"),
+        choices=("in-phase", "optimal", "all"),
         default="all",
     )
     args = parser.parse_args()
 
-    expected_optimal, expected_worst = expected_boundary_presets()
+    expected_optimal = expected_optimal_preset()
     configured_optimal = load_phase_config(PRESET_DIR / "optimal.yaml")
-    configured_worst = load_phase_config(PRESET_DIR / "worst.yaml")
     if configured_optimal != expected_optimal:
         raise SystemExit(
             f"optimal.yaml drift: expected={expected_optimal}, actual={configured_optimal}"
-        )
-    if configured_worst != expected_worst:
-        raise SystemExit(
-            f"worst.yaml drift: expected={expected_worst}, actual={configured_worst}"
         )
 
     if args.phase_file:
         print_result(args.phase_file.stem, load_phase_config(args.phase_file))
         return 0
 
-    names = ("in-phase", "optimal", "worst") if args.preset == "all" else (args.preset,)
+    names = ("in-phase", "optimal") if args.preset == "all" else (args.preset,)
     for name in names:
         print_result(name, load_phase_config(PRESET_DIR / f"{name}.yaml"))
     return 0

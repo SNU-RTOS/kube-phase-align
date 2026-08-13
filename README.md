@@ -3,7 +3,7 @@
 > **Non-Intrusive Phase Alignment for Real-Time Task Chains on Kubernetes**
 
 `kube-phase-align`은 Kubernetes에서 실행되는 주기적 real-time task chain의
-phase를 애플리케이션 수정 없이 정렬하고, 반복 배포에서 발생하는
+phase를 workload 구현 수정 없이 정렬하고, 반복 배포에서 발생하는
 end-to-end latency 변동을 평가하기 위한 연구 프로토타입입니다.
 
 Kubernetes는 Pod와 container를 비결정적인 시각에 시작하므로 같은 workload와
@@ -11,7 +11,11 @@ Kubernetes는 Pod와 container를 비결정적인 시각에 시작하므로 같�
 repository의 제안 방식은 NRI(Node Resource Interface)로 task container에 
 Phase-Aligning Interposer를 `LD_PRELOAD`로 주입하고, 첫 job의
 `clock_nanosleep(TIMER_ABSTIME)`을 hooking 하여 두 번째 job부터 release를 공통 시간
-grid에 맞춥니다. WATERS 2019 Challenge를 기반으로 C++ task runtime으로 이를 검증했습니다.
+grid에 맞춥니다. 여기서 "수정 없음"은 이 repository의 공통 `TaskRunner`와
+`IScheduler` 계약을 따르는 SOURCE/MIDDLE/SINK workload 코드를 뜻합니다. 임의의
+외부 periodic binary를 NRI 주입만으로 정렬한다는 뜻은 아닙니다. 현재 검증·운영
+scheduler는 FIFO이며 Deadline prototype은 2026-08-13 기본 비활성화했습니다.
+WATERS 2019 Challenge를 기반으로 C++ task runtime으로 이를 검증했습니다.
 
 ## 핵심 아이디어
 
@@ -20,17 +24,23 @@ flowchart LR
     CM[Phase offsets<br/>ConfigMap] -->|watch| DAEMON[Phase Daemon]
     KUBELET[kubelet / containerd] --> NRI[NRI plugin]
     NRI -->|mount hook library<br/>set LD_PRELOAD + TASK_NAME| TASK[Periodic task container]
-    TASK -->|first absolute sleep| HOOK[clock_nanosleep interposer]
+    TASK -->|scheduler-generated<br/>first absolute sleep| HOOK[clock_nanosleep interposer]
     HOOK <-->|task name / aligned T0<br/>Unix domain socket| DAEMON
     HOOK -->|second and later releases<br/>on the phase grid| TASK
 ```
 
 1. Task의 첫 job은 container가 준비되는 즉시 실행됩니다.
-2. NRI가 task source나 task image를 변경하지 않고 interposer와 환경변수를
+2. NRI가 workload source나 task image를 변경하지 않고 interposer와 환경변수를
    container에 주입합니다.
 3. Interposer은 첫 clock_nanosleep 요청 시 Phase Daemon에서 task의 period와 phase를
    받아 다음 정렬 시각 `T0`를 계산합니다.
-4. 두 번째 job부터 기존 주기를 유지한 채 절대 phase에 정렬합니다.
+4. FIFO는 이후 absolute sleep에도 offset을 적용해 phase grid를 유지합니다.
+
+이 방식이 요구하는 공통 runtime 계약은 scheduler가 job 경계에서
+`waitNextCycle()`을 호출하는 구조입니다. FIFO scheduler는 매 주기 absolute
+`clock_nanosleep()`을 호출합니다. 비활성 Deadline prototype과 향후 권장 task ABI는
+[`docs/benchmark/SCHED_DEADLINE_KO.md`](docs/benchmark/SCHED_DEADLINE_KO.md)에
+기록했습니다.
 
 Phase Daemon의 현재 기준식은 다음과 같습니다.
 
@@ -42,7 +52,7 @@ T0 = ceil(now / period_i) * period_i + phase_i
 
 | 구성 요소 | 역할 |
 |---|---|
-| C++ benchmark runtime | WATERS 2019, Autonomous Robot, RTSS 2021의 SOURCE/MIDDLE/SINK task를 `SCHED_FIFO` 주기로 실행 |
+| C++ benchmark runtime | SOURCE/MIDDLE/SINK workload를 공통 `SCHED_FIFO` loop에서 실행 |
 | NRI phase hook | 대상 Pod를 식별하고 hook library, `LD_PRELOAD`, `TASK_NAME`을 주입 |
 | `libphase_hook.so` | `clock_nanosleep(TIMER_ABSTIME)`을 interpose하여 release 시각 보정 |
 | Phase Daemon | ConfigMap의 task별 phase/period를 cache하고 UDS로 정렬 시각 제공 |
@@ -50,7 +60,7 @@ T0 = ceil(now / period_i) * period_i + phase_i
 | Logger와 분석 도구 | task/E2E latency를 CSV로 수집하고 run별 maximum data age(MDA)를 비교 |
 
 현재 기본 WATERS 배포는
-[`benchmark/config/benchmarks/waters2019/phases/default.yaml`](benchmark/config/benchmarks/waters2019/phases/default.yaml)의
+[`benchmark/config/benchmarks/waters2019/phases/optimal.yaml`](benchmark/config/benchmarks/waters2019/phases/optimal.yaml)의
 정적 phase/period 값을 사용합니다. `phase-system/api`,
 `phase-system/internal/controller`, `phase-system/pkg/phase`의 Kubebuilder 경로는
 CRD metadata로 phase를 자동 계산하기 위한 확장 지점이며 기본 배포에는 포함되지
@@ -94,7 +104,7 @@ task-chain benchmark입니다. 하나의 `main` binary가 task YAML을 읽어 `S
 
 같은 runtime과 phase system을 사용하는 두 번째 workload로 5-task/3-chain
 `Autonomous Robot` benchmark가 포함되어 있습니다. Xavier WCET의 AADP 변환,
-`in-phase/optimal/worst` preset, full/chain subset, vanilla/OCI/LD_PRELOAD 실행과
+`in-phase/optimal` preset, full/chain subset, vanilla/OCI/LD_PRELOAD 실행과
 세 benchmark의 설정 구조와 문서 인덱스는
 [`docs/benchmark/README.md`](docs/benchmark/README.md)에 정리되어 있습니다.
 
@@ -102,18 +112,17 @@ task-chain benchmark입니다. 하나의 `main` binary가 task YAML을 읽어 `S
 flowchart LR
     YAML[task YAML + hardware.yaml] --> CFG[TaskConfig]
     CFG --> RUNNER[TaskRunner]
-    RUNNER --> SCHED[FIFO scheduler<br/>absolute-time periodic release]
+    RUNNER --> FIFO[FIFO scheduler<br/>absolute sleep each period]
     RUNNER --> WORK[Source / Middle / Sink workload]
     WORK --> SHM[(SHARED_MEMORY_PATH<br/>/dev/shm/rtacc)]
     WORK --> UDP[async UDP logger]
     UDP --> CSV[logger-server CSV]
 ```
 
-각 task process는 `SCHED_FIFO`와 `CLOCK_MONOTONIC` absolute-time sleep을 사용합니다.
-첫 job은 기본적으로 즉시 실행되고, communicator/logger의 초기화도 이 첫 job에서
-deferred 방식으로 수행됩니다. 이후 job은 첫 release를 기준으로 한 absolute
-periodic schedule을 따릅니다. 따라서 LD_PRELOAD phase hook은 첫 absolute sleep을
-두 번째 job의 release 경계로 사용합니다.
+각 task process는 같은 `TaskRunner` loop와 workload를 사용합니다. 첫 job은
+기본적으로 즉시 실행되고, communicator/logger 초기화도 이 첫 job에서 deferred
+방식으로 수행됩니다. FIFO는 이후 매 job을 `CLOCK_MONOTONIC` absolute sleep으로
+release합니다.
 
 Task 간 데이터는 `SHARED_MEMORY_PATH`(기본 `/dev/shm/rtacc`)의 shared memory로
 전달합니다. 각 메시지에는 source의 timestamp와 누적 chain metadata가 들어가며,
@@ -239,7 +248,7 @@ execution time에 가까워집니다. 반대로 core contention이나 preemption
 | `ARCH` | `aadp` | YAML `ticks`와 hardware profile 선택 |
 | `SHARED_MEMORY_PATH` | `/dev/shm/rtacc` | task 간 SHM namespace |
 | `HARDWARE_CONFIG_PATH` | `benchmark/config/hardware.yaml` | architecture frequency/calibration YAML; container는 `/app/config/hardware.yaml` |
-| `SCHED_TYPE` | `fifo` | 현재 구현된 scheduler는 `fifo`뿐이며 다른 값은 실패 |
+| `SCHED_TYPE` | `fifo` | 현재 운영값은 `fifo`; `deadline` prototype은 기본 비활성 |
 | `LOGGER_IP`, `LOGGER_PORT` | `127.0.0.1`, `9999` | UDP logger endpoint |
 | `LOG_BASE_PATH` | `logs/` | logger-server CSV output directory |
 | `OFFSET_FOR_PHASE_MS` | `-1.0` | native 실행에서의 첫 release phase; 음수면 즉시 시작 |
@@ -260,6 +269,9 @@ execution time에 가까워집니다. 반대로 core contention이나 preemption
 | `--mode phase --hook-mode ld-preload` | on | 첫 absolute `clock_nanosleep` | 제안 방식 |
 | `--mode in-phase` | on, phase=0 | 선택한 hook | injection과 정렬 경로 진단 |
 
+`--mode`/`--hook-mode`는 phase injection 비교축입니다. 현재 논문 실험은
+`--scheduler fifo`만 사용합니다.
+
 `phase` mode는 phase를 실행 중 자동 계산한다는 의미가 아닙니다. 현재는 phase
 ConfigMap에 기록된 값을 사용하며, 필요한 offset은 실험 전에 해당 manifest에
 설정해야 합니다.
@@ -278,7 +290,7 @@ sudo ./experiments/native/run_all_tasks.sh --arch x86
 
 Native 실행은 C++ benchmark와 logging을 먼저 확인하기 위한 경로입니다. Task별
 수동 offset은
-[`benchmark/config/benchmarks/waters2019/phases/default.conf`](benchmark/config/benchmarks/waters2019/phases/default.conf)에서
+[`benchmark/config/benchmarks/waters2019/phases/optimal.conf`](benchmark/config/benchmarks/waters2019/phases/optimal.conf)에서
 설정할 수 있습니다.
 
 ### 2. K3s용 image 빌드와 import
@@ -326,7 +338,7 @@ AADP에서 full task와 5개 chain을 한 번 검증하는 기본 명령은 다�
 ```bash
 ./experiments/k8s/run_k8s_experiments.sh \
   --scenario 1 --nums 1 --duration 30 --arch aadp \
-  --profile full --mode phase --hook-mode ld-preload
+  --profile full --mode phase --hook-mode ld-preload --scheduler fifo
 ```
 
 mode 비교는 같은 명령에서 `--mode`와 필요시 `--hook-mode`만 변경합니다.
@@ -359,12 +371,13 @@ mode 비교는 같은 명령에서 `--mode`와 필요시 `--hook-mode`만 변경
 
 Runner는 `sudo k3s ctr images list`로 commit image를 확인하므로 passwordless sudo
 또는 root 실행이 필요합니다. host CPU governor를 별도로 고정할 때만
-`--setup-host-rt`을 명시합니다. RT bandwidth 자체는 각 task의
-`benchmark/config/rt-entrypoint.sh`가 자동 설정합니다. 이 entrypoint는
+`--setup-host-rt`을 명시합니다. RT bandwidth는 scheduler별로 다르게 설정됩니다.
+FIFO entrypoint는
 Kubernetes가 생성한 형제 Pod cgroup 각각에 `-1`을 배정하지 않고, 모든 benchmark
 process를 하나의 공용 `kubepods.slice/kubepods-besteffort.slice/rtacc-tasks` CPU
 cgroup으로 이동한 뒤 그 cgroup에 `cpu.rt_runtime_us=-1`을 설정합니다. cpuset
-controller는 별도이므로 NRI core binding은 유지됩니다.
+controller는 별도이므로 NRI core binding은 유지됩니다. DL prototype용 partition은
+2026-08-13 제거했으며 현재 FIFO `core-id` 2–10 map이 그대로 유효합니다.
 
 4-core 장치에서 injection을 기능 검증할 때는 full profile 대신 다음처럼 Chain 3
 전용 profile을 사용합니다.
@@ -397,8 +410,7 @@ experiments/experiment_<timestamp>_<mode>_<hook>_<arch>/
 각 run은 다음 조건이 모두 맞아야 성공으로 계산됩니다.
 
 - logger와 선택한 모든 task Deployment가 `Available`이고 container restart가 0
-- task process가 `SCHED_FIFO`이며 profile의 지정 core에 고정
-- task process가 공용 RT cgroup에 있고 `cpu.rt_runtime_us=-1`
+- FIFO task는 `SCHED_FIFO`, profile core, 공용 `rtacc-tasks` RT cgroup과 runtime `-1`
 - phase/in-phase mode에서는 모든 task의 NRI injection과 Phase Daemon 요청 확인
 - in-phase mode에서는 모든 daemon 응답의 phase offset이 `0 us`
 - full profile에서는 `e2e_chain_1.csv`부터 `e2e_chain_5.csv`까지 numeric sample 존재
@@ -434,7 +446,8 @@ chain별 maximum의 표준편차와 범위이며, 제안 방식은 반복 deploy
 | Task phase/period | `benchmark/config/benchmarks/<benchmark-id>/phases/` |
 | Hook mode | `deployment/k8s/12-nri-phase-hook-configmap.yaml` |
 | Task label | `type=task`, `app=<task-name>` |
-| Core binding | Pod template annotation `core-id` |
+| FIFO core binding | Pod template annotation `core-id` → NRI OCI cpuset |
+| Deadline prototype | 기본 비활성; 과거 구성과 측정치는 별도 보고서에 보존 |
 | Phase Daemon socket | `/dev/shm/rtacc/phase-daemon.sock` |
 | Hook library | `/opt/nri/hooks/libphase_hook.so` |
 | Shared memory | `/dev/shm/rtacc` |
@@ -442,8 +455,11 @@ chain별 maximum의 표준편차와 범위이며, 제안 방식은 반복 deploy
 
 ## 제약 사항
 
-- 제안 hook은 `CLOCK_MONOTONIC` 기반
-  `clock_nanosleep(TIMER_ABSTIME)`을 사용하는 주기 task를 대상으로 합니다.
+- 제안 hook은 `CLOCK_MONOTONIC` 기반 absolute sleep을 job 경계에서 호출하는 RTACC
+  scheduler 계약을 대상으로 합니다. 임의의 외부 DL binary에 NRI library만 넣는
+  범용 변환기는 아닙니다.
+- Deadline prototype은 T0 이후 `sched_setattr()` overhead 때문에 엄밀한 정렬에
+  부적합하여 2026-08-13 비활성화했습니다.
 - Benchmark의 `SCHED_FIFO`와 CPU affinity 설정에는 일반적으로 root 권한 또는
   대응 capability가 필요합니다.
 - 안정적인 timing 비교를 위해 CPU frequency governor를 `performance`로

@@ -1,5 +1,21 @@
 # WATERS Industrial Challenge 2019 벤치마크 보고서
 
+## 최종 optimal phase (2026-08-13)
+
+| Task | Phase (ms) | ConfigMap (µs) |
+|---|---:|---:|
+| lidar-grabber | 2.799 | 2,799 |
+| canbus-polling | 2.333 | 2,333 |
+| sfm | 0.351 | 351 |
+| lane | 2.103 | 2,103 |
+| detection | 0.503 | 503 |
+| localization | 2.847 | 2,847 |
+| ekf | 2.086 | 2,086 |
+| planner | 4.293 | 4,293 |
+| dasm | 0.000 | 0 |
+
+실험에서는 `--phase-preset optimal --scheduler fifo`를 사용한다.
+
 ## 1. 보고서 범위
 
 이 문서는 WATERS Industrial Challenge 2019에서 제시한 자율주행
@@ -222,8 +238,9 @@ E2E chain으로 측정되지 않는다. 또한 repository Chain ID는 자체적�
 3. Mermaid 그림의 화살표는 데이터 의존성을 뜻한다. 후행 태스크가 선행 태스크의
    완료 이벤트에 의해 즉시 활성화된다는 의미가 아니다.
 4. 원본 Challenge 명세는 `period = deadline`을 가정한다. repository YAML에는
-   deadline 필드가 별도로 없으므로 실험 결과를 원본의 schedulability 분석과
-   직접 비교할 때 이 차이를 고려해야 한다.
+   deadline 필드가 별도로 없으며 DeadlineScheduler도 `deadline = period`로
+   해석한다. 다만 현재 `runtime = SCHED_RUNTIME_RATIO × period`는 기능 검증
+   기본값이므로 원본 schedulability 분석과 비교하기 전에 WCET 기반으로 보정해야 한다.
 
 ## 8. Repository 근거 파일
 

@@ -1,11 +1,14 @@
 #include "core/TaskFactory.h"
 #include "core/DebugLog.h"
 #include "schedulers/FIFOScheduler.h"
+#include "schedulers/DeadlineScheduler.h"
 #include "workloads/SourceWorkload.h"
 #include "workloads/MiddleWorkload.h"
 #include "workloads/SinkWorkload.h"
 #include "communicators/SHMCommunicator.h"
 #include "loggers/AsyncLogger.h"
+#include <cstdlib>
+#include <cstring>
 #include <mutex>
 
 // Static member initialization
@@ -110,6 +113,19 @@ void TaskFactory::initializeDefaults() {
         }
         return scheduler;
     });
+
+    // Retain the prototype for future task-model research, but keep it disabled
+    // by default because activation after T0 introduces measured phase error.
+    const char* enable_deadline = std::getenv("RTACC_ENABLE_EXPERIMENTAL_DEADLINE");
+    if (enable_deadline != nullptr && std::strcmp(enable_deadline, "1") == 0) {
+        registerScheduler("deadline", [](const SchedulingConfig& config) -> std::unique_ptr<IScheduler> {
+            auto scheduler = std::make_unique<DeadlineScheduler>();
+            if (!scheduler->initialize(config)) {
+                return nullptr;
+            }
+            return scheduler;
+        });
+    }
 
     // Register default workloads
     registerWorkload("SOURCE", [](const TaskConfig& config) -> std::unique_ptr<IWorkload> {

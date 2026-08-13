@@ -35,7 +35,7 @@
 #   --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for in-phase/phase)
 #   --benchmark BENCHMARK   waters2019, autonomous-robot, or rtss2021 (default: waters2019)
 #   --profile PROFILE       full, chain1, chain2, or chain3 (benchmark-dependent)
-#   --phase-preset PRESET   default, in-phase, optimal, or worst
+#   --phase-preset PRESET   in-phase or optimal (default: optimal)
 #   --phase-file FILE       Custom phase-offset ConfigMap YAML
 #   --duration SECONDS      Measurement duration per run (default: 120)
 
@@ -68,10 +68,12 @@ MODE="phase"  # vanilla, in-phase, or phase (default)
 HOOK_MODE="ld-preload"  # oci-hook or ld-preload (default)
 TASK_PROFILE="full"  # full or chain3
 BENCHMARK="waters2019"
-PHASE_PRESET="default"
+PHASE_PRESET="optimal"
 PHASE_FILE=""
 PHASE_CONFIG_FILE=""
 SETUP_HOST_RT=false
+SCHEDULER_TYPE="fifo"
+DEADLINE_CPUSET_ACTIVE=false
 RESET_INFRASTRUCTURE=true
 GIT_HASH="$(git -C "$BASE_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 TASK_IMAGE="ghcr.io/snu-rtos/rtacc:${GIT_HASH}"
@@ -294,21 +296,14 @@ configure_task_profile() {
 }
 
 configure_phase_file() {
-    if [ "$MODE" = "in-phase" ] && [ "$BENCHMARK" = "autonomous-robot" ] && [ -z "$PHASE_FILE" ]; then
+    if [ "$MODE" = "in-phase" ]; then
         PHASE_PRESET="in-phase"
-    fi
-
-    if [ -n "$PHASE_FILE" ]; then
+        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/$BENCHMARK/phases/in-phase.yaml"
+    elif [ -n "$PHASE_FILE" ]; then
         PHASE_CONFIG_FILE="$(realpath -m "$PHASE_FILE")"
         PHASE_PRESET="custom"
-    elif [ "$BENCHMARK" = "autonomous-robot" ]; then
-        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/autonomous-robot/phases/${PHASE_PRESET}.yaml"
     else
-        if [ "$PHASE_PRESET" != "default" ]; then
-            log_error "$BENCHMARK supports --phase-preset default; use --phase-file for another ConfigMap"
-            return 1
-        fi
-        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/$BENCHMARK/phases/default.yaml"
+        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/$BENCHMARK/phases/${PHASE_PRESET}.yaml"
     fi
 
     if [ ! -f "$PHASE_CONFIG_FILE" ]; then
@@ -365,9 +360,10 @@ Arguments:
   --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for in-phase/phase)
   --benchmark NAME        waters2019, autonomous-robot, or rtss2021 (default: waters2019)
   --profile PROFILE       Task/core profile (default: full)
-  --phase-preset PRESET   Autonomous Robot preset: default, in-phase, optimal, or worst
+  --phase-preset PRESET   Phase preset: in-phase or optimal (default: optimal)
   --phase-file FILE       Custom phase-offset ConfigMap YAML (overrides preset)
   --duration SECONDS      Measurement duration per run (default: 120)
+  --scheduler TYPE        fifo (default) or deadline
   --setup-host-rt         Explicitly run the privileged host RT/CPU setup first
   --reuse-infrastructure  Keep existing rtacc namespace/PVs instead of resetting
   --task-image IMAGE      Task image (default: ghcr.io/snu-rtos/rtacc:<git-hash>)
@@ -495,8 +491,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --phase-preset)
             PHASE_PRESET="$2"
-            if [[ "$PHASE_PRESET" != "default" && "$PHASE_PRESET" != "in-phase" &&
-                  "$PHASE_PRESET" != "optimal" && "$PHASE_PRESET" != "worst" ]]; then
+            if [[ "$PHASE_PRESET" != "in-phase" && "$PHASE_PRESET" != "optimal" ]]; then
                 log_error "Invalid phase preset: $PHASE_PRESET"
                 exit 1
             fi
@@ -510,6 +505,14 @@ while [[ $# -gt 0 ]]; do
             EXEC_TIME="$2"
             if ! [[ "$EXEC_TIME" =~ ^[1-9][0-9]*$ ]]; then
                 log_error "Invalid duration: $EXEC_TIME (must be a positive integer in seconds)"
+                exit 1
+            fi
+            shift 2
+            ;;
+        --scheduler)
+            SCHEDULER_TYPE="$2"
+            if [[ "$SCHEDULER_TYPE" != "fifo" && "$SCHEDULER_TYPE" != "deadline" ]]; then
+                log_error "Invalid scheduler: $SCHEDULER_TYPE (must be fifo or deadline)"
                 exit 1
             fi
             shift 2
@@ -548,6 +551,11 @@ if [ -z "$SCENARIOS" ]; then
     exit 1
 fi
 
+if [ "$SCHEDULER_TYPE" = "deadline" ] && [ "${RTACC_ENABLE_EXPERIMENTAL_DEADLINE:-0}" != "1" ]; then
+    log_error "Deadline prototype is disabled; see docs/benchmark/SCHED_DEADLINE_KO.md"
+    exit 1
+fi
+
 # Validate scenarios
 for scenario in $(echo "$SCENARIOS" | tr ',' ' '); do
     if [[ ! "$scenario" =~ ^[12]$ ]]; then
@@ -562,6 +570,20 @@ done
 
 setup_environment() {
     log_info "Setting up environment for architecture: $ARCH"
+
+    if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+        if [ ! -d /sys/fs/cgroup/cpuset/rtacc-deadline ]; then
+            log_info "Reserving CPUs 1-9 as single-CPU Deadline root-domains..."
+            sudo "$BASE_DIR/scripts/setup/rtacc-deadline-cpuset.sh" apply
+            DEADLINE_CPUSET_ACTIVE=true
+        else
+            log_info "Using pre-existing RTACC Deadline CPU reservation"
+        fi
+        sudo "$BASE_DIR/scripts/setup/rtacc-deadline-cpuset.sh" admission
+    elif [ -d /sys/fs/cgroup/cpuset/rtacc-deadline ]; then
+        log_info "Removing stale Deadline cpuset layout before FIFO core binding..."
+        sudo "$BASE_DIR/scripts/setup/rtacc-deadline-cpuset.sh" rollback
+    fi
 
     if [ "$SETUP_HOST_RT" != true ]; then
         log_info "Skipping host RT/CPU setup (K8s experiment does not require sudo)"
@@ -594,13 +616,14 @@ verify_local_images() {
 }
 
 update_configmap_arch() {
-    log_info "Updating ConfigMap with ARCH: $ARCH"
+    log_info "Updating ConfigMap with ARCH=$ARCH and SCHED_TYPE=$SCHEDULER_TYPE"
 
     local temp_configmap=$(mktemp)
 
     # Get current configmap and update ARCH field
     kubectl get configmap global-env -n $NAMESPACE -o yaml | \
-        sed "s/^  ARCH: .*/  ARCH: \"$ARCH\"/" > "$temp_configmap"
+        sed -e "s/^  ARCH: .*/  ARCH: \"$ARCH\"/" \
+            -e "s/^  SCHED_TYPE: .*/  SCHED_TYPE: \"$SCHEDULER_TYPE\"/" > "$temp_configmap"
 
     if ! kubectl apply -f "$temp_configmap"; then
         log_error "Failed to update ConfigMap with ARCH: $ARCH"
@@ -625,6 +648,10 @@ cleanup() {
     # Keep infrastructure intact; remove only experiment Deployments.
     log_info "Deleting experiment deployments..."
     kubectl delete deployment -n "$NAMESPACE" --all --ignore-not-found=true 2>/dev/null || true
+
+    if [ "$DEADLINE_CPUSET_ACTIVE" = true ] && [ -e /run/rtacc-deadline-cpuset/active ]; then
+        sudo "$BASE_DIR/scripts/setup/rtacc-deadline-cpuset.sh" rollback || true
+    fi
 
     log_success "Cleanup complete"
     exit 1
@@ -694,15 +721,9 @@ setup_infrastructure() {
         kubectl apply -f "$PHASE_CONFIG_FILE"
     fi
 
-    # in-phase is a semantic mode, so it always wins over a preset/custom file.
+    # in-phase is a semantic mode, so it always selects the all-zero preset.
     if [ "$MODE" = "in-phase" ]; then
-        log_info "Step 3.1: Setting every selected benchmark phase to 0..."
-        local temp_configmap=$(mktemp)
-        kubectl get configmap phase-offsets -n $NAMESPACE -o yaml 2>/dev/null | \
-            sed 's/^\([[:space:]]*[a-z-]*\.phase:[[:space:]]*\)"[0-9]*"/\1"0"/' > "$temp_configmap"
-        kubectl apply -f "$temp_configmap"
-        rm "$temp_configmap"
-        log_success "Phase offsets set to 0"
+        log_info "Step 3.1: Using all-zero in-phase preset"
     elif [ "$MODE" = "phase" ]; then
         log_info "Step 3.1: Using phase preset '$PHASE_PRESET'"
     else
@@ -771,6 +792,10 @@ deploy_tasks() {
         local yaml_file="$TASK_MANIFEST_DIR/$filename"
         if [ -f "$yaml_file" ]; then
             local core="${CORE_ASSIGNMENTS[$filename]}"
+            local annotation_key="core-id"
+            if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+                annotation_key="scheduling.rtacc.io/deadline-core"
+            fi
 
             log_info "Processing $filename with core $core..."
 
@@ -780,7 +805,7 @@ deploy_tasks() {
             else
                 # Add core-id annotation to template.metadata using sed
                 sed -e '/^  template:$/,/^  [^ ]/ {
-                    /^    metadata:$/ a\      annotations:\n        core-id: "'$core'"
+                    /^    metadata:$/ a\      annotations:\n        '"$annotation_key"': "'$core'"
                 }' -e "s|image: ghcr.io/snu-rtos/rtacc:latest|image: $TASK_IMAGE|" \
                     "$yaml_file" >> "$combined_yaml"
             fi
@@ -953,7 +978,7 @@ run_scenario_1() {
         local result_dir="$EXPERIMENTS_DIR/scenario1_run_${run}"
         if ! bash "$BASE_DIR/experiments/k8s/verify_k8s_run.sh" \
             --result-dir "$result_dir" --benchmark "$BENCHMARK" --profile "$TASK_PROFILE" \
-            --mode "$MODE" --hook-mode "$HOOK_MODE"; then
+            --mode "$MODE" --hook-mode "$HOOK_MODE" --scheduler "$SCHEDULER_TYPE"; then
             log_error "Verification failed in run $run (see $result_dir/verification.txt)"
             failed_count=$((failed_count + 1))
             kubectl delete deployment -n $NAMESPACE --all --ignore-not-found=true 2>/dev/null || true
@@ -1109,7 +1134,7 @@ run_scenario_2() {
         local result_dir="$EXPERIMENTS_DIR/scenario2_run_${run}"
         if ! bash "$BASE_DIR/experiments/k8s/verify_k8s_run.sh" \
             --result-dir "$result_dir" --benchmark "$BENCHMARK" --profile "$TASK_PROFILE" \
-            --mode "$MODE" --hook-mode "$HOOK_MODE"; then
+            --mode "$MODE" --hook-mode "$HOOK_MODE" --scheduler "$SCHEDULER_TYPE"; then
             log_error "Verification failed in run $run (see $result_dir/verification.txt)"
             failed_count=$((failed_count + 1))
             continue
@@ -1137,6 +1162,18 @@ run_scenario_2() {
 
 main() {
     configure_task_profile
+    if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+        local deadline_index=1
+        local deadline_manifest
+        for deadline_manifest in "${TASK_MANIFESTS[@]}"; do
+            CORE_ASSIGNMENTS["$deadline_manifest"]="$deadline_index"
+            deadline_index=$((deadline_index + 1))
+        done
+        if [ "$deadline_index" -gt 10 ]; then
+            log_error "Deadline mode supports at most 9 task CPUs"
+            return 1
+        fi
+    fi
     configure_phase_file
 
     # Create experiment-specific directory with timestamp
@@ -1160,6 +1197,7 @@ main() {
     log_info "Hook Mode: $HOOK_MODE"
     log_info "Architecture: $ARCH"
     log_info "Task profile: $TASK_PROFILE"
+    log_info "Scheduler: $SCHEDULER_TYPE"
     log_info "Phase preset: $PHASE_PRESET"
     log_info "Phase config: $PHASE_CONFIG_FILE"
     log_info "Scenarios: $SCENARIOS"
@@ -1232,6 +1270,11 @@ main() {
     # Delete only task deployments and logger
     delete_task_deployments
     kubectl delete deployment logger -n $NAMESPACE --ignore-not-found=true 2>/dev/null || true
+
+    if [ "$DEADLINE_CPUSET_ACTIVE" = true ] && [ -e /run/rtacc-deadline-cpuset/active ]; then
+        sudo "$BASE_DIR/scripts/setup/rtacc-deadline-cpuset.sh" rollback
+        DEADLINE_CPUSET_ACTIVE=false
+    fi
 
     log_info "Note: Infrastructure resources (PV, PVC, Phase Daemon, namespace) are preserved"
     log_info "To clean up infrastructure, use: $K8S_DIR/undeploy.sh"

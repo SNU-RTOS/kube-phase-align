@@ -1,7 +1,7 @@
 task:
   name: "localization"
   type: "MIDDLE"
-  period_ms: 400  # CLAUDE.md에서 정의된 period
+  period_ms: 400  # WATERS-based repository period; see docs/benchmark report
   chainId: [1, 2]
 
 communication:

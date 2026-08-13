@@ -1,9 +1,15 @@
 # Phase alignment system
 
 Kubernetes가 container를 비결정적인 시각에 시작하더라도 주기 task의 release를
-절대 시각 기준 phase에 다시 정렬하는 시스템이다. Task image를 수정하지 않고
-NRI로 `LD_PRELOAD` library와 환경변수를 주입하며, benchmark의 첫 job 이후
-`clock_nanosleep()`을 가로채 두 번째 job부터 정렬한다.
+절대 시각 기준 phase에 다시 정렬하는 시스템이다. NRI로 `LD_PRELOAD` library와
+환경변수를 주입하며, benchmark scheduler가 첫 job 이후 호출하는
+`clock_nanosleep()`을 가로채 두 번째 job부터 정렬한다. Workload와 task YAML/image는
+바꾸지 않지만 공통 RTACC `TaskRunner → IScheduler` 계약은 필요하다. 임의의 외부
+periodic binary를 NRI injection만으로 변환하는 범용 interposer는 아니다.
+
+현재 검증·운영 scheduler는 FIFO다. 2026-08-13 Deadline prototype은 T0 이후
+정책 활성화 overhead 때문에 기본 비활성화했고, live DL cpuset도 제거했다. 아래
+active architecture는 FIFO 경로를 뜻하며 과거 DL 흐름은 별도 보고서에 보존한다.
 
 현재 제안 방식은 **task-level `clock_nanosleep` library interposition**이다.
 OCI `startContainer` hook은 논문의 container-level 비교군을 재현하기 위해서만
@@ -45,8 +51,8 @@ flowchart LR
         KUBELET[kubelet / containerd] --> NRI[NRI phase-hook plugin]
         ANN[Pod labels<br/>type=task, app=task-name] --> NRI
         NRI -->|mount libphase_hook.so<br/>set LD_PRELOAD, TASK_NAME| TASK[Task container]
-        CORE[NRI core-binding plugin] -->|cpuset from core-id annotation| TASK
-        TASK -->|first absolute sleep request| LIB[clock_nanosleep interposer]
+        CORE[NRI core-binding plugin] -->|FIFO: cpuset from core-id| TASK
+        TASK -->|scheduler-generated<br/>first absolute sleep| LIB[clock_nanosleep interposer]
         LIB -->|task name request| UDS
         UDS -->|T0, phase| LIB
         LIB -->|sleep until T0<br/>adjust later absolute sleeps| TASK
@@ -72,7 +78,7 @@ sequenceDiagram
     D-->>L: next phase-aligned T0
     L->>L: store T0 - original target
     L-->>T: wake at T0 (second job)
-    loop later jobs
+    loop later FIFO jobs
         T->>L: original absolute target
         L-->>T: sleep until target + stored offset
     end
@@ -104,6 +110,10 @@ Container 생성 시각과 task가 첫 periodic sleep에 도달하는 시각 사
 
 Benchmark는 기본적으로 첫 job을 즉시 실행하므로 정렬 대상은 두 번째 job부터다.
 E2E 분석도 warm-up/첫 job을 제외해야 한다.
+
+FIFO의 absolute sleep은 원래 scheduler 동작이므로 hook injection만으로 release를
+보정할 수 있다. 비활성 Deadline prototype의 control flow와 측정 결과는
+`docs/benchmark/SCHED_DEADLINE_KO.md`에 기록한다.
 
 ## 소스 구조
 
@@ -189,13 +199,16 @@ metadata:
     type: task
 ```
 
-Core binding은 Pod template annotation으로 지정한다.
+FIFO core binding은 Pod template annotation으로 지정한다.
 
 ```yaml
 metadata:
   annotations:
     core-id: "3"
 ```
+
+과거 Deadline prototype의 별도 annotation과 host exclusive cpuset은 일반 FIFO
+manifest에서 제거했다.
 
 ## Mode와 비교군
 

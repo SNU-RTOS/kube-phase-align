@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: phase-offsets
+  namespace: rtacc
+  labels:
+    benchmark: rtss2021
+    phase-preset: optimal
+data:
+  # Final optimal offsets supplied on 2026-08-13 (microseconds).
+  2d-perception.phase: "47"
+  3d-perception.phase: "217"
+  localization.phase: "49951"
+  perception-fusion.phase: "3111"
+  tracking.phase: "16436"
+  prediction.phase: "44351"
+  planning.phase: "53689"
+  control.phase: "0"
+
+  # Periods are expressed in milliseconds.
+  2d-perception.period: "33"
+  3d-perception.period: "100"
+  localization.period: "100"
+  perception-fusion.period: "100"
+  tracking.period: "100"
+  prediction.period: "100"
+  planning.period: "100"
+  control.period: "10"

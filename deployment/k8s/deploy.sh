@@ -7,7 +7,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NAMESPACE="rtacc"
 ENABLE_PHASE_DAEMON=false
+SCHEDULER_TYPE="fifo"
 BENCHMARK="waters2019"
+PHASE_PRESET="optimal"
 TASK_MANIFEST_DIR=""
 PHASE_CONFIG_FILE=""
 TASKS=()
@@ -50,33 +52,55 @@ while [[ $# -gt 0 ]]; do
             BENCHMARK="$2"
             shift 2
             ;;
+        --phase-preset)
+            PHASE_PRESET="$2"
+            case "$PHASE_PRESET" in in-phase|optimal) ;; *) echo "Invalid phase preset: $PHASE_PRESET"; exit 1 ;; esac
+            shift 2
+            ;;
+        --scheduler)
+            SCHEDULER_TYPE="$2"
+            case "$SCHEDULER_TYPE" in fifo|deadline) ;; *) echo "Invalid scheduler: $SCHEDULER_TYPE"; exit 1 ;; esac
+            shift 2
+            ;;
         *)
             echo "Unknown option: $1"
-            echo "Usage: $0 [--phase-daemon] [--benchmark waters2019|autonomous-robot|rtss2021]"
+            echo "Usage: $0 [--phase-daemon] [--phase-preset in-phase|optimal] [--scheduler fifo|deadline] [--benchmark waters2019|autonomous-robot|rtss2021]"
             exit 1
             ;;
     esac
 done
 
+if [ "$SCHEDULER_TYPE" = "deadline" ] && [ "${RTACC_ENABLE_EXPERIMENTAL_DEADLINE:-0}" != "1" ]; then
+    echo "[ERROR] Deadline prototype is disabled; see docs/benchmark/SCHED_DEADLINE_KO.md"
+    exit 1
+fi
+
 case "$BENCHMARK" in
     waters2019)
         TASKS=(detection sfm lane lidar-grabber canbus-polling localization ekf planner dasm)
-        PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/waters2019/phases/default.yaml"
         ;;
     autonomous-robot)
         TASKS=(depth-estimation slam tsp path-planning mpc)
-        PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/autonomous-robot/phases/default.yaml"
         ;;
     rtss2021)
         TASKS=(2d-perception 3d-perception perception-fusion tracking prediction planning control localization)
-        PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/rtss2021/phases/default.yaml"
         ;;
     *)
         echo "[ERROR] Invalid benchmark: $BENCHMARK"
         exit 1
         ;;
 esac
+PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/$BENCHMARK/phases/$PHASE_PRESET.yaml"
 TASK_MANIFEST_DIR="$SCRIPT_DIR/benchmarks/$BENCHMARK"
+
+if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+    index=1
+    for filename in "$TASK_MANIFEST_DIR"/*-deployment.yaml; do
+        CORE_ASSIGNMENTS["$(basename "$filename")"]="$index"
+        index=$((index + 1))
+    done
+    [ "$index" -le 10 ] || { echo "[ERROR] Deadline mode supports at most 9 task CPUs"; exit 1; }
+fi
 
 echo "=========================================="
 echo "  rtacc Kubernetes Deployment"
@@ -84,7 +108,9 @@ echo "=========================================="
 echo ""
 echo "PROJECT_ROOT: $PROJECT_ROOT"
 echo "Benchmark: $BENCHMARK"
+echo "Phase preset: $PHASE_PRESET"
 echo "Phase Daemon: $ENABLE_PHASE_DAEMON"
+echo "Scheduler: $SCHEDULER_TYPE"
 echo ""
 
 # Check prerequisites
@@ -134,7 +160,9 @@ fi
 
 # Create temporary configmap with substituted value
 temp_configmap=$(mktemp)
-sed "s/USE_PHASE_DAEMON: \"[01]\"/USE_PHASE_DAEMON: \"${use_phase_daemon_value}\"/" "$SCRIPT_DIR/03-configmap.yaml" > "$temp_configmap"
+sed -e "s/USE_PHASE_DAEMON: \"[01]\"/USE_PHASE_DAEMON: \"${use_phase_daemon_value}\"/" \
+    -e "s/SCHED_TYPE: \"fifo\"/SCHED_TYPE: \"${SCHEDULER_TYPE}\"/" \
+    "$SCRIPT_DIR/03-configmap.yaml" > "$temp_configmap"
 kubectl apply -f "$temp_configmap"
 rm "$temp_configmap"
 sleep 1
@@ -199,6 +227,18 @@ sleep 2
 echo ""
 echo "Step 9: Creating task deployments..."
 
+if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+    if [ -d /sys/fs/cgroup/cpuset/rtacc-deadline ]; then
+        "$PROJECT_ROOT/scripts/setup/rtacc-deadline-cpuset.sh" status
+    else
+        "$PROJECT_ROOT/scripts/setup/rtacc-deadline-cpuset.sh" apply
+    fi
+    "$PROJECT_ROOT/scripts/setup/rtacc-deadline-cpuset.sh" admission
+elif [ -d /sys/fs/cgroup/cpuset/rtacc-deadline ]; then
+    echo "  Restoring normal cpuset layout for FIFO core-id binding..."
+    "$PROJECT_ROOT/scripts/setup/rtacc-deadline-cpuset.sh" rollback
+fi
+
 # Create temporary combined YAML file
 combined_yaml=$(mktemp)
 > "$combined_yaml"  # Empty the file
@@ -209,6 +249,11 @@ for yaml_file in "$TASK_MANIFEST_DIR"/*-deployment.yaml; do
         filename=$(basename "$yaml_file")
         core="${CORE_ASSIGNMENTS[$filename]}"
 
+        annotation_key="core-id"
+        if [ "$SCHEDULER_TYPE" = "deadline" ]; then
+            annotation_key="scheduling.rtacc.io/deadline-core"
+        fi
+
         echo "  Processing $filename with core $core..."
 
         if [ -z "$core" ]; then
@@ -217,7 +262,7 @@ for yaml_file in "$TASK_MANIFEST_DIR"/*-deployment.yaml; do
         else
             # Add core-id annotation to template.metadata using sed
             sed '/^  template:$/,/^  [^ ]/ {
-                /^    metadata:$/ a\      annotations:\n        core-id: "'"$core"'"
+                /^    metadata:$/ a\      annotations:\n        '"$annotation_key"': "'"$core"'"
             }' "$yaml_file" >> "$combined_yaml"
         fi
         # Add YAML separator between documents

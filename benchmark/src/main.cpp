@@ -64,9 +64,9 @@ int main(int argc, char* argv[]) {
     DEBUG_LOG_COUT << "Log Path: " << Utils::getEnvironmentVariable("LOG_BASE_PATH", "logs/") << "\n";
     DEBUG_LOG_COUT << "\n";
 
-    // Check if running as root (required for SCHED_FIFO)
+    // Check if running as root (required by the current FIFO/DL deployment setup)
     if (geteuid() != 0) {
-        DEBUG_LOG_CERR << "[WARNING] Not running as root - SCHED_FIFO may not work\n";
+        DEBUG_LOG_CERR << "[WARNING] Not running as root - real-time scheduling may not work\n";
         DEBUG_LOG_CERR << "[WARNING] Run with: sudo " << argv[0] << " " << config_path << "\n\n";
     }
 

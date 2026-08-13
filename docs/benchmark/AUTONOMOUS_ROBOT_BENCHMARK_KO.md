@@ -9,7 +9,7 @@
    정확하게 반영하는가?
 2. 반복 Pod 배포에서 phase alignment가 run별 maximum data age(MDA)의 변동을
    줄이는가?
-3. `in-phase`, `optimal`, `worst` phase 설정 사이에 E2E data age 차이가 있는가?
+3. `in-phase`와 `optimal` phase 설정 사이에 E2E data age 차이가 있는가?
 
 실제 SLAM, TSP, MPC 또는 CUDA kernel을 실행하지 않는다. CPU phase는 고정 assembly
 busy loop, GPU phase는 configured GPU clock에 따른 relative sleep으로 timing만
@@ -100,14 +100,10 @@ LD_PRELOAD mode에서는 첫 job이 즉시 실행된다. 첫 번째
 | Preset | Depth | SLAM | TSP | Path Planning | MPC |
 |---|---:|---:|---:|---:|---:|
 | in-phase | 0 | 0 | 0 | 0 | 0 |
-| optimal | 34 | 599 | 1,279 | 37 | 0 |
-| worst | 35 | 601 | 1,281 | 38 | 0 |
+| optimal | 13.298 | 357.863 | 33.130 | 796.322 | 0.000 |
 
-`optimal`은 modeled producer completion을 downstream release boundary에 맞춘다.
-`worst`는 관련 producer completion이 downstream release보다 약 1 ms 늦어지게 해
-최신값 consumer가 다음 release까지 기다리도록 만든 boundary-adversarial preset이다.
-이는 제공된 고정 execution model에서의 분석용 preset이며, 임의 workload와 실제
-GPU까지 포함한 전역 최적해/최악해를 주장하지 않는다.
+`optimal`은 2026-08-13 확정된 최종 phase 값이다. ConfigMap에는 각각
+13,298 / 357,863 / 33,130 / 796,322 / 0 µs로 저장한다.
 
 `autonomous_robot_phase_analysis.py`가 preset drift를 검사하고 한 hyperperiod의
 steady-state latest-value semantics를 모사한다.
@@ -122,7 +118,6 @@ Model prediction:
 |---|---:|---:|---:|
 | in-phase | 572 ms | 3,152 ms | 20,152 ms |
 | optimal | 558 ms | 2,553 ms | 18,873 ms |
-| worst | 577 ms | 3,591 ms | 20,911 ms |
 
 실제 scheduler jitter, startup, copy/logger overhead가 있으므로 측정값은 위 수치와
 정확히 같지 않을 수 있다.
@@ -139,9 +134,7 @@ benchmark/config/benchmarks/autonomous-robot/
 │   └── mpc.yaml
 ├── phases/
 │   ├── in-phase.yaml / .conf
-│   ├── default.yaml / .conf
-│   ├── optimal.yaml / .conf
-│   └── worst.yaml / .conf
+│   └── optimal.yaml / .conf
 
 deployment/k8s/benchmarks/autonomous-robot/
 ├── 30-depth-estimation-deployment.yaml
@@ -209,8 +202,9 @@ Full core map:
 | path-planning | 5 |
 | mpc | 6 |
 
-Core 1은 full profile에서 비워둔다. Task는 모두 SCHED_FIFO priority 99이고 공용
-`rtacc-tasks` cgroup의 `cpu.rt_runtime_us=-1`을 사용한다.
+Core 1은 full profile에서 비워둔다. 위 명령의 기본 scheduler는 FIFO이므로 task는
+SCHED_FIFO priority 99와 공용 `rtacc-tasks` cgroup의 `cpu.rt_runtime_us=-1`을
+사용한다. 과거 Deadline CPU1 연속 배치 prototype은 현재 기본 비활성이다.
 
 ### 비교 matrix
 
@@ -238,16 +232,12 @@ Core 1은 full profile에서 비워둔다. Task는 모두 SCHED_FIFO priority 99
   --benchmark autonomous-robot --profile full \
   --mode in-phase --hook-mode ld-preload
 
-# LD_PRELOAD, optimal/worst
+# LD_PRELOAD, optimal
 ./experiments/k8s/run_k8s_experiments.sh \
   --scenario 1 --nums 30 --duration 60 --arch aadp \
   --benchmark autonomous-robot --profile full \
   --mode phase --hook-mode ld-preload --phase-preset optimal
 
-./experiments/k8s/run_k8s_experiments.sh \
-  --scenario 1 --nums 30 --duration 60 --arch aadp \
-  --benchmark autonomous-robot --profile full \
-  --mode phase --hook-mode ld-preload --phase-preset worst
 ```
 
 기본 실행은 namespace/PV를 이 프로젝트 경로로 재생성한다. 이미 올바른 인프라를
@@ -315,8 +305,7 @@ python3 experiments/analysis/autonomous_robot_compare_experiments.py \
   vanilla=experiments/<vanilla-dir> \
   oci-optimal=experiments/<oci-dir> \
   ld-in-phase=experiments/<ld-zero-dir> \
-  ld-optimal=experiments/<ld-optimal-dir> \
-  ld-worst=experiments/<ld-worst-dir>
+  ld-optimal=experiments/<ld-optimal-dir>
 ```
 
 ## 11. 자동 검증 조건
@@ -325,9 +314,7 @@ python3 experiments/analysis/autonomous_robot_compare_experiments.py \
 
 - logger와 선택 task Deployment가 Available
 - restart count 0
-- task별 SCHED_FIFO
-- profile별 지정 CPU core
-- 공용 RT cgroup의 `cpu.rt_runtime_us=-1`
+- FIFO이면 task별 SCHED_FIFO, profile core, 공용 RT cgroup runtime `-1`
 - Autonomous Robot 평균 response time이 target의 80~130%
 - phase mode에서 task별 NRI injection과 daemon request
 - in-phase에서 daemon response phase 0
@@ -339,14 +326,19 @@ TSP처럼 긴 task는 짧은 smoke run에서 두 번째 aligned job이 완료되
 daemon T0 확인과 함께 `SKIP`된다. 60초 정식 실험에서는 TSP actual release sample도
 필수다.
 
-## 12. SCHED_DEADLINE 확장 지점과 제한
+## 12. SCHED_DEADLINE 경로와 제한
 
-현재 실제 구현/검증 scheduler는 SCHED_FIFO뿐이다. `TaskConfig`,
-`SchedulingConfig`, `SCHED_TYPE`, deadline runtime ratio 필드는 이미 존재하지만
-TaskFactory에 deadline scheduler가 등록되어 있지 않다. 따라서
-`SCHED_TYPE=deadline`을 지금 설정하면 초기화가 실패하는 것이 정상이다. 향후에는
-`IScheduler` 구현과 `sched_setattr`, runtime/deadline/period validation, verifier
-policy 검사를 추가하면 task YAML을 바꾸지 않고 확장할 수 있다.
+Deadline prototype source와 runner option은 후속 연구 기록으로 남아 있지만
+2026-08-13 기본 비활성화했다. 명시적 experimental gate 없이는 실행되지 않는다.
+과거 prototype은 첫 warm-up job 뒤 scheduler가 한 번
+absolute `clock_nanosleep()`을 호출하고, hook이 T0에 정렬하면
+`sched_setattr(SCHED_DEADLINE)`을 수행한다. 이후 release는 실제 `sched_yield()`/CBS가
+담당한다. 이는 임의의 외부 DL binary를 NRI 주입만으로 변환하는 방식은 아니다.
+
+과거 Deadline full profile은 선택 task를 CPU1부터 연속된 exclusive cpuset에 배치했다.
+기존 FIFO full core map과 공존할 수 없으므로 runner가 FIFO 진입 시 partition을
+원복하고 종료 후 기존 예약을 복원했다. 현재 live partition은 제거되어 있다. 세부 전제와 실측 T0 activation overhead는
+`docs/benchmark/SCHED_DEADLINE_KO.md`를 따른다.
 
 기타 제한:
 
@@ -384,6 +376,6 @@ policy 검사를 추가하면 task YAML을 바꾸지 않고 확장할 수 있다
 - Chain 1 phase/OCI hook 실행 PASS
 - Chain 1 vanilla 실행 PASS
 
-Full 35초 검증에서는 task별 response target, core, SCHED_FIFO, RT cgroup,
+Full 35초 FIFO 검증에서는 task별 response target, core, SCHED_FIFO, RT cgroup,
 NRI/daemon, 세 chain E2E가 모두 통과했고 실제 LD_PRELOAD phase 최대 오차는 task별
 15~35 µs 범위였다. 실행 전후 boot ID도 동일해 재부팅은 없었다.
