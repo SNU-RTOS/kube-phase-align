@@ -1,0 +1,10 @@
+benchmark,mode,result_dir,runner_exit_code
+rtss2021,vanilla,/home/root/kube-phase-align/experiments/experiment_20260813_180118_rtss2021_vanilla_aadp_full,1
+rtss2021,in-phase,/home/root/kube-phase-align/experiments/experiment_20260813_180438_rtss2021_in-phase_ld-preload_in-phase_aadp_full,1
+rtss2021,optimal,/home/root/kube-phase-align/experiments/experiment_20260813_180814_rtss2021_phase_ld-preload_optimal_aadp_full,1
+waters2019,vanilla,/home/root/kube-phase-align/experiments/experiment_20260813_181152_waters2019_vanilla_aadp_full,1
+waters2019,in-phase,/home/root/kube-phase-align/experiments/experiment_20260813_181529_waters2019_in-phase_ld-preload_in-phase_aadp_full,1
+waters2019,optimal,/home/root/kube-phase-align/experiments/experiment_20260813_181909_waters2019_phase_ld-preload_optimal_aadp_full,1
+autonomous-robot,vanilla,/home/root/kube-phase-align/experiments/experiment_20260813_182250_autonomous-robot_vanilla_aadp_full,1
+autonomous-robot,in-phase,/home/root/kube-phase-align/experiments/experiment_20260813_182609_autonomous-robot_in-phase_ld-preload_in-phase_aadp_full,1
+autonomous-robot,optimal,/home/root/kube-phase-align/experiments/experiment_20260813_182924_autonomous-robot_phase_ld-preload_optimal_aadp_full,1

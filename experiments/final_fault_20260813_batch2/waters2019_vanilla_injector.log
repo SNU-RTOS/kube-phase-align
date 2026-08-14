@@ -1,0 +1,4 @@
+bash: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8)
+run=1 killed planner-6b95b5b47f-vjtw2 pid=1443413; restart 0->1
+run=2 killed planner-6b95b5b47f-8ctgj pid=1468933; restart 0->1
+run=3 killed planner-6b95b5b47f-hsb8z pid=1496274; restart 0->1
