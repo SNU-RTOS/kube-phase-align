@@ -5,10 +5,10 @@
 # =========================================
 # 3 Experiment Modes:
 #   1. vanilla:  NRI plugin OFF, phase daemon OFF
-#   2. in-phase: NRI plugin ON, phase daemon ON with zero offsets
-#   3. phase:    NRI plugin ON, phase daemon ON with calculated offsets (default)
+#   2. zero-phase: NRI plugin ON, phase daemon ON with zero phases
+#   3. phase:    NRI plugin ON, phase daemon ON with configured phases (default)
 #
-# Hook Modes (for in-phase/phase only):
+# Hook Modes (for zero-phase/phase only):
 #   - oci-hook:   Legacy container-level comparison (runs BEFORE task startup)
 #   - ld-preload: Uses LD_PRELOAD mechanism (runs AFTER container starts) (default)
 #
@@ -23,7 +23,7 @@
 #
 # Usage: ./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 10
 #        ./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 10 --mode vanilla
-#        ./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 10 --mode in-phase
+#        ./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 10 --mode zero-phase
 #        ./experiments/k8s/run_k8s_experiments.sh --scenario 1,2 --nums 10 --arch x86 --mode phase
 #        ./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 10 --mode phase --hook-mode oci-hook
 #
@@ -31,12 +31,12 @@
 #   --scenario SCENARIOS    Comma-separated scenario numbers (1, 2, or 1,2) [required]
 #   --nums NUM_RUNS         Number of experiment runs per scenario (default: 10)
 #   --arch ARCH             Target architecture: x86, agx-orin, or aadp (default: x86)
-#   --mode MODE             Experiment mode: vanilla, in-phase, or phase (default: phase)
-#   --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for in-phase/phase)
+#   --mode MODE             Experiment mode: vanilla, zero-phase, or phase (default: phase)
+#   --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for zero-phase/phase)
 #   --benchmark BENCHMARK   waters2019, autonomous-robot, or rtss2021 (default: waters2019)
 #   --profile PROFILE       full, chain1, chain2, or chain3 (benchmark-dependent)
-#   --phase-preset PRESET   in-phase or optimal (default: optimal)
-#   --phase-file FILE       Custom phase-offset ConfigMap YAML
+#   --phase-preset PRESET   zero-phase or optimal (default: optimal)
+#   --phase-file FILE       Custom phase ConfigMap YAML
 #   --duration SECONDS      Measurement duration per run (default: 120)
 
 set -e
@@ -64,7 +64,7 @@ SCENARIOS=""
 NUM_RUNS=10
 EXEC_TIME=120
 ARCH="x86"  # x86 or agx-orin
-MODE="phase"  # vanilla, in-phase, or phase (default)
+MODE="phase"  # vanilla, zero-phase, or phase (default)
 HOOK_MODE="ld-preload"  # oci-hook or ld-preload (default)
 TASK_PROFILE="full"  # full or chain3
 BENCHMARK="waters2019"
@@ -296,9 +296,9 @@ configure_task_profile() {
 }
 
 configure_phase_file() {
-    if [ "$MODE" = "in-phase" ]; then
-        PHASE_PRESET="in-phase"
-        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/$BENCHMARK/phases/in-phase.yaml"
+    if [ "$MODE" = "zero-phase" ]; then
+        PHASE_PRESET="zero-phase"
+        PHASE_CONFIG_FILE="$BASE_DIR/benchmark/config/benchmarks/$BENCHMARK/phases/zero-phase.yaml"
     elif [ -n "$PHASE_FILE" ]; then
         PHASE_CONFIG_FILE="$(realpath -m "$PHASE_FILE")"
         PHASE_PRESET="custom"
@@ -356,12 +356,12 @@ Arguments:
   --scenario SCENARIOS    Comma-separated scenario numbers (1, 2, or 1,2) [required]
   --nums NUM_RUNS         Number of experiment runs per scenario (default: 10)
   --arch ARCH             Target architecture: x86, agx-orin, or aadp (default: x86)
-  --mode MODE             Experiment mode: vanilla, in-phase, or phase (default: phase)
-  --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for in-phase/phase)
+  --mode MODE             Experiment mode: vanilla, zero-phase, or phase (default: phase)
+  --hook-mode HOOK_MODE   Hook mode: oci-hook or ld-preload (default: ld-preload, only for zero-phase/phase)
   --benchmark NAME        waters2019, autonomous-robot, or rtss2021 (default: waters2019)
   --profile PROFILE       Task/core profile (default: full)
-  --phase-preset PRESET   Phase preset: in-phase or optimal (default: optimal)
-  --phase-file FILE       Custom phase-offset ConfigMap YAML (overrides preset)
+  --phase-preset PRESET   Phase preset: zero-phase or optimal (default: optimal)
+  --phase-file FILE       Custom phase ConfigMap YAML (overrides preset)
   --duration SECONDS      Measurement duration per run (default: 120)
   --scheduler TYPE        fifo (default) or deadline
   --setup-host-rt         Explicitly run the privileged host RT/CPU setup first
@@ -371,10 +371,10 @@ Arguments:
 
 Modes:
   vanilla:   NRI plugin disabled, phase daemon disabled
-  in-phase:  NRI plugin enabled, phase daemon enabled with zero offsets (tests NRI hook)
-  phase:     NRI plugin enabled, phase daemon enabled with calculated offsets (full system)
+  zero-phase: NRI plugin enabled, phase daemon enabled with zero phases (tests NRI hook)
+  phase:     NRI plugin enabled, phase daemon enabled with configured phases (full system)
 
-Hook Modes (only applicable when mode is in-phase or phase):
+Hook Modes (only applicable when mode is zero-phase or phase):
   oci-hook:   Legacy container-level comparison (runs BEFORE task startup)
   ld-preload: Uses LD_PRELOAD mechanism (runs AFTER container starts) (default)
 
@@ -388,10 +388,10 @@ Environment Setup:
   - agx-orin:  Runs realtime setup via SSH on remote AGX Orin
 
 Examples:
-  $0 --scenario 1 --nums 10                           # Default: NRI enabled, calculated offsets, ld-preload
+  $0 --scenario 1 --nums 10                           # Default: NRI enabled, configured phases, ld-preload
   $0 --scenario 2 --nums 5 --mode vanilla             # NRI disabled
   $0 --scenario 1,2 --nums 20 --arch agx-orin         # AGX Orin, default mode
-  $0 --scenario 1 --nums 10 --mode in-phase           # Test NRI hook with zero offsets, ld-preload
+  $0 --scenario 1 --nums 10 --mode zero-phase         # Test NRI hook with zero phases, ld-preload
   $0 --scenario 1 --nums 10 --mode phase              # Full phase system (same as default)
   $0 --scenario 1 --nums 10 --mode phase --hook-mode oci-hook   # Full phase system with OCI hook
   $0 --scenario 1 --nums 3 --arch aadp --profile chain3 --duration 20
@@ -458,8 +458,8 @@ while [[ $# -gt 0 ]]; do
             ;;
         --mode)
             MODE="$2"
-            if [[ "$MODE" != "vanilla" && "$MODE" != "in-phase" && "$MODE" != "phase" ]]; then
-                log_error "Invalid mode: $MODE (must be vanilla, in-phase, or phase)"
+            if [[ "$MODE" != "vanilla" && "$MODE" != "zero-phase" && "$MODE" != "phase" ]]; then
+                log_error "Invalid mode: $MODE (must be vanilla, zero-phase, or phase)"
                 exit 1
             fi
             shift 2
@@ -491,7 +491,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --phase-preset)
             PHASE_PRESET="$2"
-            if [[ "$PHASE_PRESET" != "in-phase" && "$PHASE_PRESET" != "optimal" ]]; then
+            if [[ "$PHASE_PRESET" != "zero-phase" && "$PHASE_PRESET" != "optimal" ]]; then
                 log_error "Invalid phase preset: $PHASE_PRESET"
                 exit 1
             fi
@@ -689,12 +689,12 @@ setup_infrastructure() {
             log_info "  Mode: vanilla (phase injection disabled; common core binding retained)"
             deploy_setup_args+=("--enable-nri" "--disable-phase-daemon")
             ;;
-        in-phase)
-            log_info "  Mode: in-phase (NRI plugin enabled, phase daemon enabled with zero offsets)"
+        zero-phase)
+            log_info "  Mode: zero-phase (NRI plugin enabled, phase daemon enabled with zero phases)"
             deploy_setup_args+=("--enable-nri" "--enable-phase-daemon")
             ;;
         phase)
-            log_info "  Mode: phase (NRI plugin enabled, phase daemon enabled with calculated offsets)"
+            log_info "  Mode: phase (NRI plugin enabled, phase daemon enabled with configured phases)"
             deploy_setup_args+=("--enable-nri" "--enable-phase-daemon")
             ;;
     esac
@@ -713,7 +713,7 @@ setup_infrastructure() {
         kubectl rollout status daemonset/nri-phase-hook -n "$NAMESPACE" --timeout=60s
     fi
 
-    # 3. Apply benchmark-specific periods and phase offsets. deploy-setup.sh
+    # 3. Apply benchmark-specific periods and phases. deploy-setup.sh
     # installs this same configuration before the daemon starts; re-applying it
     # here keeps the selected preset explicit in the experiment trace.
     if [ "$MODE" != "vanilla" ]; then
@@ -721,9 +721,9 @@ setup_infrastructure() {
         kubectl apply -f "$PHASE_CONFIG_FILE"
     fi
 
-    # in-phase is a semantic mode, so it always selects the all-zero preset.
-    if [ "$MODE" = "in-phase" ]; then
-        log_info "Step 3.1: Using all-zero in-phase preset"
+    # zero-phase is a semantic mode, so it always selects the all-zero preset.
+    if [ "$MODE" = "zero-phase" ]; then
+        log_info "Step 3.1: Using zero-phase preset (all phases zero)"
     elif [ "$MODE" = "phase" ]; then
         log_info "Step 3.1: Using phase preset '$PHASE_PRESET'"
     else
@@ -870,8 +870,8 @@ collect_logs() {
     } > "$result_dir/run.env"
 
     if [ "$MODE" != "vanilla" ]; then
-        kubectl get configmap phase-offsets -n "$NAMESPACE" -o yaml \
-            > "$result_dir/phase-offsets.yaml" 2>&1 || true
+        kubectl get configmap task-phases -n "$NAMESPACE" -o yaml \
+            > "$result_dir/task-phases.yaml" 2>&1 || true
     fi
 
     # Copy logs
@@ -1214,16 +1214,16 @@ main() {
             log_info "  - Phase Daemon: Disabled"
             log_info "  - Hook Mode: N/A (vanilla mode)"
             ;;
-        in-phase)
+        zero-phase)
             log_info "  - NRI Plugin: Enabled"
             log_info "  - Phase Daemon: Enabled"
-            log_info "  - Phase Offsets: 0 (in-phase test)"
+            log_info "  - Phases: 0 (zero-phase test)"
             log_info "  - Hook Mode: $HOOK_MODE"
             ;;
         phase)
             log_info "  - NRI Plugin: Enabled"
             log_info "  - Phase Daemon: Enabled"
-            log_info "  - Phase Offsets: $PHASE_PRESET ($PHASE_CONFIG_FILE)"
+            log_info "  - Phases: $PHASE_PRESET ($PHASE_CONFIG_FILE)"
             log_info "  - Hook Mode: $HOOK_MODE"
             ;;
     esac

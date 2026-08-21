@@ -100,7 +100,7 @@ MCP: cleanup_k8s_resources()
 - Namespace: `rtacc`
 - Deployments: detection, lidar-grabber, localization, ekf, sfm, lane, planner
 - Services: logger-server, phase-daemon
-- ConfigMaps: phase-offsets
+- ConfigMaps: task-phases
 - PersistentVolumeClaims: rtacc-logs-pvc
 - PersistentVolumes: rtacc-logs-pv
 

@@ -9,7 +9,7 @@
  * @brief SCHED_FIFO real-time scheduler implementation
  *
  * Implements real-time FIFO scheduling with hyper-period synchronization
- * and phase offset control, compatible with the original C implementation.
+ * and phase control, compatible with the original C implementation.
  */
 class FIFOScheduler : public IScheduler {
 private:
@@ -48,7 +48,6 @@ private:
 
     /**
      * @brief Calculate next cycle absolute time
-     * @param offset_ms Phase offset in milliseconds
      * @return Next cycle timespec
      */
     struct timespec calculateNextCycleTime();

@@ -91,7 +91,7 @@ kubectl get configmap nri-phase-hook-config \
   -n rtacc \
   -o jsonpath='PHASE_HOOK_MODE={.data.PHASE_HOOK_MODE}{"\n"}'
 
-kubectl get configmap phase-offsets \
+kubectl get configmap task-phases \
   -n rtacc -o yaml |
   grep '\.phase:'
 ```
@@ -159,7 +159,7 @@ test "$SAFE_TO_CREATE" -eq 1 || exit 1
 
 ```bash
 kubectl get configmap \
-  global-env phase-offsets nri-phase-hook-config \
+  global-env task-phases nri-phase-hook-config \
   -n rtacc \
   -o yaml \
   --show-managed-fields=false \
@@ -474,7 +474,7 @@ kubectl logs \
 grep -E 'sfm|planner|dasm|T0|Received request'
 ```
 
-현재 phase=0이므로 응답 로그의 phase offset도 0이어야 합니다.
+현재 phase=0이므로 응답 로그의 phase도 0이어야 합니다.
 
 ### 6.4 logger
 
@@ -629,7 +629,7 @@ Deployment 삭제 후 snapshot을 생성합니다.
 
 ```bash
 kubectl get configmap \
-  global-env phase-offsets nri-phase-hook-config \
+  global-env task-phases nri-phase-hook-config \
   -n rtacc \
   -o yaml \
   --show-managed-fields=false \
@@ -667,7 +667,7 @@ kubectl get configmap nri-phase-hook-config \
   -n rtacc \
   -o jsonpath='PHASE_HOOK_MODE={.data.PHASE_HOOK_MODE}{"\n"}'
 
-kubectl get configmap phase-offsets \
+kubectl get configmap task-phases \
   -n rtacc -o yaml |
 grep '\.phase:'
 ```

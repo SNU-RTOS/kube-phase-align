@@ -80,19 +80,19 @@ static int __libc_start_main_wrapper(
 
         // 2. Query phase daemon for T0
         struct timespec t0;
-        uint64_t phase_offset_ns = 0;
+        uint64_t phase_ns = 0;
 
         // 3. scheduler syscall for SCHED_FIFO
         struct sched_param param;
         param.sched_priority = 50;
         sched_setscheduler(0, SCHED_FIFO, &param);
-        int ret = query_phase_daemon(task_name, &t0, &phase_offset_ns);
+        int ret = query_phase_daemon(task_name, &t0, &phase_ns);
 
         if (ret == 0) {
             DEBUG_LOG("Received T0 from daemon: %ld.%09ld (sec.nsec)\n",
                      t0.tv_sec, t0.tv_nsec);
-            DEBUG_LOG("Phase offset: %lu ns (%.3f us)\n",
-                     phase_offset_ns, phase_offset_ns / 1000.0);
+            DEBUG_LOG("Phase: %lu ns (%.3f us)\n",
+                     phase_ns, phase_ns / 1000.0);
 
             // 3. Sleep until T0
             DEBUG_LOG("Sleeping until T0...\n");

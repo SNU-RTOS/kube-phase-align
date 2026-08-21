@@ -12,7 +12,7 @@ HOOK_MODE="ld-preload"
 SCHEDULER_TYPE="fifo"
 
 usage() {
-    echo "Usage: $0 --result-dir DIR [--benchmark waters2019|autonomous-robot|rtss2021] [--profile PROFILE] [--mode vanilla|in-phase|phase] [--hook-mode ld-preload|oci-hook] [--scheduler fifo|deadline]"
+    echo "Usage: $0 --result-dir DIR [--benchmark waters2019|autonomous-robot|rtss2021] [--profile PROFILE] [--mode vanilla|zero-phase|phase] [--hook-mode ld-preload|oci-hook] [--scheduler fifo|deadline]"
 }
 
 while [ "$#" -gt 0 ]; do
@@ -234,7 +234,8 @@ done
 
 if [ "$BENCHMARK" = "autonomous-robot" ] || [ "$BENCHMARK" = "rtss2021" ]; then
     if [ "$BENCHMARK" = "autonomous-robot" ]; then
-        declare -A EXPECTED_RESPONSE_US=(
+        # Tick/frequency theoretical workload durations, not measured WCETs.
+        declare -A EXPECTED_THEORETICAL_RESPONSE_US=(
             ["depth-estimation"]="46272"
             ["slam"]="437875"
             ["tsp"]="8757500"
@@ -242,7 +243,8 @@ if [ "$BENCHMARK" = "autonomous-robot" ] || [ "$BENCHMARK" = "rtss2021" ]; then
             ["mpc"]="32403"
         )
     else
-        declare -A EXPECTED_RESPONSE_US=(
+        # Tick/frequency theoretical workload durations, not measured WCETs.
+        declare -A EXPECTED_THEORETICAL_RESPONSE_US=(
             ["2d-perception"]="789"
             ["3d-perception"]="2598"
             ["perception-fusion"]="13045"
@@ -272,7 +274,7 @@ if [ "$BENCHMARK" = "autonomous-robot" ] || [ "$BENCHMARK" = "rtss2021" ]; then
                 END { if (count) printf "%.0f", sum / count }
             ' "$csv"
         )"
-        expected="${EXPECTED_RESPONSE_US[$task]}"
+        expected="${EXPECTED_THEORETICAL_RESPONSE_US[$task]}"
         lower=$((expected * 80 / 100))
         upper=$((expected * 130 / 100))
         if [ -z "$average" ] || [ "$average" -lt "$lower" ] || [ "$average" -gt "$upper" ]; then
@@ -309,20 +311,20 @@ if [ "$MODE" != "vanilla" ]; then
             fail "OCI hook registrations=$confirmed, expected at least ${#TASKS[@]}"
     fi
 
-    if [ "$MODE" = "in-phase" ]; then
+    if [ "$MODE" = "zero-phase" ]; then
         for task in "${TASKS[@]}"; do
-            if ! grep -q "Task $task: .*Phase offset = 0 us" "$daemon_log" 2>/dev/null; then
-                fail "$task: in-phase zero-offset response is missing"
+            if ! grep -q "Task $task: .*Phase = 0 us" "$daemon_log" 2>/dev/null; then
+                fail "$task: zero-phase response with phase 0 is missing"
             fi
         done
-        report "PASS: in-phase zero offsets verified for ${#TASKS[@]} tasks"
+        report "PASS: zero-phase values verified as 0 for ${#TASKS[@]} tasks"
     fi
 
     report "PASS: phase hook injection and daemon requests verified for ${#TASKS[@]} tasks"
 
     if [ "$HOOK_MODE" = "ld-preload" ]; then
-        phase_config="$RESULT_DIR/phase-offsets.yaml"
-        [ -s "$phase_config" ] || fail "phase-offsets.yaml is missing"
+        phase_config="$RESULT_DIR/task-phases.yaml"
+        [ -s "$phase_config" ] || fail "task-phases.yaml is missing"
 
         report ""
         report "LD_PRELOAD release-phase accuracy"
@@ -363,7 +365,7 @@ if [ "$MODE" != "vanilla" ]; then
             )"
             if [ -z "$phase_stats" ]; then
                 duration_seconds="$(sed -n 's/^duration_seconds=//p' "$RESULT_DIR/run.env" 2>/dev/null | head -1)"
-                expected_us="${EXPECTED_RESPONSE_US[$task]:-0}"
+                expected_us="${EXPECTED_THEORETICAL_RESPONSE_US[$task]:-0}"
                 required_ms=$((period_ms * 2 + expected_us / 1000))
                 if [ -n "$duration_seconds" ] && [ $((duration_seconds * 1000)) -lt "$required_ms" ]; then
                     report "SKIP: $task release-phase samples need about ${required_ms} ms; run duration=${duration_seconds}s (daemon T0 verified)"

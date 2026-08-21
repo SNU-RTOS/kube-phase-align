@@ -52,9 +52,9 @@ type RealtimeReconciler struct {
 // 2. Collects all Realtime CRDs to build the full task graph
 // 3. Converts Realtime CRDs to TaskSpec array
 // 4. Validates the DAG (checks for circular dependencies)
-// 5. Calculates phase offsets using PhaseCalculator
-// 6. Creates/updates ConfigMap "phase-offsets" with results
-// 7. Updates the Realtime status with calculated phase offset and conditions
+// 5. Calculates phases using PhaseCalculator
+// 6. Creates/updates ConfigMap "task-phases" with results
+// 7. Updates the Realtime status with calculated phase and conditions
 func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
@@ -74,7 +74,7 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	if err := r.List(ctx, realtimeList, client.InNamespace(req.Namespace)); err != nil {
 		log.Error(err, "Failed to list Realtime CRDs")
 		meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-			Type:               "OffsetCalculated",
+			Type:               "PhaseCalculated",
 			Status:             metav1.ConditionFalse,
 			ObservedGeneration: realtime.Generation,
 			Reason:             "ListFailed",
@@ -90,9 +90,9 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	if len(taskSpecs) == 0 {
 		log.V(1).Info("No task specifications found")
 		realtime.Status.Phase = "Complete"
-		realtime.Status.PhaseOffsetMicros = 0
+		realtime.Status.PhaseMicros = 0
 		meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-			Type:               "OffsetCalculated",
+			Type:               "PhaseCalculated",
 			Status:             metav1.ConditionTrue,
 			ObservedGeneration: realtime.Generation,
 			Reason:             "NoTasksFound",
@@ -107,7 +107,7 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	if err := calculator.ValidateDAG(taskSpecs); err != nil {
 		log.Error(err, "DAG validation failed")
 		meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-			Type:               "OffsetCalculated",
+			Type:               "PhaseCalculated",
 			Status:             metav1.ConditionFalse,
 			ObservedGeneration: realtime.Generation,
 			Reason:             "DAGValidationFailed",
@@ -118,15 +118,15 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		return ctrl.Result{}, nil
 	}
 
-	// Step 5: Calculate phase offsets
+	// Step 5: Calculate phases
 	realtime.Status.Phase = "Calculating"
 	_ = r.Status().Update(ctx, realtime)
 
-	phaseOffsets, err := calculator.CalculatePhases(taskSpecs)
+	phases, err := calculator.CalculatePhases(taskSpecs)
 	if err != nil {
-		log.Error(err, "Failed to calculate phase offsets")
+		log.Error(err, "Failed to calculate phases")
 		meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-			Type:               "OffsetCalculated",
+			Type:               "PhaseCalculated",
 			Status:             metav1.ConditionFalse,
 			ObservedGeneration: realtime.Generation,
 			Reason:             "CalculationFailed",
@@ -137,10 +137,10 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		return ctrl.Result{}, nil
 	}
 
-	// Step 6: Create/update ConfigMap with phase offsets
+	// Step 6: Create/update ConfigMap with phases
 	configMap := &corev1.ConfigMap{}
 	configMapName := types.NamespacedName{
-		Name:      "phase-offsets",
+		Name:      "task-phases",
 		Namespace: req.Namespace,
 	}
 
@@ -148,7 +148,7 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	if err != nil && !apierrors.IsNotFound(err) {
 		log.Error(err, "Failed to get ConfigMap")
 		meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-			Type:               "OffsetCalculated",
+			Type:               "PhaseCalculated",
 			Status:             metav1.ConditionFalse,
 			ObservedGeneration: realtime.Generation,
 			Reason:             "ConfigMapGetFailed",
@@ -163,15 +163,15 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	if apierrors.IsNotFound(err) {
 		configMap = &corev1.ConfigMap{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      "phase-offsets",
+				Name:      "task-phases",
 				Namespace: req.Namespace,
 			},
-			Data: r.convertOffsetsToConfigMap(phaseOffsets, taskSpecs),
+			Data: r.convertPhasesToConfigMap(phases, taskSpecs),
 		}
 		if err := r.Create(ctx, configMap); err != nil {
 			log.Error(err, "Failed to create ConfigMap")
 			meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-				Type:               "OffsetCalculated",
+				Type:               "PhaseCalculated",
 				Status:             metav1.ConditionFalse,
 				ObservedGeneration: realtime.Generation,
 				Reason:             "ConfigMapCreateFailed",
@@ -181,14 +181,14 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 			_ = r.Status().Update(ctx, realtime)
 			return ctrl.Result{}, err
 		}
-		log.Info("Created ConfigMap", "name", "phase-offsets")
+		log.Info("Created ConfigMap", "name", "task-phases")
 	} else {
 		// Update existing ConfigMap
-		configMap.Data = r.convertOffsetsToConfigMap(phaseOffsets, taskSpecs)
+		configMap.Data = r.convertPhasesToConfigMap(phases, taskSpecs)
 		if err := r.Update(ctx, configMap); err != nil {
 			log.Error(err, "Failed to update ConfigMap")
 			meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-				Type:               "OffsetCalculated",
+				Type:               "PhaseCalculated",
 				Status:             metav1.ConditionFalse,
 				ObservedGeneration: realtime.Generation,
 				Reason:             "ConfigMapUpdateFailed",
@@ -198,25 +198,25 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 			_ = r.Status().Update(ctx, realtime)
 			return ctrl.Result{}, err
 		}
-		log.Info("Updated ConfigMap", "name", "phase-offsets")
+		log.Info("Updated ConfigMap", "name", "task-phases")
 	}
 
 	// Step 7: Update Realtime status
-	if offset, exists := phaseOffsets[realtime.Spec.TaskName]; exists {
-		realtime.Status.PhaseOffsetMicros = int64(offset)
+	if taskPhase, exists := phases[realtime.Spec.TaskName]; exists {
+		realtime.Status.PhaseMicros = int64(taskPhase)
 	} else {
-		realtime.Status.PhaseOffsetMicros = 0
+		realtime.Status.PhaseMicros = 0
 	}
 
 	now := metav1.Now()
 	realtime.Status.LastCalculationTime = &now
 	realtime.Status.Phase = "Complete"
 	meta.SetStatusCondition(&realtime.Status.Conditions, metav1.Condition{
-		Type:               "OffsetCalculated",
+		Type:               "PhaseCalculated",
 		Status:             metav1.ConditionTrue,
 		ObservedGeneration: realtime.Generation,
 		Reason:             "CalculationSucceeded",
-		Message:            fmt.Sprintf("Phase offset calculated: %d microseconds", realtime.Status.PhaseOffsetMicros),
+		Message:            fmt.Sprintf("Phase calculated: %d microseconds", realtime.Status.PhaseMicros),
 	})
 
 	if err := r.Status().Update(ctx, realtime); err != nil {
@@ -224,7 +224,7 @@ func (r *RealtimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		return ctrl.Result{}, err
 	}
 
-	log.Info("Reconciliation completed", "task", realtime.Spec.TaskName, "phaseOffset", realtime.Status.PhaseOffsetMicros)
+	log.Info("Reconciliation completed", "task", realtime.Spec.TaskName, "phaseMicros", realtime.Status.PhaseMicros)
 	return ctrl.Result{}, nil
 }
 
@@ -251,17 +251,17 @@ func (r *RealtimeReconciler) convertToTaskSpecs(realtimes []phasesystemv1.Realti
 	return taskSpecs
 }
 
-// convertOffsetsToConfigMap converts phase offsets and task specs to ConfigMap data
+// convertPhasesToConfigMap converts phases and task specs to ConfigMap data
 // ConfigMap structure:
-// - task_name.phase: "offset_in_microseconds" (e.g., "detection.phase": "42000")
+// - task_name.phase: "phase_in_microseconds" (e.g., "detection.phase": "42000")
 // - task_name.period: "period_in_ms" (e.g., "detection.period": "200")
-func (r *RealtimeReconciler) convertOffsetsToConfigMap(phaseOffsets map[string]int, taskSpecs []*phase.TaskSpec) map[string]string {
+func (r *RealtimeReconciler) convertPhasesToConfigMap(phases map[string]int, taskSpecs []*phase.TaskSpec) map[string]string {
 	data := make(map[string]string)
 
-	// Add phase offsets
-	for taskName, offset := range phaseOffsets {
+	// Add phases
+	for taskName, taskPhase := range phases {
 		phaseKey := fmt.Sprintf("%s.phase", taskName)
-		data[phaseKey] = strconv.Itoa(offset)
+		data[phaseKey] = strconv.Itoa(taskPhase)
 	}
 
 	// Add task periods (used by daemon for T0 calculation)

@@ -29,12 +29,12 @@ struct PhaseDaemonResponse {
     uint64_t tv_nsec;   // Absolute time (nanoseconds, 0-999999999)
     int32_t status;     // 0=success, -1=error
     uint32_t reserved;  // Alignment padding
-    uint64_t phase;     // Phase offset in nanoseconds
+    uint64_t phase;     // Phase in nanoseconds
 };
 #pragma pack(pop)
 
 /**
- * Query phase daemon for T0 and phase offset
+ * Query phase daemon for T0 and phase
  */
 int phase_daemon_query(const char *task_name,
                        const char *socket_path,
@@ -116,11 +116,11 @@ int phase_daemon_query(const char *task_name,
         // Success: populate result
         result->t0.tv_sec = (time_t)response.tv_sec;
         result->t0.tv_nsec = (long)response.tv_nsec;
-        result->phase_offset_ns = response.phase;
+        result->phase_ns = response.phase;
         result->status = 0;
 
-        DEBUG_LOG("Received T0 from daemon: %ld.%09ld, Phase offset: %lu ns\n",
-                result->t0.tv_sec, result->t0.tv_nsec, result->phase_offset_ns);
+        DEBUG_LOG("Received T0 from daemon: %ld.%09ld, Phase: %lu ns\n",
+                result->t0.tv_sec, result->t0.tv_nsec, result->phase_ns);
         return 0;
 
     retry:
@@ -137,11 +137,11 @@ int phase_daemon_query(const char *task_name,
 }
 
 /**
- * Add nanosecond offset to timespec
+ * Shift a timespec by a signed nanosecond delta
  */
-void phase_time_add_ns(const struct timespec *base,
-                       int64_t offset_ns,
-                       struct timespec *result) {
+void phase_time_shift_ns(const struct timespec *base,
+                         int64_t shift_ns,
+                         struct timespec *result) {
     if (!base || !result) {
         return;
     }
@@ -149,8 +149,8 @@ void phase_time_add_ns(const struct timespec *base,
     // Convert base to nanoseconds
     int64_t base_ns = (int64_t)base->tv_sec * 1000000000L + (int64_t)base->tv_nsec;
 
-    // Add offset
-    int64_t result_ns = base_ns + offset_ns;
+    // Apply the signed time shift.
+    int64_t result_ns = base_ns + shift_ns;
 
     // Convert back to timespec
     result->tv_sec = result_ns / 1000000000L;
@@ -164,7 +164,7 @@ void phase_time_add_ns(const struct timespec *base,
 }
 
 /**
- * Calculate timespec difference in nanoseconds
+ * Calculate the signed delta between two timespecs
  */
 int64_t phase_time_diff_ns(const struct timespec *t1,
                            const struct timespec *t0) {

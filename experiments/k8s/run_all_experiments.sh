@@ -32,8 +32,8 @@ declare -a EXPERIMENTS=(
     "vanilla --nums 20 --mode vanilla --arch aadp"
     "phase-ld-preload --nums 20 --mode phase --arch aadp --hook-mode ld-preload"
     "legacy-container-hook --nums 20 --mode phase --arch aadp --hook-mode oci-hook"
-    "legacy-in-phase-container-hook --nums 20 --mode in-phase --arch aadp --hook-mode oci-hook"
-    "in-phase-ld-preload --nums 20 --mode in-phase --arch aadp --hook-mode ld-preload"
+    "legacy-zero-phase-container-hook --nums 20 --mode zero-phase --arch aadp --hook-mode oci-hook"
+    "zero-phase-ld-preload --nums 20 --mode zero-phase --arch aadp --hook-mode ld-preload"
 )
 
 TOTAL_EXPERIMENTS=${#EXPERIMENTS[@]}

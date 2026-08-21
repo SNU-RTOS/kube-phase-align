@@ -25,8 +25,12 @@ deployment/k8s/benchmarks/<benchmark-id>/
 비활성화된 Deadline prototype과 T0 activation 오차는
 [SCHED_DEADLINE 검토 기록](SCHED_DEADLINE_KO.md)에 정리되어 있다.
 
-2026-08-13 확정 optimal preset은 세 benchmark 모두 제공한다. Kubernetes 값은
+2026-08-21 확정 optimal preset은 세 benchmark 모두 제공한다. Kubernetes 값은
 microsecond 정수, native 값은 millisecond 실수로 같은 phase를 표현한다.
+
+각 보고서의 WCET는 고정된 task tick workload를 반복 측정해 정한 보수적 관측
+상한이다. Task YAML의 tick을 hardware frequency로 나눈 이론 실행시간과 WCET를
+구분하며, WCET 갱신은 workload tick이나 실제 실행량을 변경하지 않는다.
 
 ## 실행 선택
 

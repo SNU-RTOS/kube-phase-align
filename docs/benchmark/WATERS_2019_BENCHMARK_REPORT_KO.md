@@ -1,18 +1,22 @@
 # WATERS Industrial Challenge 2019 벤치마크 보고서
 
-## 최종 optimal phase (2026-08-13)
+## 최종 WCET와 optimal phase (2026-08-21)
 
-| Task | Phase (ms) | ConfigMap (µs) |
-|---|---:|---:|
-| lidar-grabber | 2.799 | 2,799 |
-| canbus-polling | 2.333 | 2,333 |
-| sfm | 0.351 | 351 |
-| lane | 2.103 | 2,103 |
-| detection | 0.503 | 503 |
-| localization | 2.847 | 2,847 |
-| ekf | 2.086 | 2,086 |
-| planner | 4.293 | 4,293 |
-| dasm | 0.000 | 0 |
+| Task | Period (ms) | 보수적 측정 WCET (ms) | Phase (ms) | ConfigMap (µs) |
+|---|---:|---:|---:|---:|
+| lidar-grabber | 33 | 7.118 | 2.508 | 2,508 |
+| canbus-polling | 10 | 0.519 | 2.107 | 2,107 |
+| localization | 400 | 14.381 | 2.626 | 2,626 |
+| sfm | 33 | 3.981 | 0.255 | 255 |
+| lane | 66 | 5.242 | 1.994 | 1,994 |
+| detection | 200 | 8.878 | 0.358 | 358 |
+| ekf | 15 | 2.229 | 2.007 | 2,007 |
+| planner | 15 | 5.764 | 4.236 | 4,236 |
+| dasm | 5 | 1.033 | 0.000 | 0 |
+
+WCET는 현재 task YAML의 고정 CPU/GPU tick workload를 반복 실행해 얻은 보수적
+관측 상한이다. `ticks / frequency`로 얻는 이론 실행시간과 동일한 값이 아니며,
+이번 WCET 갱신으로 tick이나 실제 workload 실행량은 바뀌지 않는다.
 
 실험에서는 `--phase-preset optimal --scheduler fifo`를 사용한다.
 

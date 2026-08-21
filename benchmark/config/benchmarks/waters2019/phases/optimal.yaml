@@ -1,21 +1,21 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: phase-offsets
+  name: task-phases
   namespace: rtacc
   labels:
     benchmark: waters2019
     phase-preset: optimal
 data:
-  # Final optimal offsets supplied on 2026-08-13 (microseconds).
-  lidar-grabber.phase: "2799"
-  canbus-polling.phase: "2333"
-  sfm.phase: "351"
-  lane.phase: "2103"
-  detection.phase: "503"
-  localization.phase: "2847"
-  ekf.phase: "2086"
-  planner.phase: "4293"
+  # Final optimal phases supplied on 2026-08-21 (microseconds).
+  lidar-grabber.phase: "2508"
+  canbus-polling.phase: "2107"
+  sfm.phase: "255"
+  lane.phase: "1994"
+  detection.phase: "358"
+  localization.phase: "2626"
+  ekf.phase: "2007"
+  planner.phase: "4236"
   dasm.phase: "0"
 
   # Periods are expressed in milliseconds.

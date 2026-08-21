@@ -103,8 +103,8 @@ private:
     void applyEnvironmentOverrides();
 
     /**
-     * @brief Get phase offset from environment or configuration
-     * @return Phase offset in milliseconds
+     * @brief Get phase from environment or configuration
+     * @return Phase in milliseconds
      */
-    double getPhaseOffset() const;
+    double getInitialPhase() const;
 };

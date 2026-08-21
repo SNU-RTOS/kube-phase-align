@@ -44,7 +44,7 @@ Active scheduler behavior:
 
 - FIFO installs `SCHED_FIFO` during scheduler initialization. The first job is
   immediate, and each later release uses absolute `clock_nanosleep()`. The hook
-  aligns the first absolute sleep to T0 and offsets later absolute sleeps.
+  aligns the first absolute sleep to T0 and release-shifts later absolute sleeps.
 - The 2026-08-12 Deadline prototype is retained as source only and was disabled
   on 2026-08-13. T0 followed by `sched_setattr()` introduced 54.2–144.8 us of
   measured activation delay. It is not an active paper experiment path.
@@ -104,8 +104,8 @@ Preserve these valid invariants recovered from the former `CLAUDE.md`:
 
 - Kubernetes `phases/*.yaml` stores phase in integer microseconds.
 - Native `phases/*.conf` stores phase in milliseconds and supports decimals.
-- Final `optimal` values supplied on 2026-08-13 exist for all three benchmarks.
-  Every benchmark exposes exactly `in-phase` (all zero) and `optimal`; there is
+- Final `optimal` values supplied on 2026-08-21 exist for all three benchmarks.
+  Every benchmark exposes exactly `zero-phase` (all zero) and `optimal`; there is
   no `default` or `worst` phase preset.
 - Do not rewrite historical experiment result snapshots when presets change.
 

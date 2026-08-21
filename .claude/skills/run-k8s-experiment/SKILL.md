@@ -96,20 +96,16 @@ MCP: cleanup_logs(targets=["k8s"])
 
 Phase alignment 없이 실행하여 baseline 성능 측정:
 
-```
-MCP: run_k8s_experiment(
-    scenario="1",
-    num_runs=20,
-    exec_time=30,
-    in_phase=false
-)
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 20 --duration 30 --mode vanilla
 ```
 
 **Parameters**:
-- `scenario`: 실험 시나리오 번호 (1, 2, 3, ...)
-- `num_runs`: 반복 실행 횟수 (20회 권장)
-- `exec_time`: 각 실행의 지속 시간 (초)
-- `in_phase`: Phase alignment 비활성화
+- `--scenario`: 실험 시나리오 번호
+- `--nums`: 반복 실행 횟수 (20회 권장)
+- `--duration`: 각 실행의 지속 시간 (초)
+- `--mode vanilla`: phase alignment 비활성화
 
 **실행 시간**: 약 10-15분 (20 runs × 30s + 배포 오버헤드)
 
@@ -117,22 +113,19 @@ MCP: run_k8s_experiment(
 
 #### 5.2 Phase Alignment (NRI Plugin)
 
-Phase alignment 활성화하여 In-Phase 성능 측정:
+Phase alignment을 활성화하고 모든 phase를 0으로 설정하여 Zero-phase 성능 측정:
 
-```
-MCP: run_k8s_experiment(
-    scenario="1",
-    num_runs=20,
-    exec_time=30,
-    in_phase=true
-)
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 20 --duration 30 \
+  --mode zero-phase --hook-mode ld-preload
 ```
 
-**차이점**: NRI plugin이 각 컨테이너의 phase offset을 설정
+**차이점**: NRI plugin이 각 컨테이너의 phase을 설정
 
 **실행 시간**: 약 10-15분
 
-**결과 저장**: `logs/k8s/experiment_YYYYMMDD_HHMMSS_inphase_scenario1/`
+**결과 저장**: `logs/k8s/experiment_YYYYMMDD_HHMMSS_zero-phase_scenario1/`
 
 ---
 
@@ -167,7 +160,7 @@ kubectl logs -n rtacc -l app=phase-daemon --tail=50 -f
 
 **확인 사항**:
 - Task별 T0 계산 로그
-- Phase offset 전송 로그
+- Phase 전송 로그
 - 에러 메시지 확인
 
 ---
@@ -195,7 +188,7 @@ chain_id,run_id,p50,p95,p99,p999,max
 ```
 → **max 값이 run마다 변동** (Data age 변이 발생)
 
-**In-Phase (Phase Alignment)**:
+**Zero-phase (Phase Alignment)**:
 ```csv
 chain_id,run_id,p50,p95,p99,p999,max
 1,1,150.1,180.3,195.2,210.5,215.8
@@ -210,14 +203,14 @@ chain_id,run_id,p50,p95,p99,p999,max
 # Baseline 히스토그램
 ls logs/k8s/experiment_*_baseline_*/plots/chain_1_e2e_hist.png
 
-# In-Phase 히스토그램
-ls logs/k8s/experiment_*_inphase_*/plots/chain_1_e2e_hist.png
+# Zero-phase 히스토그램
+ls logs/k8s/experiment_*_zero-phase_*/plots/chain_1_e2e_hist.png
 ```
 
 **Image 확인**:
 ```
 Read: logs/k8s/experiment_20260114_120000_baseline_scenario1/plots/chain_1_e2e_hist.png
-Read: logs/k8s/experiment_20260114_130000_inphase_scenario1/plots/chain_1_e2e_hist.png
+Read: logs/k8s/experiment_20260114_130000_zero-phase_scenario1/plots/chain_1_e2e_hist.png
 ```
 
 ---
@@ -227,13 +220,13 @@ Read: logs/k8s/experiment_20260114_130000_inphase_scenario1/plots/chain_1_e2e_hi
 여러 시나리오를 연속 실행:
 
 ```bash
-# Scenario 1 (Baseline + In-Phase)
-MCP: run_k8s_experiment(scenario="1", num_runs=20, exec_time=30, in_phase=false)
-MCP: run_k8s_experiment(scenario="1", num_runs=20, exec_time=30, in_phase=true)
+# Scenario 1 (Baseline + Zero-phase)
+./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 20 --duration 30 --mode vanilla
+./experiments/k8s/run_k8s_experiments.sh --scenario 1 --nums 20 --duration 30 --mode zero-phase --hook-mode ld-preload
 
 # Scenario 2 (다른 워크로드)
-MCP: run_k8s_experiment(scenario="2", num_runs=20, exec_time=30, in_phase=false)
-MCP: run_k8s_experiment(scenario="2", num_runs=20, exec_time=30, in_phase=true)
+./experiments/k8s/run_k8s_experiments.sh --scenario 2 --nums 20 --duration 30 --mode vanilla
+./experiments/k8s/run_k8s_experiments.sh --scenario 2 --nums 20 --duration 30 --mode zero-phase --hook-mode ld-preload
 ```
 
 **총 실험 시간**: 약 40-60분 (4 experiments)
@@ -262,7 +255,7 @@ kubectl describe pod <pod-name> -n rtacc | grep Image
 
 **확인**:
 ```bash
-kubectl get configmap phase-offsets -n rtacc
+kubectl get configmap task-phases -n rtacc
 ```
 
 **해결**:
@@ -315,12 +308,12 @@ kubectl delete pod -n rtacc -l app=logger-server
 
 ## 고급 설정
 
-### 1. Phase Offset 조정
+### 1. Phase 조정
 
-ConfigMap 수정으로 phase offset 변경:
+ConfigMap 수정으로 phase 변경:
 
 ```bash
-kubectl edit configmap phase-offsets -n rtacc
+kubectl edit configmap task-phases -n rtacc
 ```
 
 **예시**:
@@ -341,13 +334,10 @@ kubectl rollout restart deployment phase-daemon -n rtacc
 
 더 긴 실험:
 
-```
-MCP: run_k8s_experiment(
-    scenario="1",
-    num_runs=10,
-    exec_time=60,
-    in_phase=true
-)
+```bash
+./experiments/k8s/run_k8s_experiments.sh \
+  --scenario 1 --nums 10 --duration 60 \
+  --mode zero-phase --hook-mode ld-preload
 ```
 
 **Trade-off**:

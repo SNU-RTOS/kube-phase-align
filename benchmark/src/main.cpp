@@ -16,7 +16,7 @@
  *   - LOGGER_IP: Logger server IP (default: 127.0.0.1)
  *   - LOGGER_PORT: Logger server port (default: 9999)
  *   - LOG_BASE_PATH: Log directory (default: logs/)
- *   - OFFSET_FOR_PHASE_MS: Phase offset in ms (default: -1.0, immediate start)
+ *   - INITIAL_PHASE_MS: Phase in ms (default: -1.0, immediate start)
  *   - HYPER_PERIOD_MS: Hyper period in ms (default: 6600)
  *   - SCHED_TYPE: Scheduler type (default: fifo)
  *   - ENABLE_ASYNC_LOGGING: Enable UDP logging (default: 1)
@@ -33,7 +33,7 @@ void printUsage(const char* program_name) {
     DEBUG_LOG_CERR << "  ARCH                     Architecture (aadp|x86|agx-orin|rpi4)\n";
     DEBUG_LOG_CERR << "  LOGGER_IP                Logger server IP\n";
     DEBUG_LOG_CERR << "  LOG_BASE_PATH            Log directory path\n";
-    DEBUG_LOG_CERR << "  OFFSET_FOR_PHASE_MS      Phase offset in milliseconds\n";
+    DEBUG_LOG_CERR << "  INITIAL_PHASE_MS          Phase in milliseconds\n";
     DEBUG_LOG_CERR << "  SCHED_TYPE               Scheduler type (fifo|deadline)\n";
     DEBUG_LOG_CERR << "  ENABLE_ASYNC_LOGGING     Enable UDP logging (0|1)\n";
 }

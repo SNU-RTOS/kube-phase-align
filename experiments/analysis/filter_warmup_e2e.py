@@ -10,7 +10,7 @@ Usage:
     python filter_warmup_e2e.py <experiment_folder>
 
 Example:
-    python filter_warmup_e2e.py experiments/experiment_20260114_151907_agx-orin_in-phase
+    python filter_warmup_e2e.py experiments/experiment_20260114_151907_agx-orin_zero-phase
 """
 
 import argparse
@@ -193,7 +193,7 @@ def main():
     parser.add_argument(
         'experiment_folder',
         type=str,
-        help='Path to experiment folder (e.g., experiments/experiment_20260114_151907_agx-orin_in-phase)'
+        help='Path to experiment folder (e.g., experiments/experiment_20260114_151907_agx-orin_zero-phase)'
     )
 
     args = parser.parse_args()

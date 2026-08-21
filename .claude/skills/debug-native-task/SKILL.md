@@ -29,7 +29,7 @@ MCP: run_single_task(
     arch="x86",
     phase_hook_debug=true,
     logger_ip="127.0.0.1",
-    offset_ms=0.0
+    phase_ms=0.0
 )
 ```
 
@@ -39,9 +39,9 @@ MCP: run_single_task(
 - `arch`: x86, aadp, agx-orin, rpi4 중 선택
 - `phase_hook_debug`: true로 설정하면 터미널에 상세 로그 출력
 - `logger_ip`: Logger 서버 IP (기본 127.0.0.1)
-- `offset_ms`: Phase offset (milliseconds, 기본값 0.0)
+- `phase_ms`: Phase (milliseconds, 기본값 0.0)
 
-**참고**: 모든 task의 기본 phase offset은 0.0ms입니다.
+**참고**: 모든 task의 기본 phase은 0.0ms입니다.
 
 ---
 
@@ -55,13 +55,13 @@ MCP: run_single_task(
 [PhaseHook] Initialized: original clock_nanosleep found
 [PhaseHook] First clock_nanosleep() call detected for task: detection
 [PhaseHook] Connected to phase daemon at /dev/shm/phase-daemon.sock
-[PhaseHook] Received T0 from daemon: XXXX.XXXXXX, Phase offset: 0 ns
+[PhaseHook] Received T0 from daemon: XXXX.XXXXXX, Phase: 0 ns
 [PhaseHook] Phase alignment complete
 ```
 
-이후 매 주기마다 (phase offset이 0이 아닐 경우만):
+이후 매 주기마다 (phase이 0이 아닐 경우만):
 ```
-[PhaseHook] Applying phase offset: XXXX.XXXXXX -> XXXX.XXXXXX (offset=XXXXXXXX ns)
+[PhaseHook] Applying release shift: XXXX.XXXXXX -> XXXX.XXXXXX (shift=XXXXXXXX ns)
 ```
 
 ### 4.2 Phase Daemon 로그 확인
@@ -74,7 +74,7 @@ Phase daemon을 mock 모드로 실행한 경우:
 
 확인할 정보:
 - Task "detection"에 대한 T0 계산 로그
-- Phase offset 전송 로그 (기본값: 0)
+- Phase 전송 로그 (기본값: 0)
 - Request/Response 통신 성공 여부
 
 ### 4.3 Arrival Time 비교
@@ -100,7 +100,7 @@ Phase daemon 로그에서 detection task에 대한 T0 값을 확인합니다.
 
 #### Step 3: 차이 계산
 
-Phase offset이 0.0인 경우:
+Phase이 0.0인 경우:
 
 ```
 diff_us = task_second_arrival_us - daemon_t0_us
@@ -142,7 +142,7 @@ MCP: run_single_task(
     task_name="lidar-grabber",
     config_path="benchmark/config/benchmarks/waters2019/tasks/lidar-grabber.yaml",
     phase_hook_debug=true,
-    offset_ms=0.0
+    phase_ms=0.0
 )
 ```
 
@@ -152,7 +152,7 @@ MCP: run_single_task(
     task_name="planner",
     config_path="benchmark/config/benchmarks/waters2019/tasks/planner.yaml",
     phase_hook_debug=true,
-    offset_ms=0.0
+    phase_ms=0.0
 )
 ```
 
@@ -218,6 +218,6 @@ MCP: build_phase_hook()
 ### Native 환경 디버깅 핵심 포인트
 
 ✅ **Hook 로그** = 터미널에 직접 출력 (phase_hook_debug=true 필요)
-✅ **Phase offset 기본값** = 0.0ms (모든 task가 같은 시점에 시작)
+✅ **Phase 기본값** = 0.0ms (모든 task가 같은 시점에 시작)
 ✅ **로그 파일** (`logs/individual_response_chain_*.txt`) = 실제 데이터 확인
 ✅ **Arrival time 비교** = Phase alignment 검증

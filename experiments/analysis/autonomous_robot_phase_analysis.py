@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Deterministic phase/data-age model for the Autonomous Robot benchmark.
+"""Conservative-WCET phase/data-age model for the Autonomous Robot benchmark.
 
 The model intentionally matches the C++ benchmark semantics:
 * every task is independently periodic;
 * a producer publishes at completion;
 * a consumer reads the latest completed double-buffer value at release;
 * Path Planning preserves SLAM and TSP source timestamps;
-* MPC reports completion minus each preserved source release timestamp.
+* MPC reports completion minus each preserved source release timestamp;
+* each execution duration is the measured conservative WCET from the benchmark
+  specification, not ticks divided by modeled hardware frequency.
 
 Times are expressed in milliseconds. The ConfigMap stores phase in
 microseconds, so this tool converts it while loading.
@@ -29,14 +31,14 @@ HYPERPERIOD_MS = 10_000
 @dataclass(frozen=True)
 class Task:
     period_ms: int
-    execution_ms: float
+    wcet_ms: float
 
 
 TASKS: Mapping[str, Task] = {
-    "depth-estimation": Task(500, 46.702),
-    "slam": Task(1_000, 438.459),
-    "tsp": Task(10_000, 8_763.192),
-    "path-planning": Task(2_000, 123.678),
+    "depth-estimation": Task(500, 47.169),
+    "slam": Task(1_000, 442.844),
+    "tsp": Task(10_000, 8_850.824),
+    "path-planning": Task(2_000, 124.915),
     "mpc": Task(40, 32.805),
 }
 
@@ -91,7 +93,7 @@ def latest_at_compat(events: List[Tuple[int, object]], when: int):
 def source_events(name: str, phase_ms: float, start: int, end: int):
     task = TASKS[name]
     return [
-        (release + task.execution_ms, release)
+        (release + task.wcet_ms, release)
         for release in releases(phase_ms, task.period_ms, start, end)
     ]
 
@@ -114,14 +116,14 @@ def simulate(phases: Mapping[str, float]) -> Dict[int, List[float]]:
             metadata[2] = float(slam_source)
         if tsp_source is not None:
             metadata[3] = float(tsp_source)
-        path_outputs.append((release + path_task.execution_ms, metadata))
+        path_outputs.append((release + path_task.wcet_ms, metadata))
 
     mpc_task = TASKS["mpc"]
     result: Dict[int, List[float]] = {1: [], 2: [], 3: []}
     for release in releases(phases["mpc"], mpc_task.period_ms, start, end):
         if not HYPERPERIOD_MS <= release < 2 * HYPERPERIOD_MS:
             continue
-        completion = release + mpc_task.execution_ms
+        completion = release + mpc_task.wcet_ms
         depth_source = latest_at_compat(depth, release)
         if depth_source is not None:
             result[1].append(completion - float(depth_source))
@@ -136,14 +138,14 @@ def simulate(phases: Mapping[str, float]) -> Dict[int, List[float]]:
 
 
 def expected_optimal_preset() -> Dict[str, float]:
-    # The optimal values are the final externally established offsets supplied
-    # on 2026-08-13.
+    # The optimal values are the final externally established phases supplied
+    # on 2026-08-21.
     return {
         "mpc": 0.0,
-        "depth-estimation": 13.298,
-        "path-planning": 796.322,
-        "slam": 357.863,
-        "tsp": 33.130,
+        "depth-estimation": 92.831,
+        "path-planning": 875.085,
+        "slam": 432.241,
+        "tsp": 24.261,
     }
 
 
@@ -165,11 +167,11 @@ def main() -> int:
     parser.add_argument(
         "--phase-file",
         type=Path,
-        help="evaluate one phase-offset ConfigMap YAML",
+        help="evaluate one phase ConfigMap YAML",
     )
     parser.add_argument(
         "--preset",
-        choices=("in-phase", "optimal", "all"),
+        choices=("zero-phase", "optimal", "all"),
         default="all",
     )
     args = parser.parse_args()
@@ -185,7 +187,7 @@ def main() -> int:
         print_result(args.phase_file.stem, load_phase_config(args.phase_file))
         return 0
 
-    names = ("in-phase", "optimal") if args.preset == "all" else (args.preset,)
+    names = ("zero-phase", "optimal") if args.preset == "all" else (args.preset,)
     for name in names:
         print_result(name, load_phase_config(PRESET_DIR / f"{name}.yaml"))
     return 0

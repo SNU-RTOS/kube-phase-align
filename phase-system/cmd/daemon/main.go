@@ -39,18 +39,18 @@ import (
 	"github.com/SNU-RTOS/RTACC/pkg/protocol"
 )
 
-// PhaseDaemon implements the phase offset daemon for Kubernetes.
-// It watches the ConfigMap containing phase offsets and serves UDS requests
+// PhaseDaemon implements the phase daemon for Kubernetes.
+// It watches the ConfigMap containing phases and serves UDS requests
 // from tasks to calculate their activation times (T0).
 // In mock mode, it can run standalone without Kubernetes.
 type PhaseDaemon struct {
 	clientset *kubernetes.Clientset
 	namespace string
 
-	// In-memory cache of phase offsets
-	offsetsMutex sync.RWMutex
-	offsets      map[string]int // task_name -> phase_offset_microseconds
-	periods      map[string]int // task_name -> period_milliseconds
+	// In-memory cache of phases
+	phasesMutex sync.RWMutex
+	phases      map[string]int // task_name -> phase_microseconds
+	periods     map[string]int // task_name -> period_milliseconds
 
 	// UDS server configuration
 	socketPath string
@@ -83,7 +83,7 @@ func NewPhaseDaemon(namespace, socketPath string, mockMode bool) (*PhaseDaemon, 
 	return &PhaseDaemon{
 		clientset:  clientset,
 		namespace:  namespace,
-		offsets:    make(map[string]int),
+		phases:     make(map[string]int),
 		periods:    make(map[string]int),
 		socketPath: socketPath,
 		mockMode:   mockMode,
@@ -96,7 +96,7 @@ func (d *PhaseDaemon) Start(ctx context.Context) error {
 	log.Printf("Phase Daemon starting (namespace=%s, socket=%s, mockMode=%v)\n",
 		d.namespace, d.socketPath, d.mockMode)
 
-	// In normal mode, load ConfigMap; in mock mode, offsets should be pre-loaded
+	// In normal mode, load ConfigMap; in mock mode, phases should be pre-loaded
 	if !d.mockMode {
 		err := d.loadConfigMap(ctx)
 		if err != nil {
@@ -122,12 +122,12 @@ func (d *PhaseDaemon) Stop() {
 	close(d.done)
 }
 
-// LoadMockConfig loads phase offsets from string for testing
+// LoadMockConfig loads phases from string for testing
 // Expected format: task1:phase:period,task2:phase:period,...
 // Example: "detection:42000:200,lidar:35000:33"
 func (d *PhaseDaemon) LoadMockConfig(configStr string) error {
-	d.offsetsMutex.Lock()
-	defer d.offsetsMutex.Unlock()
+	d.phasesMutex.Lock()
+	defer d.phasesMutex.Unlock()
 
 	// Parse comma-separated task configs
 	tasks := strings.Split(configStr, ",")
@@ -142,7 +142,7 @@ func (d *PhaseDaemon) LoadMockConfig(configStr string) error {
 		phaseStr := parts[1]
 		periodStr := parts[2]
 
-		// Parse phase (offset)
+		// Parse phase.
 		phase, err := strconv.Atoi(phaseStr)
 		if err != nil {
 			log.Printf("Warning: invalid phase for task %s: %v\n", taskName, err)
@@ -156,35 +156,35 @@ func (d *PhaseDaemon) LoadMockConfig(configStr string) error {
 			continue
 		}
 
-		d.offsets[taskName] = phase
+		d.phases[taskName] = phase
 		d.periods[taskName] = period
 	}
 
-	log.Printf("Loaded mock config: %d tasks\n", len(d.offsets))
-	log.Printf("  Phase offsets: %v\n", d.offsets)
+	log.Printf("Loaded mock config: %d tasks\n", len(d.phases))
+	log.Printf("  Phases: %v\n", d.phases)
 	log.Printf("  Periods: %v\n", d.periods)
 
-	for taskName := range d.offsets {
-		offset := d.offsets[taskName]
+	for taskName := range d.phases {
+		taskPhase := d.phases[taskName]
 		period := d.periods[taskName]
-		log.Printf("  %s: phase=%d us, period=%d ms\n", taskName, offset, period)
+		log.Printf("  %s: phase=%d us, period=%d ms\n", taskName, taskPhase, period)
 	}
 
 	return nil
 }
 
-// loadConfigMap loads phase offsets from the ConfigMap
+// loadConfigMap loads phases from the ConfigMap
 func (d *PhaseDaemon) loadConfigMap(ctx context.Context) error {
-	configMap, err := d.clientset.CoreV1().ConfigMaps(d.namespace).Get(ctx, "phase-offsets", metav1.GetOptions{})
+	configMap, err := d.clientset.CoreV1().ConfigMaps(d.namespace).Get(ctx, "task-phases", metav1.GetOptions{})
 	if err != nil {
 		return fmt.Errorf("failed to get ConfigMap: %v", err)
 	}
 
-	d.offsetsMutex.Lock()
-	defer d.offsetsMutex.Unlock()
+	d.phasesMutex.Lock()
+	defer d.phasesMutex.Unlock()
 
 	// Clear and reload
-	d.offsets = make(map[string]int)
+	d.phases = make(map[string]int)
 	d.periods = make(map[string]int)
 
 	for key, value := range configMap.Data {
@@ -214,14 +214,14 @@ func (d *PhaseDaemon) loadConfigMap(ctx context.Context) error {
 		// Store in appropriate map based on entry type
 		switch entryType {
 		case "phase":
-			d.offsets[taskName] = intValue
+			d.phases[taskName] = intValue
 		case "period":
 			d.periods[taskName] = intValue
 		}
 	}
 
-	log.Printf("Loaded %d phase offsets and %d task periods from ConfigMap\n",
-		len(d.offsets), len(d.periods))
+	log.Printf("Loaded %d phases and %d task periods from ConfigMap\n",
+		len(d.phases), len(d.periods))
 
 	return nil
 }
@@ -231,9 +231,9 @@ func (d *PhaseDaemon) watchConfigMap(ctx context.Context) {
 	log.Println("ConfigMap watcher started")
 
 	for {
-		// 이러면 configmap 하나만 계속 관찰하는데,, 얘가 늦게 시작할 수도 있으니 초기 데이터를 받는 것도 필요하려나?
+		// Initial state is loaded in Start(); this watch receives later changes.
 		watcher, err := d.clientset.CoreV1().ConfigMaps(d.namespace).Watch(ctx, metav1.ListOptions{
-			FieldSelector: "metadata.name=phase-offsets",
+			FieldSelector: "metadata.name=task-phases",
 		})
 		if err != nil {
 			log.Printf("Error creating watcher: %v, retrying in 5s\n", err)
@@ -249,10 +249,10 @@ func (d *PhaseDaemon) watchConfigMap(ctx context.Context) {
 				}
 			case watch.Deleted:
 				log.Println("ConfigMap deleted, clearing cache")
-				d.offsetsMutex.Lock()
-				d.offsets = make(map[string]int)
+				d.phasesMutex.Lock()
+				d.phases = make(map[string]int)
 				d.periods = make(map[string]int)
-				d.offsetsMutex.Unlock()
+				d.phasesMutex.Unlock()
 			case watch.Error:
 				log.Printf("Watch error: %v\n", event.Object)
 				goto retry
@@ -332,40 +332,40 @@ func (d *PhaseDaemon) handleClient(conn net.Conn) {
 	taskName := strings.TrimRight(string(request), "\x00")
 	log.Printf("Received request for task: %s\n", taskName)
 
-	// Get phase offset and period
-	d.offsetsMutex.RLock()
-	phaseOffsetUs, hasOffset := d.offsets[taskName]
+	// Get phase and period
+	d.phasesMutex.RLock()
+	phaseUs, hasPhase := d.phases[taskName]
 	periodMs, hasPeriod := d.periods[taskName]
-	d.offsetsMutex.RUnlock()
+	d.phasesMutex.RUnlock()
 
-	if !hasOffset || !hasPeriod {
-		log.Printf("Task %s not found in phase offsets\n", taskName)
+	if !hasPhase || !hasPeriod {
+		log.Printf("Task %s not found in phases\n", taskName)
 		response := protocol.NewPhaseDaemonErrorResponse()
 		d.sendResponse(conn, response)
 		return
 	}
 
 	// Calculate activation time (T0)
-	tvSec, tvNsec := d.calculateActivationTime(phaseOffsetUs, periodMs)
+	tvSec, tvNsec := d.calculateActivationTime(phaseUs, periodMs)
 
-	// Convert phase offset to nanoseconds
-	phaseOffsetNs := uint64(phaseOffsetUs) * 1000
+	// Convert phase to nanoseconds
+	phaseNs := uint64(phaseUs) * 1000
 
-	// Send response with phase offset
-	response := protocol.NewPhaseDaemonResponse(tvSec, tvNsec, phaseOffsetNs)
+	// Send response with phase
+	response := protocol.NewPhaseDaemonResponse(tvSec, tvNsec, phaseNs)
 	d.sendResponse(conn, response)
 
-	log.Printf("Task %s: T0 = %d.%09d (sec.nsec), Phase offset = %d us\n",
-		taskName, tvSec, tvNsec, phaseOffsetUs)
+	log.Printf("Task %s: T0 = %d.%09d (sec.nsec), Phase = %d us\n",
+		taskName, tvSec, tvNsec, phaseUs)
 }
 
 // calculateActivationTime calculates the T0 (first activation time) for a task.
 // Algorithm:
 // 1. Get current time from CLOCK_MONOTONIC
 // 2. Find next period boundary: ceil(now / period) * period
-// 3. Add phase offset
+// 3. Add phase
 // 4. Convert to sec/nsec
-func (d *PhaseDaemon) calculateActivationTime(phaseOffsetUs int, periodMs int) (uint64, uint64) {
+func (d *PhaseDaemon) calculateActivationTime(phaseUs int, periodMs int) (uint64, uint64) {
 	// Current time in microseconds using CLOCK_MONOTONIC (same clock as C++ side)
 	var ts unix.Timespec
 	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts); err != nil {
@@ -381,8 +381,8 @@ func (d *PhaseDaemon) calculateActivationTime(phaseOffsetUs int, periodMs int) (
 	// Calculate next period boundary: ceil(now / period) * period
 	nextPeriodBoundary := ((nowUs / periodUs) + 1) * periodUs
 
-	// Add phase offset
-	activationUs := nextPeriodBoundary + int64(phaseOffsetUs)
+	// Add phase
+	activationUs := nextPeriodBoundary + int64(phaseUs)
 
 	// Convert to sec/nsec
 	tvSec := uint64(activationUs / 1000000)

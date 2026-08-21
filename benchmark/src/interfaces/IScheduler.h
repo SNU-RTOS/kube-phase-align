@@ -11,13 +11,13 @@ struct SchedulingConfig {
     std::string task_name;            // Task name (from config file)
     int period_ms;                    // Task period in milliseconds
     int priority;                     // SCHED_FIFO priority (1-99)
-    double offset_for_phase_ms;       // Phase offset in milliseconds
+    double initial_phase_ms;          // Initial phase in milliseconds
     int hyper_period_ms;              // Hyper-period in milliseconds (default 6600)
     std::string sched_type;           // "fifo" or "deadline"
     double runtime_ratio;             // DEADLINE runtime ratio (default 0.8)
 
     SchedulingConfig()
-        : task_name(""), period_ms(100), priority(99), offset_for_phase_ms(-1.0),
+        : task_name(""), period_ms(100), priority(99), initial_phase_ms(-1.0),
           hyper_period_ms(6600), sched_type("fifo"), runtime_ratio(0.8) {}
 };
 
@@ -39,7 +39,6 @@ public:
 
     /**
      * @brief Wait for the next task execution cycle
-     * @param offset_ms Optional phase offset in milliseconds
      * @return Arrival time in microseconds (the absolute time when task woke up)
      */
     virtual uint64_t waitNextCycle() = 0;

@@ -91,7 +91,7 @@ kubectl logs -n rtacc phase-daemon-xxxxxxxxxx-xxxxx --tail=50
 ```
 [PhaseHook] Task: detection, Period: 200ms, Hyperperiod: 6600ms
 [PhaseHook] Calculated T0: XXXX.XXXXXX (sec.nsec)
-[PhaseHook] Phase offset: 0 us
+[PhaseHook] Phase: 0 us
 [PhaseHook] Sent T0 to task detection
 ```
 
@@ -169,7 +169,7 @@ detection,5,2,1000400.00,1000545.89,145.89
 
 #### Step 2: 차이 계산
 
-Phase offset이 0.0인 경우:
+Phase이 0.0인 경우:
 
 ```
 diff_us = task_arrival_time_us - daemon_T0_us
@@ -193,13 +193,13 @@ else:
 **성공 예시**:
 ```
 T0: 1000000.000 us
-Phase offset: 0 us
+Phase: 0 us
 Expected arrival: 1000000.000 us (또는 1000000 + N*200000)
 Actual arrival: 1000000.123 us
 Diff: 0.123 us < 1000 us → ✓ 성공
 ```
 
-**참고**: Phase offset이 0.0이므로 T0와 arrival_time이 거의 일치해야 합니다 (주기의 배수 차이는 허용).
+**참고**: Phase이 0.0이므로 T0와 arrival_time이 거의 일치해야 합니다 (주기의 배수 차이는 허용).
 
 ---
 
@@ -319,19 +319,19 @@ kubectl logs -n rtacc -l app=phase-daemon -f
 **확인 사항**:
 - `Received request for task: detection` 메시지
 - `T0 = ...` 값 확인
-- Phase offset 전송 확인 (0 us)
+- Phase 전송 확인 (0 us)
 
 **참고**: Detection pod의 console 로그는 없지만, Phase daemon 로그로 통신 여부 확인 가능
 
 #### 8.3 ConfigMap 확인
 
-Phase offset 설정이 올바른지 확인:
+Phase 설정이 올바른지 확인:
 
 ```bash
-kubectl get configmap phase-offsets -n rtacc -o yaml
+kubectl get configmap task-phases -n rtacc -o yaml
 ```
 
-**확인 내용** (기본값: 모든 phase offset = 0):
+**확인 내용** (기본값: 모든 phase = 0):
 ```yaml
 data:
   detection.phase: "0"          # microseconds (기본값)
@@ -341,7 +341,7 @@ data:
 
 **수정이 필요하면**:
 ```bash
-kubectl edit configmap phase-offsets -n rtacc
+kubectl edit configmap task-phases -n rtacc
 ```
 
 수정 후 Phase daemon 재시작:
@@ -439,5 +439,5 @@ kubectl apply -f deployment/k8s/06-planner-deployment.yaml
 ✅ **Console 로그 없음** = 정상 (모든 로그는 volume 파일에 저장)
 ✅ **Phase daemon 로그** = 통신 여부 확인
 ✅ **로그 파일** (`logs/k8s/individual_task_*.csv`) = 실제 데이터 확인
-✅ **Phase offset 기본값** = 0 us (모든 task가 같은 시점에 시작)
+✅ **Phase 기본값** = 0 us (모든 task가 같은 시점에 시작)
 ✅ **Arrival time 비교** = Phase alignment 검증 (T0 ≈ arrival_time)

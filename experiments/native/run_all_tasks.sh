@@ -15,8 +15,8 @@
 #   --duration N    Run for N seconds then stop (default: run until Ctrl+C)
 #   --arch ARCH     Set architecture (default: x86)
 #   --benchmark B   waters2019, autonomous-robot, or rtss2021
-#   --phase-preset  Phase preset name: in-phase or optimal (default: optimal)
-#   --phase-file F  Per-task phase offset config file path
+#   --phase-preset  Phase preset name: zero-phase or optimal (default: optimal)
+#   --phase-file F  Per-task phase config file path
 #   --pinning       Pin tasks to CPU cores (0,1,2,...) using cgroup v2
 #
 # Environment Variables:
@@ -111,13 +111,13 @@ configure_benchmark() {
     fi
 }
 
-# Task phase offsets (ms): default immediate start (-1.0), overridden by phase file
-declare -A TASK_PHASE_OFFSETS=()
+# Task phases (ms): default immediate start (-1.0), overridden by phase file
+declare -A TASK_PHASES=()
 for task_name in "${!TASK_CONFIGS[@]}"; do
-    TASK_PHASE_OFFSETS["$task_name"]="-1.0"
+    TASK_PHASES["$task_name"]="-1.0"
 done
 
-load_phase_offsets() {
+load_phases() {
     local phase_file="$1"
 
     if [ ! -f "$phase_file" ]; then
@@ -138,21 +138,21 @@ load_phase_offsets() {
         fi
 
         local task_name="${line%%=*}"
-        local offset="${line#*=}"
+        local task_phase="${line#*=}"
         task_name="$(echo "$task_name" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-        offset="$(echo "$offset" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+        task_phase="$(echo "$task_phase" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
 
         if [ -z "${TASK_CONFIGS[$task_name]+x}" ]; then
             echo "[WARNING] Unknown task in phase file (ignored): $task_name"
             continue
         fi
 
-        if ! [[ "$offset" =~ ^-?[0-9]+([.][0-9]+)?$ ]]; then
-            echo "[WARNING] Invalid offset for task '$task_name' (ignored): $offset"
+        if ! [[ "$task_phase" =~ ^-?[0-9]+([.][0-9]+)?$ ]]; then
+            echo "[WARNING] Invalid phase for task '$task_name' (ignored): $task_phase"
             continue
         fi
 
-        TASK_PHASE_OFFSETS["$task_name"]="$offset"
+        TASK_PHASES["$task_name"]="$task_phase"
     done < "$phase_file"
 }
 
@@ -185,7 +185,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --phase-preset)
             PHASE_PRESET="$2"
-            if [[ "$PHASE_PRESET" != "in-phase" && "$PHASE_PRESET" != "optimal" ]]; then
+            if [[ "$PHASE_PRESET" != "zero-phase" && "$PHASE_PRESET" != "optimal" ]]; then
                 echo "[ERROR] Invalid phase preset: $PHASE_PRESET"
                 exit 1
             fi
@@ -216,13 +216,13 @@ configure_benchmark
 
 # Initialize after benchmark selection so the associative array contains only
 # tasks belonging to the selected benchmark.
-TASK_PHASE_OFFSETS=()
+TASK_PHASES=()
 for task_name in "${!TASK_CONFIGS[@]}"; do
-    TASK_PHASE_OFFSETS["$task_name"]="-1.0"
+    TASK_PHASES["$task_name"]="-1.0"
 done
 
-# Load per-task phase offsets from config file
-load_phase_offsets "$PHASE_FILE"
+# Load per-task phases from config file
+load_phases "$PHASE_FILE"
 
 # Banner
 echo "=========================================="
@@ -455,7 +455,7 @@ CPU_CORE=1
 
 for task_name in "${!TASK_CONFIGS[@]}"; do
     config_file="${TASK_CONFIGS[$task_name]}"
-    offset="${TASK_PHASE_OFFSETS[$task_name]}"
+    task_phase="${TASK_PHASES[$task_name]}"
     config_path="$CONFIG_DIR/$config_file"
 
     if [ ! -f "$config_path" ]; then
@@ -463,8 +463,8 @@ for task_name in "${!TASK_CONFIGS[@]}"; do
         continue
     fi
 
-    # Set phase offset and task name
-    export OFFSET_FOR_PHASE_MS="$offset"
+    # Set initial phase and task name
+    export INITIAL_PHASE_MS="$task_phase"
     export TASK_NAME="$task_name"
 
     # Launch task in background
@@ -481,7 +481,7 @@ for task_name in "${!TASK_CONFIGS[@]}"; do
     TASK_PID=$!
     TASK_PIDS+=($TASK_PID)
 
-    echo "[STARTED] $task_name (PID: $TASK_PID, offset: ${offset}ms)"
+    echo "[STARTED] $task_name (PID: $TASK_PID, phase: ${task_phase}ms)"
 
     # Pin to CPU core if pinning is enabled
     if [ $PINNING_MODE -eq 1 ]; then

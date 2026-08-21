@@ -52,7 +52,7 @@ bool TaskRunner::initialize(const std::string& task_config_path) {
     sched_config.task_name = task_config_.name;
     sched_config.period_ms = task_config_.period_ms;
     sched_config.priority = 99;  // SCHED_FIFO priority
-    sched_config.offset_for_phase_ms = getPhaseOffset();
+    sched_config.initial_phase_ms = getInitialPhase();
     sched_config.hyper_period_ms = Utils::getEnvironmentVariableAsInt("HYPER_PERIOD_MS", 6600);
     sched_config.sched_type = Utils::getEnvironmentVariable("SCHED_TYPE", "fifo");
     sched_config.runtime_ratio = task_config_.sched_runtime_ratio;
@@ -94,8 +94,8 @@ void TaskRunner::run() {
     while (!shutdown_requested_ && !signal_received_) {
         // Wait for next cycle.
         // First cycle behavior:
-        // - OFFSET_FOR_PHASE_MS < 0: immediate start
-        // - OFFSET_FOR_PHASE_MS >= 0: aligned to n*period + phase
+        // - INITIAL_PHASE_MS < 0: immediate start
+        // - INITIAL_PHASE_MS >= 0: aligned to n*period + phase
         // From the second cycle, the selected scheduler owns release control:
         // FIFO uses absolute sleeps; Deadline aligns once, then uses CBS yields.
         uint64_t arrival_time_us = scheduler_->waitNextCycle();
@@ -228,11 +228,11 @@ bool TaskRunner::validateConfiguration() {
 }
 
 void TaskRunner::applyEnvironmentOverrides() {
-    // Override offset_for_phase_ms from environment
-    const char* offset_env = std::getenv("OFFSET_FOR_PHASE_MS");
-    if (offset_env) {
-        task_config_.offset_for_phase_ms = std::atof(offset_env);
-        DEBUG_LOG("Override offset_for_phase_ms: %.2f ms", task_config_.offset_for_phase_ms);
+    // Override initial_phase_ms from environment
+    const char* phase_env = std::getenv("INITIAL_PHASE_MS");
+    if (phase_env) {
+        task_config_.initial_phase_ms = std::atof(phase_env);
+        DEBUG_LOG("Override initial_phase_ms: %.2f ms", task_config_.initial_phase_ms);
     }
 
     // Override hyper_period_ms from environment
@@ -250,12 +250,12 @@ void TaskRunner::applyEnvironmentOverrides() {
     }
 }
 
-double TaskRunner::getPhaseOffset() const {
+double TaskRunner::getInitialPhase() const {
     // Priority: environment variable > task config > default (-1.0, immediate start)
-    const char* offset_env = std::getenv("OFFSET_FOR_PHASE_MS");
-    if (offset_env) {
-        return std::atof(offset_env);
+    const char* phase_env = std::getenv("INITIAL_PHASE_MS");
+    if (phase_env) {
+        return std::atof(phase_env);
     }
 
-    return task_config_.offset_for_phase_ms;
+    return task_config_.initial_phase_ms;
 }

@@ -126,7 +126,7 @@ C++17 기반 실시간 workload 및 측정 runtime입니다.
 - `config/hardware.yaml`
   - `aadp`, `agx-orin`, `x86`, `rpi4`의 CPU/GPU frequency와 loop 보정값을 정의합니다.
 - `config/task_phases.conf`
-  - native 실행용 task별 phase offset입니다.
+  - native 실행용 task별 phase입니다.
 - `src/core/`
   - YAML 파싱, component 생성, 실행 루프와 공통 protocol을 관리합니다.
 - `src/schedulers/`
@@ -146,7 +146,7 @@ C++17 기반 실시간 workload 및 측정 runtime입니다.
   - logger를 먼저 실행한 뒤 9개 `main` 프로세스를 백그라운드로 실행합니다.
   - phase 파일, architecture, 실행 시간, 선택적 cgroup CPU pinning을 제어합니다.
 - `k8s/run_k8s_experiments.sh`
-  - `vanilla`, `in-phase`, `phase` mode를 설정합니다.
+  - `vanilla`, `zero-phase`, `phase` mode를 설정합니다.
   - `oci-hook`과 `ld-preload`를 선택합니다.
   - `full` 또는 4-core용 `chain3` profile을 배포합니다.
   - Scenario 1은 run마다 Deployment를 재생성합니다.
@@ -203,7 +203,7 @@ Phase alignment 제어 계층입니다.
 활성 구성:
 
 - `cmd/daemon/`
-  - `phase-offsets` ConfigMap을 감시하고 UDS 요청에 phase-aligned T0를 반환합니다.
+  - `task-phases` ConfigMap을 감시하고 UDS 요청에 phase-aligned T0를 반환합니다.
 - `cmd/nri-phase-hook/`
   - 대상 task container에 hook library와 환경변수를 주입합니다.
 - `cmd/nri-core-binding/`

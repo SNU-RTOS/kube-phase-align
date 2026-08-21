@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: phase-offsets
+  name: task-phases
   namespace: rtacc
   labels:
     benchmark: waters2019
-    phase-preset: in-phase
+    phase-preset: zero-phase
 data:
-  # Phase offsets are expressed in microseconds.
+  # Phases are expressed in microseconds.
   lidar-grabber.phase: "0"
   canbus-polling.phase: "0"
   sfm.phase: "0"

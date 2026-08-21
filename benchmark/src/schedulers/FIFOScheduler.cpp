@@ -27,7 +27,7 @@ bool FIFOScheduler::initialize(const SchedulingConfig& config) {
 
     DEBUG_LOG_COUT << "[FIFOScheduler] Initialized: period=" << config_.period_ms
               << "ms, priority=" << config_.priority
-              << ", offset=" << config_.offset_for_phase_ms << "ms" << std::endl;
+              << ", initial_phase=" << config_.initial_phase_ms << "ms" << std::endl;
 
     return true;
 }
@@ -35,30 +35,30 @@ bool FIFOScheduler::initialize(const SchedulingConfig& config) {
 uint64_t FIFOScheduler::waitNextCycle() {
     if (!initialized_) {
         // First cycle:
-        // - offset < 0: immediate start
-        // - offset >= 0: align to absolute grid n*period + offset
+        // - phase < 0: immediate start
+        // - phase >= 0: align to absolute grid n*period + phase
         struct timespec now;
         clock_gettime(CLOCK_MONOTONIC, &now);
 
-        if (config_.offset_for_phase_ms < 0.0) {
+        if (config_.initial_phase_ms < 0.0) {
             first_job_arrival_time_ = now;
 
-            DEBUG_LOG_COUT << "[FIFOScheduler] T0 (immediate start, offset<0): "
+            DEBUG_LOG_COUT << "[FIFOScheduler] T0 (immediate start, phase<0): "
                       << first_job_arrival_time_.tv_sec << "."
                       << std::setfill('0') << std::setw(3)
                       << first_job_arrival_time_.tv_nsec / 1000000 << " sec" << std::endl;
         } else {
             const uint64_t now_ns = static_cast<uint64_t>(now.tv_sec) * 1000000000ULL +
                                     static_cast<uint64_t>(now.tv_nsec);
-            const int64_t raw_offset_ns = static_cast<int64_t>(
-                std::llround(config_.offset_for_phase_ms * 1000000.0)
+            const int64_t raw_phase_ns = static_cast<int64_t>(
+                std::llround(config_.initial_phase_ms * 1000000.0)
             );
-            int64_t normalized_offset_ns = raw_offset_ns % static_cast<int64_t>(period_ns_);
-            if (normalized_offset_ns < 0) {
-                normalized_offset_ns += static_cast<int64_t>(period_ns_);
+            int64_t normalized_phase_ns = raw_phase_ns % static_cast<int64_t>(period_ns_);
+            if (normalized_phase_ns < 0) {
+                normalized_phase_ns += static_cast<int64_t>(period_ns_);
             }
 
-            const uint64_t phase_ns = static_cast<uint64_t>(normalized_offset_ns);
+            const uint64_t phase_ns = static_cast<uint64_t>(normalized_phase_ns);
             uint64_t target_ns = phase_ns;
 
             if (now_ns > phase_ns) {
@@ -85,7 +85,7 @@ uint64_t FIFOScheduler::waitNextCycle() {
                       << first_job_arrival_time_.tv_sec << "."
                       << std::setfill('0') << std::setw(3)
                       << first_job_arrival_time_.tv_nsec / 1000000
-                      << " sec (offset=" << config_.offset_for_phase_ms << "ms)" << std::endl;
+                      << " sec (phase=" << config_.initial_phase_ms << "ms)" << std::endl;
         }
 
         initialized_ = true;

@@ -31,7 +31,7 @@ OCI `startContainer` hook은 논문의 container-level 비교군을 재현하기
 
 Kubebuilder controller는 현재 `deployment/k8s/deploy-setup.sh`가 배포하지 않는다.
 향후 CRD나 Kubernetes API에서 task period, WCET, dependency 정보를 받아
-`phase-offsets` ConfigMap을 자동 생성하는 경로로 남겨 둔다. Controller가 만드는
+`task-phases` ConfigMap을 자동 생성하는 경로로 남겨 둔다. Controller가 만드는
 ConfigMap key는 현재 daemon protocol에 맞춰 `<task>.phase`, `<task>.period`를 쓴다.
 
 ## Active architecture
@@ -41,7 +41,7 @@ flowchart LR
     subgraph CP[Control plane / configuration]
         CRD[Realtime CRDs<br/>retained, not deployed] -. future .-> CTRL[Kubebuilder controller<br/>phase calculator]
         STATIC[benchmark phase preset YAML<br/>current source]
-        CTRL -. writes .-> CM[(phase-offsets ConfigMap)]
+        CTRL -. writes .-> CM[(task-phases ConfigMap)]
         STATIC --> CM
     end
 
@@ -80,7 +80,7 @@ sequenceDiagram
     L-->>T: wake at T0 (second job)
     loop later FIFO jobs
         T->>L: original absolute target
-        L-->>T: sleep until target + stored offset
+        L-->>T: sleep until target + release shift
     end
 ```
 
@@ -217,10 +217,15 @@ manifest에서 제거했다.
 | `vanilla` | off | off | 없음 | 무보정 baseline |
 | `phase + oci-hook` | on | on | OCI `startContainer` | legacy container-level 비교군 |
 | `phase + ld-preload` | on | on | 첫 absolute `clock_nanosleep` | 제안 방식 |
-| `in-phase` | on | on | 선택한 hook | phase=0 injection 자체 진단 |
+| `zero-phase` | on | on | 선택한 hook | phase=0 injection 자체 진단 |
 
 `phase` mode는 controller를 자동 실행해 phase를 계산한다는 뜻이 아니다. 현재는
 `benchmark/config/benchmarks/<benchmark-id>/phases/*.yaml`에 기록된 phase를 사용한다.
+
+ConfigMap 변경을 실행 중 task에 다시 적용하는 기능은 아직 구현되지 않았다. mmap
+generation notification과 UDS 재질의를 사용하는 구현 순서와 수용 기준은
+[`docs/phase-system/DYNAMIC_REPHASING_PLAN_KO.md`](../docs/phase-system/DYNAMIC_REPHASING_PLAN_KO.md)에
+정리되어 있다.
 
 ## 확인과 문제 해결
 
@@ -247,7 +252,7 @@ kubectl exec -n rtacc deploy/sfm -- sh -c \
 - `lop_logic.py`: controller의 Go calculator와 중복되는 미참조 Python 초안
 - `scripts/test-daemon.sh`: 존재하지 않는 `cmd/test-client` 참조
 - `scripts/test-k3s.sh`, `test/phase-daemon-poc.yaml`: 이동 전 Dockerfile과 오래된 POC 참조
-- 오래된 phase-offset sample 문서/YAML: daemon에 없는 hyperperiod 동작을 설명
+- 오래된 phase sample 문서/YAML: daemon에 없는 hyperperiod 동작을 설명
 - `phase-system/.github/workflows`: monorepo의 중첩 `.github`라 GitHub Actions에서 실행되지 않음
 
 Main hook과 OCI hook은 삭제하지 않았다. 세부 상태는

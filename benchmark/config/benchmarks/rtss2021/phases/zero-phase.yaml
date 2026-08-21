@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: phase-offsets
+  name: task-phases
   namespace: rtacc
   labels:
     benchmark: rtss2021
-    phase-preset: in-phase
+    phase-preset: zero-phase
 data:
-  # Phase offsets are expressed in microseconds.
+  # Phases are expressed in microseconds.
   2d-perception.phase: "0"
   3d-perception.phase: "0"
   localization.phase: "0"

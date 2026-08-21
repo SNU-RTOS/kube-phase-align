@@ -82,8 +82,8 @@ spec:
                   Each condition has a unique type and reflects the status of a specific aspect of the resource.
 
                   Standard condition types include:
-                  - "OffsetCalculated": phase offset calculation succeeded
-                  - "OffsetFailed": phase offset calculation failed
+                  - "PhaseCalculated": phase calculation succeeded
+                  - "PhaseFailed": phase calculation failed
 
                   The status of each condition is one of True, False, or Unknown.
                 items:
@@ -145,7 +145,7 @@ spec:
                 - type
                 x-kubernetes-list-type: map
               lastCalculationTime:
-                description: LastCalculationTime records when the phase offset was
+                description: LastCalculationTime records when the phase was
                   last calculated
                 format: date-time
                 type: string
@@ -159,10 +159,10 @@ spec:
                 - Complete
                 - Failed
                 type: string
-              phaseOffsetMicros:
+              phaseMicros:
                 description: |-
-                  Calculated phase offset in microseconds
-                  This is the offset from the hyperperiod boundary where this task should start
+                  Calculated phase in microseconds
+                  This is the normalized position within the task period where it should release
                 format: int64
                 type: integer
             type: object

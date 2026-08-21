@@ -1,17 +1,17 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: phase-offsets
+  name: task-phases
   namespace: rtacc
   labels:
     benchmark: autonomous-robot
     phase-preset: optimal
 data:
-  # Final optimal offsets supplied on 2026-08-13, represented in microseconds.
-  depth-estimation.phase: "13298"
-  slam.phase: "357863"
-  tsp.phase: "33130"
-  path-planning.phase: "796322"
+  # Final optimal phases supplied on 2026-08-21, represented in microseconds.
+  depth-estimation.phase: "92831"
+  slam.phase: "432241"
+  tsp.phase: "24261"
+  path-planning.phase: "875085"
   mpc.phase: "0"
 
   depth-estimation.period: "500"

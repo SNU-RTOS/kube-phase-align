@@ -2,7 +2,7 @@
  * Phase Hook - LD_PRELOAD library for transparent phase alignment
  *
  * This library intercepts clock_nanosleep() calls and performs phase alignment
- * on the first invocation. Subsequent calls apply the stored offset.
+ * on the first invocation. Subsequent calls apply the stored release shift.
  *
  * Usage:
  *   LD_PRELOAD=/opt/nri/hooks/libphase_hook.so TASK_NAME=detection /app/main
@@ -14,8 +14,8 @@
  * Architecture:
  *   - Hooks clock_nanosleep() using dlsym(RTLD_NEXT)
  *   - Thread-local storage tracks first call per thread
- *   - First call: query phase daemon, sleep until T0, calculate offset
- *   - Subsequent calls: apply stored offset to TIMER_ABSTIME requests
+ *   - First call: query phase daemon, sleep until T0, calculate release shift
+ *   - Subsequent calls: apply the stored release shift to TIMER_ABSTIME requests
  */
 
 #define _GNU_SOURCE
@@ -33,8 +33,8 @@
 // Thread-local storage: track whether phase alignment has been performed
 static __thread bool phase_aligned = false;
 
-// Thread-local storage: store calculated offset for subsequent calls
-static __thread int64_t stored_offset_ns = 0;
+// Thread-local storage: translate the scheduler release grid to the T0 grid
+static __thread int64_t release_shift_ns = 0;
 
 // Original clock_nanosleep function pointer
 typedef int (*clock_nanosleep_fn)(clockid_t, int, const struct timespec *, struct timespec *);
@@ -62,11 +62,11 @@ static void init_original_function(void) {
  * On first TIMER_ABSTIME call (per thread):
  *   1. Query phase daemon for T0
  *   2. Sleep until T0 (phase alignment)
- *   3. Calculate offset = T0 - original_request
- *   4. Store offset for subsequent calls
+ *   3. Calculate release shift = T0 - original_request
+ *   4. Store the release shift for subsequent calls
  *
  * On subsequent TIMER_ABSTIME calls:
- *   - Apply stored offset to maintain phase alignment
+ *   - Apply the stored release shift to maintain phase alignment
  */
 int clock_nanosleep(clockid_t clock_id, int flags,
                    const struct timespec *request,
@@ -94,11 +94,11 @@ int clock_nanosleep(clockid_t clock_id, int flags,
             goto call_original;
         }
 
-        // Calculate offset = T0 - original_request
+        // Translate the scheduler's original release grid onto the T0 grid.
         if (request != NULL) {
-            stored_offset_ns = phase_time_diff_ns(&result.t0, request);
+            release_shift_ns = phase_time_diff_ns(&result.t0, request);
 
-            DEBUG_LOG("Calculated offset (T0 - request): %ld ns\n", stored_offset_ns);
+            DEBUG_LOG("Calculated release shift (T0 - request): %ld ns\n", release_shift_ns);
             DEBUG_LOG("  Original request: %ld.%09ld\n", request->tv_sec, request->tv_nsec);
             DEBUG_LOG("  T0 from daemon:   %ld.%09ld\n", result.t0.tv_sec, result.t0.tv_nsec);
         }
@@ -123,15 +123,15 @@ int clock_nanosleep(clockid_t clock_id, int flags,
     }
 
 call_original:
-    // Apply stored offset for TIMER_ABSTIME calls (after first alignment)
-    if (phase_aligned && (flags & TIMER_ABSTIME) && stored_offset_ns != 0 && request != NULL) {
+    // Apply the stored release-grid shift after the first alignment.
+    if (phase_aligned && (flags & TIMER_ABSTIME) && release_shift_ns != 0 && request != NULL) {
         struct timespec adjusted_request;
-        phase_time_add_ns(request, stored_offset_ns, &adjusted_request);
+        phase_time_shift_ns(request, release_shift_ns, &adjusted_request);
 
-        DEBUG_LOG("Applying stored offset: %ld.%09ld -> %ld.%09ld (offset=%ld ns)\n",
+        DEBUG_LOG("Applying release shift: %ld.%09ld -> %ld.%09ld (shift=%ld ns)\n",
                 request->tv_sec, request->tv_nsec,
                 adjusted_request.tv_sec, adjusted_request.tv_nsec,
-                stored_offset_ns);
+                release_shift_ns);
 
         // Call original with adjusted time
         return original_clock_nanosleep(clock_id, flags, &adjusted_request, remain);

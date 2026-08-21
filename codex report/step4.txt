@@ -117,7 +117,7 @@ deployment/k8s/deploy-setup.sh \
 | 12 | ServiceAccount | `phase-daemon` |
 | 13 | ClusterRole | `phase-daemon-role` |
 | 14 | ClusterRoleBinding | `phase-daemon-rolebinding` |
-| 15 | ConfigMap | `phase-offsets` |
+| 15 | ConfigMap | `task-phases` |
 | 16 | DaemonSet | `phase-daemon` |
 
 모두 `kubectl apply`이므로 없으면 생성되고, 있으면 manifest 내용으로 갱신됩니다.
@@ -174,7 +174,7 @@ ARCH=aadp
 USE_PHASE_DAEMON=1
 ```
 
-## 3.2 `phase-offsets`
+## 3.2 `task-phases`
 
 [08-phase-daemon-configmap.yaml](/home/root/kube-phase-align/deployment/k8s/08-phase-daemon-configmap.yaml)이 그대로 적용됩니다.
 
@@ -193,7 +193,7 @@ dasm.phase: "0"
 dasm.period: "5"
 ```
 
-`mode=phase`이므로 `in-phase` mode의 phase=0 변환은 실행되지 않습니다.
+`mode=phase`이므로 `zero-phase` mode의 phase=0 변환은 실행되지 않습니다.
 
 기존에 수동으로 변경한 phase 값이 있다면 이 단계에서 repository의 정적 값으로 갱신될 수 있습니다.
 
@@ -288,7 +288,7 @@ kubectl rollout status daemonset/phase-daemon \
 - DaemonSet spec이 같으면 기존 Pod를 명시적으로 재시작하지 않음
 - spec이 달라졌다면 Kubernetes rolling update 발생
 - DaemonSet이 없었다면 새 Pod 생성
-- `phase-offsets` 변경은 기존 daemon의 ConfigMap watcher가 감지해 cache 갱신
+- `task-phases` 변경은 기존 daemon의 ConfigMap watcher가 감지해 cache 갱신
 
 즉 이 명령에서 재시작이 보장되는 것은 `nri-phase-hook`이고, `phase-daemon`은 재시작이 보장되지 않습니다.
 
@@ -621,7 +621,7 @@ phase-daemon
 
 ```text
 global-env
-phase-offsets
+task-phases
 nri-phase-hook-config
 ```
 
@@ -631,7 +631,7 @@ nri-phase-hook-config
 global-env.ARCH=aadp
 global-env.USE_PHASE_DAEMON=1
 nri-phase-hook-config.PHASE_HOOK_MODE=ld-preload
-phase-offsets=repository의 정적 phase/period 값
+task-phases=repository의 정적 phase/period 값
 ```
 
 ### Service
@@ -704,7 +704,7 @@ label이나 이름으로 프로젝트 task만 선택하지 않습니다.
 직접 생성된 standalone Pod, StatefulSet Pod, Job Pod는 `delete deployment --all`의 직접 대상은 아닙니다. 하지만 다음 간접 영향이 있습니다.
 
 - `/dev/shm/rtacc` 파일 삭제
-- `global-env`, `phase-offsets`, hook ConfigMap 갱신
+- `global-env`, `task-phases`, hook ConfigMap 갱신
 - NRI plugin restart
 - `type=task`, `app=*` label이 있으면 새 container 생성 시 phase hook 주입
 - `core-id` 계열 annotation이 있으면 core-binding plugin의 대상 가능
@@ -751,7 +751,7 @@ kubectl delete configmap global-env -n rtacc
 반면 다음은 계속 남습니다.
 
 - NRI/Phase Daemon DaemonSet
-- `phase-offsets`
+- `task-phases`
 - `nri-phase-hook-config`
 - PV/PVC
 - namespace

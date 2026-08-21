@@ -8,7 +8,7 @@
  *   1. Reading TASK_NAME from environment
  *   2. Querying phase daemon for T0
  *   3. Sleeping until T0 (blocking container start)
- *   4. Exporting PHASE_OFFSET_NS for container (optional)
+ *   4. Exporting PHASE_NS for container (optional)
  *
  * Usage:
  *   phase-alignment-hook
@@ -62,7 +62,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "[OCIHook] Using default socket path\n");
     }
 
-    // 3. Query phase daemon for T0 and phase offset
+    // 3. Query phase daemon for T0 and phase
     phase_alignment_result_t result;
     if (phase_daemon_query(task_name, socket_path, &result) != 0) {
         fprintf(stderr, "[OCIHook] ERROR: Failed to query phase daemon for task %s\n", task_name);
@@ -70,8 +70,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    fprintf(stderr, "[OCIHook] Received T0: %ld.%09ld (phase offset: %lu ns)\n",
-            result.t0.tv_sec, result.t0.tv_nsec, result.phase_offset_ns);
+    fprintf(stderr, "[OCIHook] Received T0: %ld.%09ld (phase: %lu ns)\n",
+            result.t0.tv_sec, result.t0.tv_nsec, result.phase_ns);
 
     // 4. Wait until T0 (blocks container start)
     fprintf(stderr, "[OCIHook] Sleeping until T0...\n");
@@ -85,13 +85,13 @@ int main(int argc, char *argv[]) {
 
     fprintf(stderr, "[OCIHook] Phase alignment complete - container will start now\n");
 
-    // 5. (Optional) Export phase offset as environment variable
-    // The container can read this to know the applied phase offset
-    char offset_str[32];
-    snprintf(offset_str, sizeof(offset_str), "%lu", result.phase_offset_ns);
-    setenv("PHASE_OFFSET_NS", offset_str, 1);
+    // 5. (Optional) Export phase as environment variable
+    // The container can read this to know the applied phase
+    char phase_str[32];
+    snprintf(phase_str, sizeof(phase_str), "%lu", result.phase_ns);
+    setenv("PHASE_NS", phase_str, 1);
 
-    fprintf(stderr, "[OCIHook] Exported PHASE_OFFSET_NS=%s\n", offset_str);
+    fprintf(stderr, "[OCIHook] Exported PHASE_NS=%s\n", phase_str);
 
     return 0;
 }

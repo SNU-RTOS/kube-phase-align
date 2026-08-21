@@ -21,14 +21,14 @@ import (
 	"math"
 )
 
-// PhaseCalculator implements optimal phase offset calculation
+// PhaseCalculator implements optimal phase calculation
 // based on reverse chain traversal from the actual sink task(s) in the DAG.
 // A sink task is defined as a task that has multiple predecessors or is the
 // final task in a chain (receives multiple inputs).
 type PhaseCalculator struct{}
 
-// CalculatePhases calculates optimal phase offsets for all tasks
-// Returns a map of task_name -> phase_offset_microseconds
+// CalculatePhases calculates optimal phases for all tasks
+// Returns a map of task_name -> phase_microseconds
 //
 // Algorithm:
 // 1. Build a complete DAG from task dependencies
@@ -91,7 +91,7 @@ func (c *PhaseCalculator) CalculatePhases(tasks []*TaskSpec) (map[string]int, er
 		}
 	}
 
-	// 4. Ensure all tasks have a phase offset (use 0 for tasks not in any chain)
+	// 4. Ensure all tasks have a phase (use 0 for tasks not in any chain)
 	for _, task := range tasks {
 		if _, exists := allPhases[task.Name]; !exists {
 			allPhases[task.Name] = 0.0
@@ -200,8 +200,8 @@ func (c *PhaseCalculator) dfsToSink(currentTaskName, sinkTaskName string, succes
 	return nil
 }
 
-// calculateChainPhasesWithSink calculates phase offsets for a chain using the given sink task as reference.
-// The sink task (which receives multiple inputs) has phase offset 0, and predecessors are
+// calculateChainPhasesWithSink calculates phases for a chain using the given sink task as reference.
+// The sink task (which receives multiple inputs) has phase 0, and predecessors are
 // calculated via reverse traversal using the optimal phase difference formula.
 func (c *PhaseCalculator) calculateChainPhasesWithSink(chain []*TaskSpec, sinkTaskName string) (map[string]float64, error) {
 
@@ -253,7 +253,6 @@ func (c *PhaseCalculator) calculateChainPhasesWithSink(chain []*TaskSpec, sinkTa
 
 	return phases, nil
 }
-
 
 // OptimalPhaseDifference implements the core algorithm for phase calculation
 // Formula: -WCET_pre + ceil(WCET_pre / GCD) * GCD

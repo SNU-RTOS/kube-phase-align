@@ -54,7 +54,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --phase-preset)
             PHASE_PRESET="$2"
-            case "$PHASE_PRESET" in in-phase|optimal) ;; *) echo "Invalid phase preset: $PHASE_PRESET"; exit 1 ;; esac
+            case "$PHASE_PRESET" in zero-phase|optimal) ;; *) echo "Invalid phase preset: $PHASE_PRESET"; exit 1 ;; esac
             shift 2
             ;;
         --scheduler)
@@ -64,7 +64,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         *)
             echo "Unknown option: $1"
-            echo "Usage: $0 [--phase-daemon] [--phase-preset in-phase|optimal] [--scheduler fifo|deadline] [--benchmark waters2019|autonomous-robot|rtss2021]"
+            echo "Usage: $0 [--phase-daemon] [--phase-preset zero-phase|optimal] [--scheduler fifo|deadline] [--benchmark waters2019|autonomous-robot|rtss2021]"
             exit 1
             ;;
     esac
@@ -196,7 +196,7 @@ if [ "$ENABLE_PHASE_DAEMON" = true ]; then
     kubectl apply -f "$SCRIPT_DIR/07-phase-daemon-rbac.yaml"
     sleep 1
 
-    echo "  Creating Phase Offsets ConfigMap..."
+    echo "  Creating Phases ConfigMap..."
     kubectl apply -f "$PHASE_CONFIG_FILE"
     sleep 1
 

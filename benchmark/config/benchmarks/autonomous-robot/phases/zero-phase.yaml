@@ -1,11 +1,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: phase-offsets
+  name: task-phases
   namespace: rtacc
   labels:
     benchmark: autonomous-robot
-    phase-preset: in-phase
+    phase-preset: zero-phase
 data:
   depth-estimation.phase: "0"
   slam.phase: "0"

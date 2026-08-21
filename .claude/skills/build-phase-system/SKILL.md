@@ -232,7 +232,7 @@ kubectl logs -n rtacc -l app=phase-daemon --tail=50
 **예상 로그**:
 ```
 2026/01/14 10:42:39 Received request for task: detection
-2026/01/14 10:42:39 Task detection: T0 = 1198771.600000000 (sec.nsec), Phase offset = 0 us (0 ns)
+2026/01/14 10:42:39 Task detection: T0 = 1198771.600000000 (sec.nsec), Phase = 0 us (0 ns)
 ```
 
 ---
@@ -278,12 +278,12 @@ ls -la /var/run/nri/nri.sock
 
 **증상**: Phase daemon 로그에 아무것도 없음
 
-**원인**: ConfigMap `phase-offsets`가 없음
+**원인**: ConfigMap `task-phases`가 없음
 
 **해결**:
 ```bash
 # ConfigMap 확인
-kubectl get configmap phase-offsets -n rtacc
+kubectl get configmap task-phases -n rtacc
 
 # 없으면 K8s 인프라 재배포
 cd ../..  # task-runner 디렉토리로 이동

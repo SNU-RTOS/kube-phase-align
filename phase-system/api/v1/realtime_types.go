@@ -67,11 +67,11 @@ type RealtimeStatus struct {
 	// +kubebuilder:validation:Enum=Pending;Calculating;Complete;Failed
 	Phase string `json:"phase,omitempty"`
 
-	// Calculated phase offset in microseconds
-	// This is the offset from the hyperperiod boundary where this task should start
-	PhaseOffsetMicros int64 `json:"phaseOffsetMicros,omitempty"`
+	// Calculated phase in microseconds
+	// This is the normalized position within the task period where it should release
+	PhaseMicros int64 `json:"phaseMicros,omitempty"`
 
-	// LastCalculationTime records when the phase offset was last calculated
+	// LastCalculationTime records when the phase was last calculated
 	// +optional
 	LastCalculationTime *metav1.Time `json:"lastCalculationTime,omitempty"`
 
@@ -79,8 +79,8 @@ type RealtimeStatus struct {
 	// Each condition has a unique type and reflects the status of a specific aspect of the resource.
 	//
 	// Standard condition types include:
-	// - "OffsetCalculated": phase offset calculation succeeded
-	// - "OffsetFailed": phase offset calculation failed
+	// - "PhaseCalculated": phase calculation succeeded
+	// - "PhaseFailed": phase calculation failed
 	//
 	// The status of each condition is one of True, False, or Unknown.
 	// +listType=map

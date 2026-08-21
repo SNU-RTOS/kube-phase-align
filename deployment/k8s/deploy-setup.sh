@@ -224,7 +224,7 @@ if [ "$ENABLE_PHASE_DAEMON" = true ]; then
     kubectl apply -f "$SCRIPT_DIR/07-phase-daemon-rbac.yaml"
     sleep 1
 
-    echo "  Creating Phase Offsets ConfigMap..."
+    echo "  Creating Phases ConfigMap..."
     kubectl apply -f "$PHASE_CONFIG_FILE"
     sleep 1
 
@@ -242,8 +242,8 @@ else
     kubectl delete daemonset phase-daemon -n "$NAMESPACE" --ignore-not-found=true 2>/dev/null || true
     sleep 1
 
-    echo "  Deleting Phase Offsets ConfigMap..."
-    kubectl delete configmap phase-offsets -n "$NAMESPACE" --ignore-not-found=true 2>/dev/null || true
+    echo "  Deleting Phases ConfigMap..."
+    kubectl delete configmap task-phases -n "$NAMESPACE" --ignore-not-found=true 2>/dev/null || true
     sleep 1
 
     echo "  Deleting Phase Daemon RBAC..."

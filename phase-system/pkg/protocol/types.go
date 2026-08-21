@@ -66,10 +66,10 @@ type PhaseDaemonResponse struct {
 	TvNsec   uint64 // Absolute time (nanoseconds, 0-999999999) 8bytes
 	Status   int32  // 0=success, -1=error 4bytes
 	Reserved uint32 // Alignment padding 4bytes
-	Phase    uint64 // Phase offset in nanoseconds 8bytes
+	Phase    uint64 // Phase in nanoseconds 8bytes
 }
 
-// NewPhaseDaemonResponse creates a new successful response with phase offset
+// NewPhaseDaemonResponse creates a new successful response with phase
 func NewPhaseDaemonResponse(tvSec, tvNsec, phaseNs uint64) *PhaseDaemonResponse {
 	return &PhaseDaemonResponse{
 		TvSec:    tvSec,

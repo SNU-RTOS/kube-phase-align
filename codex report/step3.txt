@@ -422,7 +422,7 @@ sudo k3s ctr images ls | grep 'ghcr.io/snu-rtos/rtacc'
     kubectl apply -f deployment/k8s/07-phase-daemon-rbac.yaml
     ```
 
-13. Phase offset ConfigMap
+13. Phase ConfigMap
 
     ```bash
     kubectl apply -f deployment/k8s/08-phase-daemon-configmap.yaml
@@ -491,7 +491,7 @@ deploy-setup.sh로 storage/NRI/daemon 준비
 덮어쓸 수 있는 주요 리소스:
 
 - `global-env`
-- `phase-offsets`
+- `task-phases`
 - `nri-phase-hook-config`
 - logger/task Deployment
 - NRI/Phase Daemon DaemonSet
@@ -500,7 +500,7 @@ deploy-setup.sh로 storage/NRI/daemon 준비
 
 주의점:
 
-- `phase-offsets`의 수동 변경은 다음 `deploy-setup.sh` 실행 때 repository YAML 값으로 되돌아갈 수 있습니다.
+- `task-phases`의 수동 변경은 다음 `deploy-setup.sh` 실행 때 repository YAML 값으로 되돌아갈 수 있습니다.
 - hook mode도 `12-nri-phase-hook-configmap.yaml`의 `ld-preload` 기본값으로 돌아갑니다.
 - `global-env.ARCH`는 먼저 YAML의 `x86`으로 적용된 뒤 experiment runner가 선택한 architecture로 다시 변경합니다.
 - PV의 hostPath처럼 immutable한 필드가 기존 값과 다르면 `kubectl apply`가 실패할 수 있습니다.
@@ -524,7 +524,7 @@ kubectl delete service --all -n rtacc
 - `rtacc` namespace
 - ConfigMap
   - `global-env`
-  - `phase-offsets`
+  - `task-phases`
   - `nri-phase-hook-config`
 - 모든 PVC
 - 모든 PV
@@ -615,7 +615,7 @@ phase-daemon-rolebinding
 실제 동작:
 
 - NRI 및 Phase Daemon 활성화
-- repository의 정적 phase offset 사용
+- repository의 정적 phase 사용
 - `PHASE_HOOK_MODE=ld-preload`
 - NRI DaemonSet rollout restart
 - logger 및 chain3 task 배포
@@ -638,7 +638,7 @@ phase-daemon-rolebinding
 
 NRI가 `libphase_hook.so` 대신 legacy `startContainer` hook을 등록합니다.
 
-### 4.5 In-phase 진단 mode
+### 4.5 Zero-phase 진단 mode
 
 모든 phase를 0으로 바꾸어 injection 경로 자체를 확인합니다.
 
@@ -649,11 +649,11 @@ NRI가 `libphase_hook.so` 대신 legacy `startContainer` hook을 등록합니다
   --duration 15 \
   --arch aadp \
   --profile chain3 \
-  --mode in-phase \
+  --mode zero-phase \
   --hook-mode ld-preload
 ```
 
-Runner는 현재 `phase-offsets` ConfigMap의 `.phase` 값을 임시 YAML 변환으로 0으로 바꿉니다.
+Runner는 현재 `task-phases` ConfigMap의 `.phase` 값을 임시 YAML 변환으로 0으로 바꿉니다.
 
 ### 4.6 주요 runner 인자
 
@@ -664,7 +664,7 @@ Runner는 현재 `phase-offsets` ConfigMap의 `.phase` 값을 임시 YAML 변환
 | `--nums N` | scenario당 반복 횟수 |
 | `--duration S` | run당 측정 시간, 기본 120초 |
 | `--arch` | `x86`, `agx-orin`, `aadp` |
-| `--mode` | `vanilla`, `in-phase`, `phase` |
+| `--mode` | `vanilla`, `zero-phase`, `phase` |
 | `--hook-mode` | `ld-preload`, `oci-hook` |
 | `--profile` | `full`, `chain3` |
 | `--setup-host-rt` | root host RT/CPU 설정 실행 |
@@ -756,10 +756,10 @@ kubectl logs -n rtacc daemonset/phase-daemon
 성공 시 기대 로그:
 
 ```text
-Loaded ... phase offsets and ... task periods
+Loaded ... phases and ... task periods
 UDS server listening
 Received request for task: sfm
-Task sfm: T0 = <sec>.<nsec>, Phase offset = 19500 us
+Task sfm: T0 = <sec>.<nsec>, Phase = 19500 us
 ```
 
 `Received request`와 정상 T0 응답이 보이면 task hook에서 daemon까지의 경로가 동작한 것입니다.
@@ -767,7 +767,7 @@ Task sfm: T0 = <sec>.<nsec>, Phase offset = 19500 us
 다음은 실패 신호입니다.
 
 ```text
-Task <name> not found in phase offsets
+Task <name> not found in phases
 Error reading request
 Invalid request size
 ```
@@ -899,7 +899,7 @@ Scenario 2는 보드의 전체 K3s workload에 영향을 줍니다. 이 프로�
 
 ```bash
 kubectl get all -n rtacc -o yaml
-kubectl get configmap global-env phase-offsets nri-phase-hook-config \
+kubectl get configmap global-env task-phases nri-phase-hook-config \
   -n rtacc -o yaml
 kubectl get pvc -n rtacc -o yaml
 kubectl get pv -o yaml
@@ -931,7 +931,7 @@ K3s/containerd NRI 설정
 - GHCR image pull 대신 local import를 사용할 것인지
 - 기존 동일 tag image가 K3s containerd에 남아 있는지
 - privileged Pod와 hostPath가 cluster 정책에서 허용되는지
-- `phase-offsets` 값이 현재 보드용인지
+- `task-phases` 값이 현재 보드용인지
 - `hardware.yaml`의 frequency와 `avg_cycles_per_loop`가 현재 보드에 맞는지
 
 현재 저장소만으로 확정할 수 없는 가장 큰 선행 조건은 K3s/containerd의 NRI 활성화 방법입니다. 실제 실험 전에는 NRI plugin 목록과 socket 존재를 먼저 확인하고, 실패할 경우 해당 보드의 K3s 버전에 맞는 containerd NRI 설정을 별도로 확정해야 합니다.

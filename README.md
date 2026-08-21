@@ -21,7 +21,7 @@ WATERS 2019 Challenge를 기반으로 C++ task runtime으로 이를 검증했습
 
 ```mermaid
 flowchart LR
-    CM[Phase offsets<br/>ConfigMap] -->|watch| DAEMON[Phase Daemon]
+    CM[Phases<br/>ConfigMap] -->|watch| DAEMON[Phase Daemon]
     KUBELET[kubelet / containerd] --> NRI[NRI plugin]
     NRI -->|mount hook library<br/>set LD_PRELOAD + TASK_NAME| TASK[Periodic task container]
     TASK -->|scheduler-generated<br/>first absolute sleep| HOOK[clock_nanosleep interposer]
@@ -34,7 +34,7 @@ flowchart LR
    container에 주입합니다.
 3. Interposer은 첫 clock_nanosleep 요청 시 Phase Daemon에서 task의 period와 phase를
    받아 다음 정렬 시각 `T0`를 계산합니다.
-4. FIFO는 이후 absolute sleep에도 offset을 적용해 phase grid를 유지합니다.
+4. FIFO는 이후 absolute sleep에도 같은 release shift를 적용해 phase grid를 유지합니다.
 
 이 방식이 요구하는 공통 runtime 계약은 scheduler가 job 경계에서
 `waitNextCycle()`을 호출하는 구조입니다. FIFO scheduler는 매 주기 absolute
@@ -103,8 +103,9 @@ task-chain benchmark입니다. 하나의 `main` binary가 task YAML을 읽어 `S
 바꾸면 새 workload 구성을 만들 수 있습니다.
 
 같은 runtime과 phase system을 사용하는 두 번째 workload로 5-task/3-chain
-`Autonomous Robot` benchmark가 포함되어 있습니다. Xavier WCET의 AADP 변환,
-`in-phase/optimal` preset, full/chain subset, vanilla/OCI/LD_PRELOAD 실행과
+`Autonomous Robot` benchmark가 포함되어 있습니다. AADP 고정-tick workload와
+반복 측정 WCET의 구분,
+`zero-phase/optimal` preset, full/chain subset, vanilla/OCI/LD_PRELOAD 실행과
 세 benchmark의 설정 구조와 문서 인덱스는
 [`docs/benchmark/README.md`](docs/benchmark/README.md)에 정리되어 있습니다.
 
@@ -251,7 +252,7 @@ execution time에 가까워집니다. 반대로 core contention이나 preemption
 | `SCHED_TYPE` | `fifo` | 현재 운영값은 `fifo`; `deadline` prototype은 기본 비활성 |
 | `LOGGER_IP`, `LOGGER_PORT` | `127.0.0.1`, `9999` | UDP logger endpoint |
 | `LOG_BASE_PATH` | `logs/` | logger-server CSV output directory |
-| `OFFSET_FOR_PHASE_MS` | `-1.0` | native 실행에서의 첫 release phase; 음수면 즉시 시작 |
+| `INITIAL_PHASE_MS` | `-1.0` | native 실행에서의 첫 release phase; 음수면 즉시 시작 |
 | `HYPER_PERIOD_MS` | `6600` | launcher/legacy native phase 실험의 공통 설정 |
 
 `logger-server`는 `individual_task_<task>.csv`, `middle_task_<task>.csv`,
@@ -267,13 +268,13 @@ execution time에 가까워집니다. 반대로 core contention이나 preemption
 | `--mode vanilla` | phase injection off, core binding on | 없음 | 무보정 baseline |
 | `--mode phase --hook-mode oci-hook` | on | OCI `startContainer` | container-level legacy 비교군 |
 | `--mode phase --hook-mode ld-preload` | on | 첫 absolute `clock_nanosleep` | 제안 방식 |
-| `--mode in-phase` | on, phase=0 | 선택한 hook | injection과 정렬 경로 진단 |
+| `--mode zero-phase` | on, phase=0 | 선택한 hook | injection과 정렬 경로 진단 |
 
 `--mode`/`--hook-mode`는 phase injection 비교축입니다. 현재 논문 실험은
 `--scheduler fifo`만 사용합니다.
 
 `phase` mode는 phase를 실행 중 자동 계산한다는 의미가 아닙니다. 현재는 phase
-ConfigMap에 기록된 값을 사용하며, 필요한 offset은 실험 전에 해당 manifest에
+ConfigMap에 기록된 값을 사용하며, 필요한 phase는 실험 전에 해당 manifest에
 설정해야 합니다.
 
 ## 빠른 시작
@@ -289,7 +290,7 @@ sudo ./experiments/native/run_all_tasks.sh --arch x86
 ```
 
 Native 실행은 C++ benchmark와 logging을 먼저 확인하기 위한 경로입니다. Task별
-수동 offset은
+수동 phase는
 [`benchmark/config/benchmarks/waters2019/phases/optimal.conf`](benchmark/config/benchmarks/waters2019/phases/optimal.conf)에서
 설정할 수 있습니다.
 
@@ -358,10 +359,10 @@ mode 비교는 같은 명령에서 `--mode`와 필요시 `--hook-mode`만 변경
   --scenario 1 --nums 3 --arch aadp --profile full \
   --mode phase --hook-mode ld-preload
 
-# Zero-offset injection/daemon path check
+# Zero-phase injection/daemon path check
 ./experiments/k8s/run_k8s_experiments.sh \
   --scenario 1 --nums 3 --arch aadp --profile full \
-  --mode in-phase --hook-mode ld-preload
+  --mode zero-phase --hook-mode ld-preload
 ```
 
 `--scenario 1`은 매 run마다 task/logger Deployment를 새로 생성하여 startup
@@ -411,8 +412,8 @@ experiments/experiment_<timestamp>_<mode>_<hook>_<arch>/
 
 - logger와 선택한 모든 task Deployment가 `Available`이고 container restart가 0
 - FIFO task는 `SCHED_FIFO`, profile core, 공용 `rtacc-tasks` RT cgroup과 runtime `-1`
-- phase/in-phase mode에서는 모든 task의 NRI injection과 Phase Daemon 요청 확인
-- in-phase mode에서는 모든 daemon 응답의 phase offset이 `0 us`
+- phase/zero-phase mode에서는 모든 task의 NRI injection과 Phase Daemon 요청 확인
+- zero-phase mode에서는 모든 daemon 응답의 phase가 `0 us`
 - full profile에서는 `e2e_chain_1.csv`부터 `e2e_chain_5.csv`까지 numeric sample 존재
 
 요약과 latency의 sample 수/min/avg/max는 각 run의 `verification.txt`에서 바로

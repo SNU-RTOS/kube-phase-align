@@ -9,7 +9,7 @@
    정확하게 반영하는가?
 2. 반복 Pod 배포에서 phase alignment가 run별 maximum data age(MDA)의 변동을
    줄이는가?
-3. `in-phase`와 `optimal` phase 설정 사이에 E2E data age 차이가 있는가?
+3. `zero-phase`와 `optimal` phase 설정 사이에 E2E data age 차이가 있는가?
 
 실제 SLAM, TSP, MPC 또는 CUDA kernel을 실행하지 않는다. CPU phase는 고정 assembly
 busy loop, GPU phase는 configured GPU clock에 따른 relative sleep으로 timing만
@@ -54,6 +54,18 @@ Queue는 없고 새 write가 이전 buffer 값을 덮어쓸 수 있다.
 AADP의 CPU frequency 2.2 GHz와 modeled GPU frequency 1.215 GHz를 사용한다. CPU
 busy loop에는 실제 PMU 보정값 `avg_cycles_per_loop=16.000064`가 적용된다.
 
+| Task | Period (ms) | Tick/frequency 이론시간 (ms) | 보수적 측정 WCET (ms) | Final phase (ms) |
+|---|---:|---:|---:|---:|
+| Depth Estimation | 500 | 46.272 | 47.169 | 92.831 |
+| SLAM | 1,000 | 437.875 | 442.844 | 432.241 |
+| Task Allocation (`tsp`) | 10,000 | 8,757.500 | 8,850.824 | 24.261 |
+| Path Planning | 2,000 | 123.253 | 124.915 | 875.085 |
+| Control (`mpc`) | 40 | 32.403 | 32.805 | 0.000 |
+
+WCET는 아래 고정 tick workload를 반복 실행해 얻은 보수적 관측 상한이다. 이론
+시간과 WCET는 서로 다른 값이며, 이번 WCET 갱신으로 tick이나 실제 workload
+실행량은 바뀌지 않는다.
+
 | Task | Period | Runnable | 장치 | AADP ticks | 이론 시간 |
 |---|---:|---|---|---:|---:|
 | Depth Estimation | 500 ms | Preprocessing | CPU | 8,021,900 | 3.646 ms |
@@ -68,9 +80,9 @@ busy loop에는 실제 PMU 보정값 `avg_cycles_per_loop=16.000064`가 적용�
 
 CPU phase는 실제 Neoverse N1에서 busy loop로 실행하지만 GPU phase는 실제 CUDA
 kernel이나 RTX A4500 PMU cycle을 소비하지 않고 `ticks / modeled frequency`만큼
-sleep한다. 따라서 아래 시간과 측정 WCET는 연구용 timing workload 결과이며 실제
-로봇 알고리즘의 certified WCET를 뜻하지 않는다. Kubernetes verifier는 각 task의
-이론 합산시간에서 80~130% 범위를 벗어나면 workload 설정 실패로 처리한다.
+sleep한다. 따라서 표의 보수적 측정 WCET는 연구용 timing workload 결과이며 실제
+로봇 알고리즘의 certified WCET를 뜻하지 않는다. Kubernetes verifier의 workload
+sanity check는 WCET가 아니라 이론 합산시간의 80~130% 범위를 사용한다.
 
 Container에서는 반드시 다음 환경변수가 필요하다.
 
@@ -99,11 +111,11 @@ LD_PRELOAD mode에서는 첫 job이 즉시 실행된다. 첫 번째
 
 | Preset | Depth | SLAM | TSP | Path Planning | MPC |
 |---|---:|---:|---:|---:|---:|
-| in-phase | 0 | 0 | 0 | 0 | 0 |
-| optimal | 13.298 | 357.863 | 33.130 | 796.322 | 0.000 |
+| zero-phase | 0 | 0 | 0 | 0 | 0 |
+| optimal | 92.831 | 432.241 | 24.261 | 875.085 | 0.000 |
 
-`optimal`은 2026-08-13 확정된 최종 phase 값이다. ConfigMap에는 각각
-13,298 / 357,863 / 33,130 / 796,322 / 0 µs로 저장한다.
+`optimal`은 2026-08-21 확정된 최종 phase 값이다. ConfigMap에는 각각
+92,831 / 432,241 / 24,261 / 875,085 / 0 µs로 저장한다.
 
 `autonomous_robot_phase_analysis.py`가 preset drift를 검사하고 한 hyperperiod의
 steady-state latest-value semantics를 모사한다.
@@ -116,11 +128,12 @@ Model prediction:
 
 | Preset | Chain 1 MDA | Chain 2 MDA | Chain 3 MDA |
 |---|---:|---:|---:|
-| in-phase | 572 ms | 3,152 ms | 20,152 ms |
-| optimal | 558 ms | 2,553 ms | 18,873 ms |
+| zero-phase | 572.805 ms | 3,152.805 ms | 20,152.805 ms |
+| optimal | 559.974 ms | 3,560.564 ms | 18,968.544 ms |
 
-실제 scheduler jitter, startup, copy/logger overhead가 있으므로 측정값은 위 수치와
-정확히 같지 않을 수 있다.
+이 모델은 각 job의 실행시간을 보수적 WCET로 고정한 결과다. 실제 고정-tick
+workload의 job별 실행시간과 scheduler jitter, startup, copy/logger overhead가
+있으므로 측정값은 위 수치와 정확히 같지 않을 수 있다.
 
 ## 5. 파일 구조
 
@@ -133,7 +146,7 @@ benchmark/config/benchmarks/autonomous-robot/
 │   ├── path-planning.yaml
 │   └── mpc.yaml
 ├── phases/
-│   ├── in-phase.yaml / .conf
+│   ├── zero-phase.yaml / .conf
 │   └── optimal.yaml / .conf
 
 deployment/k8s/benchmarks/autonomous-robot/
@@ -218,7 +231,7 @@ SCHED_FIFO priority 99와 공용 `rtacc-tasks` cgroup의 `cpu.rt_runtime_us=-1`�
 ./experiments/k8s/run_k8s_experiments.sh \
   --scenario 1 --nums 30 --duration 60 --arch aadp \
   --benchmark autonomous-robot --profile full \
-  --mode in-phase --hook-mode oci-hook
+  --mode zero-phase --hook-mode oci-hook
 
 # OCI, optimal phase
 ./experiments/k8s/run_k8s_experiments.sh \
@@ -230,7 +243,7 @@ SCHED_FIFO priority 99와 공용 `rtacc-tasks` cgroup의 `cpu.rt_runtime_us=-1`�
 ./experiments/k8s/run_k8s_experiments.sh \
   --scenario 1 --nums 30 --duration 60 --arch aadp \
   --benchmark autonomous-robot --profile full \
-  --mode in-phase --hook-mode ld-preload
+  --mode zero-phase --hook-mode ld-preload
 
 # LD_PRELOAD, optimal
 ./experiments/k8s/run_k8s_experiments.sh \
@@ -274,7 +287,7 @@ data:
 ```
 
 Runner는 다섯 task의 phase/period 누락, period 불일치, `phase >= period`를 배포 전에
-거부한다. `--mode in-phase`는 preset/custom 값보다 우선하며 모든 phase를 0으로
+거부한다. `--mode zero-phase`는 preset/custom 값보다 우선하며 모든 phase를 0으로
 만든다.
 
 ## 10. 결과와 분석
@@ -284,7 +297,7 @@ Runner는 다섯 task의 phase/period 누락, period 불일치, `phase >= period
 ```text
 scenario1_run_N/
 ├── run.env
-├── phase-offsets.yaml
+├── task-phases.yaml
 ├── individual_task_<task>.csv
 ├── middle_task_path-planning.csv
 ├── e2e_chain_1.csv
@@ -304,7 +317,7 @@ unaligned source job은 `chain_start_id=0`으로 제거할 수 있다. 제공된
 python3 experiments/analysis/autonomous_robot_compare_experiments.py \
   vanilla=experiments/<vanilla-dir> \
   oci-optimal=experiments/<oci-dir> \
-  ld-in-phase=experiments/<ld-zero-dir> \
+  ld-zero-phase=experiments/<ld-zero-dir> \
   ld-optimal=experiments/<ld-optimal-dir>
 ```
 
@@ -317,7 +330,7 @@ python3 experiments/analysis/autonomous_robot_compare_experiments.py \
 - FIFO이면 task별 SCHED_FIFO, profile core, 공용 RT cgroup runtime `-1`
 - Autonomous Robot 평균 response time이 target의 80~130%
 - phase mode에서 task별 NRI injection과 daemon request
-- in-phase에서 daemon response phase 0
+- zero-phase에서 daemon response phase 0
 - LD_PRELOAD에서 첫 job을 제외한 release의 circular phase error 최대 2 ms
 - profile에 필요한 모든 E2E chain CSV와 numeric sample
 
@@ -350,7 +363,7 @@ absolute `clock_nanosleep()`을 호출하고, hook이 T0에 정렬하면
 
 ## 13. 완료 검증 기록
 
-2026-08-03 AADP에서 새 tick 설정으로 full profile, in-phase/LD_PRELOAD, 35초
+2026-08-03 AADP에서 새 tick 설정으로 full profile, zero-phase/LD_PRELOAD, 35초
 실행을 수행했다. 첫 job을 제외한 관측 결과는 다음과 같다.
 
 | Task | 표본 | 이론 workload | 평균 | 관측 최대 |
@@ -371,8 +384,8 @@ absolute `clock_nanosleep()`을 호출하고, hook이 T0에 정렬하면
 - 세 E2E chain 생성 성공
 - phase preset deterministic model 검사 성공
 - Kubernetes manifest client/server dry-run 성공
-- Autonomous Robot full, in-phase/LD_PRELOAD, 새 AADP ticks, 35초 실행 PASS
-- Chain 1 in-phase/LD_PRELOAD 실행 PASS
+- Autonomous Robot full, zero-phase/LD_PRELOAD, 새 AADP ticks, 35초 실행 PASS
+- Chain 1 zero-phase/LD_PRELOAD 실행 PASS
 - Chain 1 phase/OCI hook 실행 PASS
 - Chain 1 vanilla 실행 PASS
 

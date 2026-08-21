@@ -78,7 +78,7 @@ python experiments/analysis/chain_percentile_analysis.py experiments/experiment_
 ```bash
 python experiments/analysis/chain_percentile_analysis.py \
     experiments/experiment_20260114_120000_baseline_scenario1 \
-    experiments/experiment_20260114_130000_inphase_scenario1
+    experiments/experiment_20260114_130000_zero-phase_scenario1
 ```
 
 #### 2.2 Percentile CSV 확인
@@ -98,25 +98,25 @@ chain_id,run_id,p50,p95,p99,p999,max
 ```
 
 **분석 포인트**:
-- **p50-p99 일관성**: Baseline과 In-Phase 비교
-- **Max 변동성**: Baseline은 크게 변동, In-Phase는 안정적
+- **p50-p99 일관성**: Baseline과 Zero-phase 비교
+- **Max 변동성**: Baseline은 크게 변동, Zero-phase는 안정적
 - **Run 간 차이**: Phase alignment 효과 확인
 
 #### 2.3 비교 분석
 
-**Baseline vs In-Phase**:
+**Baseline vs Zero-phase**:
 
 ```bash
 # Baseline 통계
 Read: experiments/experiment_*_baseline_*/chain_percentiles.csv
 
-# In-Phase 통계
-Read: experiments/experiment_*_inphase_*/chain_percentiles.csv
+# Zero-phase 통계
+Read: experiments/experiment_*_zero-phase_*/chain_percentiles.csv
 ```
 
 **주요 비교 지표**:
 
-| Metric | Baseline | In-Phase | Interpretation |
+| Metric | Baseline | Zero-phase | Interpretation |
 |--------|----------|----------|----------------|
 | p50 (median) | 150.2 μs | 150.1 μs | 중앙값은 비슷 |
 | p99 | 195.3 μs | 195.2 μs | 99%tile도 유사 |
@@ -125,7 +125,7 @@ Read: experiments/experiment_*_inphase_*/chain_percentiles.csv
 | max std dev | 25.7 μs | 0.3 μs | **변동성 제거** |
 
 **결론**:
-- **Data age 변이 제거**: In-Phase에서 max 값이 일정
+- **Data age 변이 제거**: Zero-phase에서 max 값이 일정
 - **Worst-case 예측 가능**: Real-time scheduling에 유리
 
 ---
@@ -277,13 +277,13 @@ awk -F',' '/chain_id=1/ {print $5, $NF}' logs/e2e_response_chain_1.txt | \
 # Baseline
 Read: logs/k8s/experiment_*_baseline_*/plots/chain_1_e2e_hist.png
 
-# In-Phase
-Read: logs/k8s/experiment_*_inphase_*/plots/chain_1_e2e_hist.png
+# Zero-phase
+Read: logs/k8s/experiment_*_zero-phase_*/plots/chain_1_e2e_hist.png
 ```
 
 **비교 포인트**:
-- **분포 형태**: Baseline은 긴 꼬리(long tail), In-Phase는 tight distribution
-- **Max 위치**: Baseline은 오른쪽으로 확장, In-Phase는 제한됨
+- **분포 형태**: Baseline은 긴 꼬리(long tail), Zero-phase는 tight distribution
+- **Max 위치**: Baseline은 오른쪽으로 확장, Zero-phase는 제한됨
 
 #### 6.2 CDF (Cumulative Distribution Function)
 
@@ -292,7 +292,7 @@ Python에서 CDF 생성:
 ```bash
 python experiments/analysis/plot_cdf.py \
     logs/k8s/experiment_*_baseline_*/e2e_response_chain_1.txt \
-    logs/k8s/experiment_*_inphase_*/e2e_response_chain_1.txt \
+    logs/k8s/experiment_*_zero-phase_*/e2e_response_chain_1.txt \
     --output logs/plots/cdf_comparison.png
 ```
 
@@ -308,13 +308,13 @@ python experiments/analysis/plot_boxplot.py \
     --output logs/plots/baseline_boxplot.png
 
 python experiments/analysis/plot_boxplot.py \
-    experiments/experiment_*_inphase_*/chain_percentiles.csv \
-    --output logs/plots/inphase_boxplot.png
+    experiments/experiment_*_zero-phase_*/chain_percentiles.csv \
+    --output logs/plots/zero-phase_boxplot.png
 ```
 
 **비교**:
 - Baseline: Box가 넓고 outliers 많음
-- In-Phase: Box가 좁고 outliers 거의 없음
+- Zero-phase: Box가 좁고 outliers 거의 없음
 
 ---
 
@@ -325,7 +325,7 @@ python experiments/analysis/plot_boxplot.py \
 **정상 범위** (Chain 1 - LiDAR chain):
 - p50: ~150 μs
 - p99: ~195 μs
-- max: <250 μs (In-Phase), <400 μs (Baseline)
+- max: <250 μs (Zero-phase), <400 μs (Baseline)
 
 **비정상 징후**:
 - p50 > 200 μs → Task execution time이 예상보다 김
