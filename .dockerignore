@@ -1,0 +1,14 @@
+.git
+.agents
+.codex
+.claude
+build
+logs
+experiments
+investigation
+docs
+codex report
+phase-system
+deployment/k8s
+**/__pycache__
+**/*.pyc

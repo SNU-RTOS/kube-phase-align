@@ -1,0 +1,2 @@
+run=1 pod=planning-64f6c8f795-ktk4s uid=3989e02e-e328-455e-b8c2-10a7a29de214 Available; waiting 15s
+run=1 killed_pid=1385196 restartCount=0->1 same_pod_uid=true

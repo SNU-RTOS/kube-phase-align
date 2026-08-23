@@ -10,6 +10,7 @@ ENABLE_PHASE_DAEMON=false
 SCHEDULER_TYPE="fifo"
 BENCHMARK="waters2019"
 PHASE_PRESET="optimal"
+PHASE_DAEMON_IMAGE="${PHASE_DAEMON_IMAGE:-ghcr.io/snu-rtos/rtacc:phase-daemon}"
 TASK_MANIFEST_DIR=""
 PHASE_CONFIG_FILE=""
 TASKS=()
@@ -201,7 +202,8 @@ if [ "$ENABLE_PHASE_DAEMON" = true ]; then
     sleep 1
 
     echo "  Creating Phase Daemon DaemonSet..."
-    kubectl apply -f "$SCRIPT_DIR/09-phase-daemon-daemonset.yaml"
+    sed "s|image: ghcr.io/snu-rtos/rtacc:phase-daemon|image: $PHASE_DAEMON_IMAGE|g" \
+        "$SCRIPT_DIR/09-phase-daemon-daemonset.yaml" | kubectl apply -f -
     sleep 2
 
     echo "  Waiting for Phase Daemon DaemonSet..."

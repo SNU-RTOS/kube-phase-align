@@ -101,13 +101,33 @@ case "$ARCH" in
         ;;
 esac
 
-# Ensure buildx builder exists
-BUILDER_NAME="rtacc-builder"
-if ! docker buildx inspect "$BUILDER_NAME" &>/dev/null; then
-    echo "Creating buildx builder: $BUILDER_NAME"
-    docker buildx create --name "$BUILDER_NAME" --use
+# Use buildx when it is installed. The Neoverse board only needs a native
+# ARM64 build and may provide Docker without the optional buildx plugin.
+BUILDX_AVAILABLE=false
+if docker buildx version &>/dev/null; then
+    BUILDX_AVAILABLE=true
+    BUILDER_NAME="rtacc-builder"
+    if ! docker buildx inspect "$BUILDER_NAME" &>/dev/null; then
+        echo "Creating buildx builder: $BUILDER_NAME"
+        docker buildx create --name "$BUILDER_NAME" --use
+    else
+        docker buildx use "$BUILDER_NAME"
+    fi
+elif [ "$PUSH" = true ]; then
+    echo "[ERROR] Docker buildx is required for multi-platform push"
+    echo "Use --no-push for a native single-board build."
+    exit 1
 else
-    docker buildx use "$BUILDER_NAME"
+    host_arch="$(uname -m)"
+    case "$host_arch" in
+        aarch64|arm64) host_arch=arm64 ;;
+        x86_64|amd64) host_arch=amd64 ;;
+    esac
+    if [ "$ARCH" != "both" ] && [ "$ARCH" != "$host_arch" ]; then
+        echo "[ERROR] buildx is unavailable and requested arch=$ARCH differs from host arch=$host_arch"
+        exit 1
+    fi
+    echo "[INFO] Docker buildx is unavailable; using native docker build ($host_arch)"
 fi
 
 # Build task-runner image
@@ -119,6 +139,8 @@ BUILD_ARGS="--platform $PLATFORMS -t $TASK_RUNNER_TAG_LATEST -t $TASK_RUNNER_TAG
 
 if [ "$PUSH" = true ]; then
     docker buildx build --push $BUILD_ARGS
+elif [ "$BUILDX_AVAILABLE" = false ]; then
+    docker build -t "$TASK_RUNNER_TAG_LATEST" -t "$TASK_RUNNER_TAG_HASH" -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"
 else
     # For local build without push, load to docker (only works for single platform)
     if [ "$ARCH" = "both" ]; then
@@ -146,6 +168,8 @@ BUILD_ARGS="--platform $PLATFORMS -t $LOGGER_TAG_LATEST -t $LOGGER_TAG_HASH -f $
 
 if [ "$PUSH" = true ]; then
     docker buildx build --push $BUILD_ARGS
+elif [ "$BUILDX_AVAILABLE" = false ]; then
+    docker build -t "$LOGGER_TAG_LATEST" -t "$LOGGER_TAG_HASH" -f "$SCRIPT_DIR/Dockerfile.logger" "$PROJECT_ROOT"
 else
     if [ "$ARCH" = "both" ]; then
         echo "[WARN] Multi-platform build without push requires --push. Building for current platform only."

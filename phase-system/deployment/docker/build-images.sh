@@ -115,13 +115,33 @@ case "$ARCH" in
         ;;
 esac
 
-# Ensure buildx builder exists
-BUILDER_NAME="phase-system-builder"
-if ! docker buildx inspect "$BUILDER_NAME" &>/dev/null; then
-    echo "Creating buildx builder: $BUILDER_NAME"
-    docker buildx create --name "$BUILDER_NAME" --use
+# Use buildx when installed. Native board builds do not require the optional
+# plugin and use ordinary docker build when --no-push is selected.
+BUILDX_AVAILABLE=false
+if docker buildx version &>/dev/null; then
+    BUILDX_AVAILABLE=true
+    BUILDER_NAME="phase-system-builder"
+    if ! docker buildx inspect "$BUILDER_NAME" &>/dev/null; then
+        echo "Creating buildx builder: $BUILDER_NAME"
+        docker buildx create --name "$BUILDER_NAME" --use
+    else
+        docker buildx use "$BUILDER_NAME"
+    fi
+elif [ "$PUSH" = true ]; then
+    echo "[ERROR] Docker buildx is required for multi-platform push"
+    echo "Use --no-push for a native single-board build."
+    exit 1
 else
-    docker buildx use "$BUILDER_NAME"
+    host_arch="$(uname -m)"
+    case "$host_arch" in
+        aarch64|arm64) host_arch=arm64 ;;
+        x86_64|amd64) host_arch=amd64 ;;
+    esac
+    if [ "$ARCH" != "both" ] && [ "$ARCH" != "$host_arch" ]; then
+        echo "[ERROR] buildx is unavailable and requested arch=$ARCH differs from host arch=$host_arch"
+        exit 1
+    fi
+    echo "[INFO] Docker buildx is unavailable; using native docker build ($host_arch)"
 fi
 
 # Build NRI Plugin image
@@ -134,6 +154,8 @@ if [ "$BUILD_TARGET" = "all" ] || [ "$BUILD_TARGET" = "nri" ]; then
 
     if [ "$PUSH" = true ]; then
         docker buildx build --push $BUILD_ARGS
+    elif [ "$BUILDX_AVAILABLE" = false ]; then
+        docker build -t "$NRI_TAG_LATEST" -t "$NRI_TAG_HASH" -f "$SCRIPT_DIR/Dockerfile.nri" "$PHASE_SYSTEM_ROOT"
     else
         # For local build without push, load to docker (only works for single platform)
         if [ "$ARCH" = "both" ]; then
@@ -163,6 +185,8 @@ if [ "$BUILD_TARGET" = "all" ] || [ "$BUILD_TARGET" = "daemon" ]; then
 
     if [ "$PUSH" = true ]; then
         docker buildx build --push $BUILD_ARGS
+    elif [ "$BUILDX_AVAILABLE" = false ]; then
+        docker build -t "$DAEMON_TAG_LATEST" -t "$DAEMON_TAG_HASH" -f "$SCRIPT_DIR/Dockerfile.daemon" "$PHASE_SYSTEM_ROOT"
     else
         if [ "$ARCH" = "both" ]; then
             echo "[WARN] Multi-platform build without push requires --push. Building for current platform only."

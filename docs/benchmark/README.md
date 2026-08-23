@@ -25,6 +25,11 @@ deployment/k8s/benchmarks/<benchmark-id>/
 비활성화된 Deadline prototype과 T0 activation 오차는
 [SCHED_DEADLINE 검토 기록](SCHED_DEADLINE_KO.md)에 정리되어 있다.
 
+Middle-task self-healing 실험은 다음 두 문서를 사용한다.
+
+- [상세 설명서](MIDDLE_TASK_KILL_EXPERIMENT_KO.md)
+- [간단 설명서](MIDDLE_TASK_KILL_EXPERIMENT_QUICK_KO.md)
+
 2026-08-21 확정 optimal preset은 세 benchmark 모두 제공한다. Kubernetes 값은
 microsecond 정수, native 값은 millisecond 실수로 같은 phase를 표현한다.
 

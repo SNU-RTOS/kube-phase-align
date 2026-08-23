@@ -865,6 +865,8 @@ collect_logs() {
         echo "architecture=$ARCH"
         echo "task_image=$TASK_IMAGE"
         echo "logger_image=$LOGGER_IMAGE"
+        echo "nri_image=${NRI_IMAGE:-ghcr.io/snu-rtos/rtacc:nri}"
+        echo "phase_daemon_image=${PHASE_DAEMON_IMAGE:-ghcr.io/snu-rtos/rtacc:phase-daemon}"
         echo "duration_seconds=$EXEC_TIME"
         echo "run_start_time=$RUN_START_TIME"
     } > "$result_dir/run.env"
@@ -885,6 +887,9 @@ collect_logs() {
 
     # Save pod status
     kubectl get pods -n $NAMESPACE -o wide > "$result_dir/pod_status.txt" 2>&1 || true
+    kubectl get pods -n "$NAMESPACE" \
+        -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{range .spec.initContainers[*]}{.name}{"="}{.image}{" "}{end}{range .spec.containers[*]}{.name}{"="}{.image}{" "}{end}{"\n"}{end}' \
+        > "$result_dir/pod_images.txt" 2>&1 || true
 
     # Save events
     kubectl get events -n $NAMESPACE --sort-by='.lastTimestamp' > "$result_dir/k8s_events.txt" 2>&1 || true

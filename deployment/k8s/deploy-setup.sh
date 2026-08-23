@@ -11,6 +11,8 @@ ENABLE_PHASE_DAEMON=true   # Default: Phase Daemon enabled
 ENABLE_NRI_PLUGIN=true     # Default: NRI plugin enabled
 RESET_INFRASTRUCTURE=false
 PHASE_CONFIG_FILE="$PROJECT_ROOT/benchmark/config/benchmarks/waters2019/phases/optimal.yaml"
+NRI_IMAGE="${NRI_IMAGE:-ghcr.io/snu-rtos/rtacc:nri}"
+PHASE_DAEMON_IMAGE="${PHASE_DAEMON_IMAGE:-ghcr.io/snu-rtos/rtacc:phase-daemon}"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -75,6 +77,8 @@ echo "Phase Daemon: $( [ "$ENABLE_PHASE_DAEMON" = true ] && echo "enabled" || ec
 echo "NRI Plugin: $( [ "$ENABLE_NRI_PLUGIN" = true ] && echo "enabled" || echo "disabled" )"
 echo "Reset rtacc infrastructure: $RESET_INFRASTRUCTURE"
 echo "Phase config: $PHASE_CONFIG_FILE"
+echo "NRI image: $NRI_IMAGE"
+echo "Phase Daemon image: $PHASE_DAEMON_IMAGE"
 echo ""
 
 if [ "$ENABLE_PHASE_DAEMON" = true ] && [ ! -f "$PHASE_CONFIG_FILE" ]; then
@@ -198,7 +202,8 @@ if [ "$ENABLE_NRI_PLUGIN" = true ]; then
     echo ""
     echo "Step 8: Deploying NRI Plugin..."
     kubectl apply -f "$SCRIPT_DIR/12-nri-phase-hook-configmap.yaml"
-    kubectl apply -f "$SCRIPT_DIR/13-nri-phase-hook-daemonset.yaml"
+    sed "s|image: ghcr.io/snu-rtos/rtacc:nri|image: $NRI_IMAGE|g" \
+        "$SCRIPT_DIR/13-nri-phase-hook-daemonset.yaml" | kubectl apply -f -
     sleep 1
     echo "[✓] NRI Plugin DaemonSet deployed"
 else
@@ -229,7 +234,8 @@ if [ "$ENABLE_PHASE_DAEMON" = true ]; then
     sleep 1
 
     echo "  Creating Phase Daemon DaemonSet..."
-    kubectl apply -f "$SCRIPT_DIR/09-phase-daemon-daemonset.yaml"
+    sed "s|image: ghcr.io/snu-rtos/rtacc:phase-daemon|image: $PHASE_DAEMON_IMAGE|g" \
+        "$SCRIPT_DIR/09-phase-daemon-daemonset.yaml" | kubectl apply -f -
     sleep 2
 
     echo "  Waiting for Phase Daemon DaemonSet..."

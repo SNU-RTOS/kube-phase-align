@@ -392,6 +392,21 @@ controller는 별도이므로 NRI core binding은 유지됩니다. DL prototype�
 `chain3` profile은 `logger=0`, `sfm=1`, `planner=2`, `dasm=3`으로 pinning하며,
 AADP의 full-chain 실험 기본값인 `full` profile을 변경하지 않습니다.
 
+### 4. Middle-task self-healing 실험
+
+Middle task를 `SIGKILL`한 뒤 kill 전후 ±15초 E2E 시계열을 수집하는 one-command
+runner와 사용법은 다음 문서에 정리되어 있습니다.
+
+Refactoring된 task/logger/NRI/Phase Daemon image set은 최초 실험 전에 다음 명령으로
+native build하고 K3s containerd에 import합니다.
+
+```bash
+./experiments/k8s/prepare_refactored_images.sh
+```
+
+- [상세 설명서](docs/benchmark/MIDDLE_TASK_KILL_EXPERIMENT_KO.md)
+- [간단 설명서](docs/benchmark/MIDDLE_TASK_KILL_EXPERIMENT_QUICK_KO.md)
+
 ## 결과와 분석
 
 Kubernetes 반복 실험 결과는 다음과 같이 저장됩니다.
@@ -405,6 +420,7 @@ experiments/experiment_<timestamp>_<mode>_<hook>_<arch>/
     ├── nri-phase-hook.log
     ├── phase-daemon.log
     ├── pod_status.txt
+    ├── pod_images.txt
     └── k8s_events.txt
 ```
 
