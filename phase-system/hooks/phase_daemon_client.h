@@ -50,6 +50,7 @@
 typedef struct {
     struct timespec t0;           // Absolute start time (CLOCK_MONOTONIC)
     uint64_t phase_ns;             // Phase in nanoseconds
+    uint32_t generation;           // Daemon cache generation
     int status;                   // 0=success, -1=error
 } phase_alignment_result_t;
 

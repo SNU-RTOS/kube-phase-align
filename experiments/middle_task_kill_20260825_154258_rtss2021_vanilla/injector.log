@@ -1,0 +1,4 @@
+run=1 pod=planning-68cb5554fc-jpdkd uid=84660b13-4fec-47f0-b28f-293f1214c0c1 Available; waiting 15s
+run=1 killed_pid=2662926 restartCount=0->1 same_pod_uid=true
+run=2 pod=planning-68cb5554fc-gccjj uid=0dd73082-5ad2-473b-9288-f1324f61953d Available; waiting 15s
+run=2 killed_pid=2685832 restartCount=0->1 same_pod_uid=true

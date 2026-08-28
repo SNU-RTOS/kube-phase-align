@@ -1,0 +1,6 @@
+run=1 pod=planning-68cb5554fc-qfhjw uid=3387666e-a180-461b-8b77-2fa666d85356 Available; waiting 15s
+run=1 killed_pid=2579700 restartCount=0->1 same_pod_uid=true
+run=2 pod=planning-68cb5554fc-6rgcm uid=fd33cd6e-93c7-4ebf-b5be-f9d4cd3602e3 Available; waiting 15s
+run=2 killed_pid=2604092 restartCount=0->1 same_pod_uid=true
+run=3 pod=planning-68cb5554fc-zjq6b uid=22f7caf3-3612-4c35-808f-05262f297fd7 Available; waiting 15s
+run=3 killed_pid=2630067 restartCount=0->1 same_pod_uid=true

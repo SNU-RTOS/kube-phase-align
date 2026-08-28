@@ -1,0 +1,3 @@
+benchmark,mode,run,pod,pod_uid,ready_monotonic_us,kill_monotonic_us,kill_utc,restart_before,restart_after,restart_observed_monotonic_us,recovered_ready_monotonic_us
+autonomous-robot,vanilla,1,path-planning-8568c965c4-2sxvg,3c2078cb-59ea-45fc-879e-9b9c8f8ddf6c,982726970000,982742570000,2026-08-25T06:59:39.361084924Z,0,1,982744800000,982745170000
+autonomous-robot,vanilla,2,path-planning-8568c965c4-9n2qr,2d6b4a2b-419f-44c7-981a-6398e5fd92b6,982779880000,982795390000,2026-08-25T07:00:32.185059269Z,0,1,982796850000,982798350000

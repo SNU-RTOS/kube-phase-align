@@ -1,0 +1,937 @@
+[INFO] ========================================
+[INFO] K8s Experiment Runner
+[INFO] ========================================
+[INFO] Benchmark: autonomous-robot
+[INFO] Mode: vanilla
+[INFO] Hook Mode: ld-preload
+[INFO] Architecture: aadp
+[INFO] Task profile: full
+[INFO] Scheduler: fifo
+[INFO] Phase preset: optimal
+[INFO] Phase config: /home/root/kube-phase-align/benchmark/config/benchmarks/autonomous-robot/phases/optimal.yaml
+[INFO] Scenarios: 1
+[INFO] Runs per scenario: 10
+[INFO] Execution time per run: 35s
+[INFO] Task image: ghcr.io/snu-rtos/rtacc:fdf3715
+[INFO] Logger image: ghcr.io/snu-rtos/rtacc:logger-fdf3715
+[INFO] 
+[INFO] Configuration:
+[INFO]   - Phase Injection: Disabled
+[INFO]   - NRI Core Binding: Enabled (common to all modes)
+[INFO]   - Phase Daemon: Disabled
+[INFO]   - Hook Mode: N/A (vanilla mode)
+[INFO] Results directory: /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full
+[INFO] ========================================
+
+[✓] Using current-commit images: ghcr.io/snu-rtos/rtacc:fdf3715, ghcr.io/snu-rtos/rtacc:logger-fdf3715
+[INFO] ========================================
+[INFO] Scenario 1: Quick Deployment
+[INFO] ========================================
+[INFO] Setting up K8s infrastructure...
+[INFO] Step 1: Setting up environment for aadp...
+[INFO] Setting up environment for architecture: aadp
+[INFO] Skipping host RT/CPU setup (K8s experiment does not require sudo)
+[INFO] Step 2: Calling deploy-setup.sh for base infrastructure (mode: vanilla)...
+[INFO]   Mode: vanilla (phase injection disabled; common core binding retained)
+===========================================
+  rtacc Kubernetes Infrastructure Setup
+===========================================
+
+PROJECT_ROOT: /home/root/kube-phase-align
+Phase Daemon: disabled
+NRI Plugin: enabled
+Reset rtacc infrastructure: true
+Phase config: /home/root/kube-phase-align/benchmark/config/benchmarks/autonomous-robot/phases/optimal.yaml
+NRI image: ghcr.io/snu-rtos/rtacc:nri-fdf3715
+Phase Daemon image: ghcr.io/snu-rtos/rtacc:phase-daemon-fdf3715
+
+Checking cluster connectivity...
+[✓] Connected to cluster: default
+
+Resetting rtacc-owned Kubernetes resources...
+namespace "rtacc" deleted
+persistentvolume "rtacc-config-pv" deleted
+persistentvolume "rtacc-logs-pv" deleted
+persistentvolume "rtacc-shm-pv" deleted
+[✓] rtacc-owned Kubernetes resources reset
+
+Step 1: Creating namespace 'rtacc'...
+namespace/rtacc created
+
+Step 2: Creating PersistentVolume for config...
+Note: PersistentVolume hostPath configured with PROJECT_ROOT=/home/root/kube-phase-align
+persistentvolume/rtacc-config-pv created
+
+Step 3: Creating PersistentVolumeClaim...
+persistentvolumeclaim/rtacc-config-pvc created
+
+Step 4: Creating ConfigMap with global environment...
+configmap/global-env created
+
+Step 5: Creating PersistentVolume for logs...
+Note: PersistentVolume hostPath configured with PROJECT_ROOT=/home/root/kube-phase-align
+persistentvolume/rtacc-logs-pv created
+
+Step 6: Creating PersistentVolumeClaim for logs...
+persistentvolumeclaim/rtacc-logs-pvc created
+
+Step 7: Creating logger service...
+service/logger-service created
+
+Step 7.5: Creating PV for shm...
+Checking for Released PVs and cleaning up claimRef...
+persistentvolume/rtacc-shm-pv created
+persistentvolumeclaim/rtacc-shm-pvc created
+
+Step 8: Deploying NRI Plugin...
+configmap/nri-phase-hook-config created
+daemonset.apps/nri-phase-hook created
+[✓] NRI Plugin DaemonSet deployed
+
+Step 9: Logger deployment deferred until task execution...
+
+Step 10: Deleting Phase Daemon (--disable-phase-daemon)...
+  Deleting Phase Daemon DaemonSet...
+  Deleting Phases ConfigMap...
+  Deleting Phase Daemon RBAC...
+[✓] Phase Daemon deleted
+
+===========================================
+  Infrastructure Setup Complete
+===========================================
+
+Namespace and infrastructure ready.
+Phase Daemon: disabled
+NRI Plugin: deployed
+Next, run: ./deploy-pods.sh
+
+configmap/nri-phase-hook-config patched
+daemonset.apps/nri-phase-hook restarted
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 out of 1 new pods have been updated...
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 out of 1 new pods have been updated...
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 of 1 updated pods are available...
+daemon set "nri-phase-hook" successfully rolled out
+[INFO] Step 3: Skipping phase configuration (vanilla mode - no phase daemon)
+[INFO] Step 3.5: Skipping hook mode configuration (vanilla phase injection disabled)
+[INFO] Step 4: Updating ConfigMap with ARCH value...
+[INFO] Updating ConfigMap with ARCH=aadp and SCHED_TYPE=fifo
+configmap/global-env configured
+[✓] ConfigMap updated with ARCH: aadp
+[✓] Infrastructure setup complete
+[INFO] ========================================
+[INFO] Scenario 1 - Run 1/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS    RESTARTS   AGE   IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-d4pq6   1/1     Running   0          4s    10.42.0.189       ava    <none>           <none>
+logger-868486f96f-569gf             1/1     Running   0          6s    10.42.0.188       ava    <none>           <none>
+mpc-55c6f79974-zhszp                1/1     Running   0          4s    10.42.0.193       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running   0          11s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-nvpv4      1/1     Running   0          4s    10.42.0.192       ava    <none>           <none>
+slam-5d986cd94d-gvzfj               1/1     Running   0          4s    10.42.0.190       ava    <none>           <none>
+tsp-7bdb5f8bd5-k5rl8                1/1     Running   0          4s    10.42.0.191       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 1...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_1
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46463 target_us=46272
+PASS: slam avg_response_us=438224 target_us=437875
+PASS: tsp avg_response_us=8763636 target_us=8757500
+PASS: path-planning avg_response_us=123504 target_us=123253
+PASS: mpc avg_response_us=32509 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=946 min_us=83866.000 avg_us=323284.831 max_us=564059.000
+PASS: chain=2 samples=893 min_us=724504.000 avg_us=1931498.272 max_us=3684627.000
+PASS: chain=3 samples=693 min_us=10201686.000 avg_us=15239284.245 max_us=20681598.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 1 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_1/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 2/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE   IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-74fwc   1/1     Running       0          4s    10.42.0.195       ava    <none>           <none>
+logger-868486f96f-v7lj5             1/1     Running       0          6s    10.42.0.194       ava    <none>           <none>
+mpc-55c6f79974-pvj9r                1/1     Running       0          3s    10.42.0.198       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          58s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-m6mk9      1/1     Running       0          4s    10.42.0.197       ava    <none>           <none>
+slam-5d986cd94d-pz52t               1/1     Running       0          4s    10.42.0.199       ava    <none>           <none>
+tsp-7bdb5f8bd5-k5rl8                1/1     Terminating   0          51s   10.42.0.191       ava    <none>           <none>
+tsp-7bdb5f8bd5-k7kvr                1/1     Running       0          4s    10.42.0.196       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 2...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_2
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46525 target_us=46272
+PASS: slam avg_response_us=438291 target_us=437875
+PASS: tsp avg_response_us=8764426 target_us=8757500
+PASS: path-planning avg_response_us=123578 target_us=123253
+PASS: mpc avg_response_us=32480 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=942 min_us=98458.000 avg_us=337678.153 max_us=578636.000
+PASS: chain=2 samples=888 min_us=995064.000 avg_us=2078590.288 max_us=3195223.000
+PASS: chain=3 samples=457 min_us=10017197.000 avg_us=14795915.685 max_us=19977345.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 2 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_2/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 3/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS      RESTARTS   AGE    IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-w5kbn   1/1     Running     0          15s    10.42.0.206       ava    <none>           <none>
+logger-868486f96f-n4jpt             1/1     Running     0          17s    10.42.0.205       ava    <none>           <none>
+mpc-55c6f79974-nl66j                1/1     Running     0          15s    10.42.0.208       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running     0          115s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-75lpq      1/1     Running     0          15s    10.42.0.210       ava    <none>           <none>
+slam-5d986cd94d-dxpd2               1/1     Running     0          15s    10.42.0.209       ava    <none>           <none>
+tsp-7bdb5f8bd5-hhpk7                1/1     Running     0          15s    10.42.0.207       ava    <none>           <none>
+tsp-7bdb5f8bd5-k7kvr                0/1     Completed   0          61s    10.42.0.196       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 3...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_3
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46511 target_us=46272
+PASS: slam avg_response_us=438280 target_us=437875
+PASS: tsp avg_response_us=8764011 target_us=8757500
+PASS: path-planning avg_response_us=123561 target_us=123253
+PASS: mpc avg_response_us=32489 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=1215 min_us=89314.000 avg_us=328897.892 max_us=569521.000
+PASS: chain=2 samples=1193 min_us=706927.000 avg_us=1712129.939 max_us=2747095.000
+PASS: chain=3 samples=441 min_us=10624311.000 avg_us=15628440.882 max_us=20584452.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 3 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_3/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 4/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-fr2jh   1/1     Running   0          3s      10.42.0.212       ava    <none>           <none>
+logger-868486f96f-nwfw7             1/1     Running   0          6s      10.42.0.211       ava    <none>           <none>
+mpc-55c6f79974-87vz2                1/1     Running   0          3s      10.42.0.216       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running   0          2m41s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-z9rpr      1/1     Running   0          3s      10.42.0.215       ava    <none>           <none>
+slam-5d986cd94d-pngmx               1/1     Running   0          3s      10.42.0.213       ava    <none>           <none>
+tsp-7bdb5f8bd5-svd7x                1/1     Running   0          3s      10.42.0.214       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 4...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_4
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46493 target_us=46272
+PASS: slam avg_response_us=438231 target_us=437875
+PASS: tsp avg_response_us=8764393 target_us=8757500
+PASS: path-planning avg_response_us=123549 target_us=123253
+PASS: mpc avg_response_us=32524 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=943 min_us=95408.000 avg_us=334723.178 max_us=575543.000
+PASS: chain=2 samples=891 min_us=695090.000 avg_us=1902240.493 max_us=3655096.000
+PASS: chain=3 samples=691 min_us=10177333.000 avg_us=15207397.058 max_us=20657213.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 4 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_4/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 5/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-5wg9j   1/1     Running       0          4s      10.42.0.218       ava    <none>           <none>
+logger-868486f96f-d5xjh             1/1     Running       0          6s      10.42.0.217       ava    <none>           <none>
+mpc-55c6f79974-n7hjt                1/1     Running       0          3s      10.42.0.222       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          3m29s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-6q6sr      1/1     Running       0          3s      10.42.0.221       ava    <none>           <none>
+slam-5d986cd94d-6gq8s               1/1     Running       0          4s      10.42.0.219       ava    <none>           <none>
+tsp-7bdb5f8bd5-dl6hv                1/1     Running       0          4s      10.42.0.220       ava    <none>           <none>
+tsp-7bdb5f8bd5-svd7x                1/1     Terminating   0          51s     10.42.0.214       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 5...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_5
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46491 target_us=46272
+PASS: slam avg_response_us=438296 target_us=437875
+PASS: tsp avg_response_us=8764379 target_us=8757500
+PASS: path-planning avg_response_us=123530 target_us=123253
+PASS: mpc avg_response_us=32544 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=938 min_us=82126.000 avg_us=322248.742 max_us=562310.000
+PASS: chain=2 samples=885 min_us=1178005.000 avg_us=2199364.583 max_us=3258175.000
+PASS: chain=3 samples=457 min_us=10053346.000 avg_us=14832011.427 max_us=20013427.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 5 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_5/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 6/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-c2lhm   1/1     Running       0          4s      10.42.0.224       ava    <none>           <none>
+logger-868486f96f-m54vs             1/1     Running       0          6s      10.42.0.223       ava    <none>           <none>
+mpc-55c6f79974-wz2pq                1/1     Running       0          4s      10.42.0.228       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          4m17s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-mwzvl      1/1     Running       0          4s      10.42.0.227       ava    <none>           <none>
+slam-5d986cd94d-phzhd               1/1     Running       0          4s      10.42.0.225       ava    <none>           <none>
+tsp-7bdb5f8bd5-9xw6x                1/1     Running       0          4s      10.42.0.226       ava    <none>           <none>
+tsp-7bdb5f8bd5-dl6hv                1/1     Terminating   0          52s     10.42.0.220       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 6...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_6
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46504 target_us=46272
+PASS: slam avg_response_us=438288 target_us=437875
+PASS: tsp avg_response_us=8764434 target_us=8757500
+PASS: path-planning avg_response_us=123502 target_us=123253
+PASS: mpc avg_response_us=32504 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=934 min_us=96825.000 avg_us=336340.864 max_us=577019.000
+PASS: chain=2 samples=931 min_us=694511.000 avg_us=1759954.348 max_us=2854780.000
+PASS: chain=3 samples=427 min_us=10659039.000 avg_us=15375851.778 max_us=20619065.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 6 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_6/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 7/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE    IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-nmrxz   1/1     Running       0          4s     10.42.0.230       ava    <none>           <none>
+logger-868486f96f-v8m5v             1/1     Running       0          6s     10.42.0.229       ava    <none>           <none>
+mpc-55c6f79974-42p2n                1/1     Running       0          4s     10.42.0.231       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          5m6s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-bbtxj      1/1     Running       0          4s     10.42.0.234       ava    <none>           <none>
+slam-5d986cd94d-lrkdz               1/1     Running       0          4s     10.42.0.233       ava    <none>           <none>
+tsp-7bdb5f8bd5-9xw6x                1/1     Terminating   0          53s    10.42.0.226       ava    <none>           <none>
+tsp-7bdb5f8bd5-m4qgw                1/1     Running       0          4s     10.42.0.232       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 7...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_7
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46480 target_us=46272
+PASS: slam avg_response_us=438272 target_us=437875
+PASS: tsp avg_response_us=8764561 target_us=8757500
+PASS: path-planning avg_response_us=123572 target_us=123253
+PASS: mpc avg_response_us=32538 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=964 min_us=92993.000 avg_us=332890.113 max_us=573182.000
+PASS: chain=2 samples=904 min_us=1001883.000 avg_us=2067319.958 max_us=3162050.000
+PASS: chain=3 samples=459 min_us=9844313.000 avg_us=14629697.625 max_us=19804504.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 7 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_7/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 8/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-zgfls   1/1     Running       0          4s      10.42.0.236       ava    <none>           <none>
+logger-868486f96f-pn8hw             1/1     Running       0          6s      10.42.0.235       ava    <none>           <none>
+mpc-55c6f79974-b86q4                1/1     Running       0          3s      10.42.0.240       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          5m55s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-62q4s      1/1     Running       0          3s      10.42.0.239       ava    <none>           <none>
+slam-5d986cd94d-79hq4               1/1     Running       0          4s      10.42.0.237       ava    <none>           <none>
+tsp-7bdb5f8bd5-m4qgw                1/1     Terminating   0          53s     10.42.0.232       ava    <none>           <none>
+tsp-7bdb5f8bd5-tqjsp                1/1     Running       0          3s      10.42.0.238       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 8...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_8
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46525 target_us=46272
+PASS: slam avg_response_us=438267 target_us=437875
+PASS: tsp avg_response_us=8764471 target_us=8757500
+PASS: path-planning avg_response_us=123494 target_us=123253
+PASS: mpc avg_response_us=32540 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=951 min_us=86184.000 avg_us=326073.388 max_us=566373.000
+PASS: chain=2 samples=899 min_us=904826.000 avg_us=2010358.306 max_us=3145003.000
+PASS: chain=3 samples=456 min_us=10142915.000 avg_us=14918437.625 max_us=20103123.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 8 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_8/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 9/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-4pqcp   1/1     Running       0          3s      10.42.0.242       ava    <none>           <none>
+logger-868486f96f-lhqmq             1/1     Running       0          5s      10.42.0.241       ava    <none>           <none>
+mpc-55c6f79974-pjqnj                1/1     Running       0          3s      10.42.0.246       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          6m43s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-6dh84      1/1     Running       0          3s      10.42.0.245       ava    <none>           <none>
+slam-5d986cd94d-rtdpf               1/1     Running       0          3s      10.42.0.243       ava    <none>           <none>
+tsp-7bdb5f8bd5-tqjsp                1/1     Terminating   0          51s     10.42.0.238       ava    <none>           <none>
+tsp-7bdb5f8bd5-xmfz8                1/1     Running       0          3s      10.42.0.244       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 9...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_9
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46520 target_us=46272
+PASS: slam avg_response_us=438297 target_us=437875
+PASS: tsp avg_response_us=8764601 target_us=8757500
+PASS: path-planning avg_response_us=123526 target_us=123253
+PASS: mpc avg_response_us=32490 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=930 min_us=97363.000 avg_us=336685.635 max_us=577556.000
+PASS: chain=2 samples=878 min_us=1198408.000 avg_us=2164455.868 max_us=3158592.000
+PASS: chain=3 samples=428 min_us=10454220.000 avg_us=15171870.304 max_us=20414316.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 9 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_9/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 10/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 5 task deployments (profile: full)...
+[INFO] Processing 30-depth-estimation-deployment.yaml with core 2...
+[INFO] Processing 31-slam-deployment.yaml with core 3...
+[INFO] Processing 32-tsp-deployment.yaml with core 4...
+[INFO] Processing 33-path-planning-deployment.yaml with core 5...
+[INFO] Processing 34-mpc-deployment.yaml with core 6...
+[INFO] Applying all task deployments at once...
+deployment.apps/depth-estimation created
+deployment.apps/slam created
+deployment.apps/tsp created
+deployment.apps/path-planning created
+deployment.apps/mpc created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/depth-estimation...
+deployment "depth-estimation" successfully rolled out
+[INFO] Waiting for deployment/slam...
+deployment "slam" successfully rolled out
+[INFO] Waiting for deployment/tsp...
+Waiting for deployment "tsp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tsp" successfully rolled out
+[INFO] Waiting for deployment/path-planning...
+deployment "path-planning" successfully rolled out
+[INFO] Waiting for deployment/mpc...
+deployment "mpc" successfully rolled out
+[INFO] Currently running pods:
+NAME                                READY   STATUS        RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+depth-estimation-84459c749c-rxwnw   1/1     Running       0          5s      10.42.0.249       ava    <none>           <none>
+logger-868486f96f-5lbf2             1/1     Running       0          7s      10.42.0.247       ava    <none>           <none>
+mpc-55c6f79974-q84v8                1/1     Running       0          4s      10.42.0.252       ava    <none>           <none>
+nri-phase-hook-wnm5s                2/2     Running       0          7m33s   192.168.196.111   ava    <none>           <none>
+path-planning-8568c965c4-dfc7q      1/1     Running       0          4s      10.42.0.251       ava    <none>           <none>
+slam-5d986cd94d-s5kvj               1/1     Running       0          5s      10.42.0.248       ava    <none>           <none>
+tsp-7bdb5f8bd5-xmfz8                1/1     Terminating   0          53s     10.42.0.244       ava    <none>           <none>
+tsp-7bdb5f8bd5-znpt9                1/1     Running       0          4s      10.42.0.250       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 10...
+[✓] Copied 10 files to /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_10
+RTACC K8s run verification
+benchmark=autonomous-robot profile=full
+mode=vanilla hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/path-planning restartCount=1
+PASS: depth-estimation policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: slam policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: tsp policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: path-planning policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: mpc policy=SCHED_FIFO core=6 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: depth-estimation avg_response_us=46547 target_us=46272
+PASS: slam avg_response_us=438290 target_us=437875
+PASS: tsp avg_response_us=8764160 target_us=8757500
+PASS: path-planning avg_response_us=123599 target_us=123253
+PASS: mpc avg_response_us=32518 target_us=32403
+
+E2E latency files
+PASS: chain=1 samples=954 min_us=93988.000 avg_us=333508.766 max_us=574195.000
+PASS: chain=2 samples=901 min_us=1290522.000 avg_us=2376352.396 max_us=3490660.000
+PASS: chain=3 samples=457 min_us=9745150.000 avg_us=14523830.694 max_us=19705204.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 10 (see /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_10/verification.txt)
+deployment.apps "depth-estimation" deleted
+deployment.apps "logger" deleted
+deployment.apps "mpc" deleted
+deployment.apps "path-planning" deleted
+deployment.apps "slam" deleted
+deployment.apps "tsp" deleted
+[INFO] ========================================
+[INFO] Scenario 1 Summary
+[INFO] ========================================
+[INFO] Total runs: 10
+[INFO] Successful: 0
+[INFO] Failed: 10
+[INFO] Results in: /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_*
+
+[INFO] ========================================
+[INFO] Final Cleanup (Experiment Resources Only)
+[INFO] ========================================
+[INFO] Deleting benchmark task deployments...
+No resources found
+[✓] Task deployments deleted
+[INFO] Note: Infrastructure resources (PV, PVC, Phase Daemon, namespace) are preserved
+[INFO] To clean up infrastructure, use: /home/root/kube-phase-align/deployment/k8s/undeploy.sh
+[✓] Experiment resources cleaned up
+
+[INFO] ========================================
+[INFO] All Experiments Completed
+[INFO] ========================================
+[INFO] Results directory: /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full
+
+[INFO] Result directories:
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_1
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_10
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_2
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_3
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_4
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_5
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_6
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_7
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_8
+/home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full/scenario1_run_9
+
+[INFO] ========================================
+[INFO] Experiment Summary
+[INFO] ========================================
+[INFO] Experiment directory: /home/root/kube-phase-align/experiments/experiment_20260825_232258_autonomous-robot_vanilla_aadp_full
+[INFO] Total scenario runs: 10
+
+[✓] Experiment execution completed

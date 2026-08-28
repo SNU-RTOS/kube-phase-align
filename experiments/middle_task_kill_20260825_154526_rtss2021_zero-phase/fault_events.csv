@@ -1,0 +1,3 @@
+benchmark,mode,run,pod,pod_uid,ready_monotonic_us,kill_monotonic_us,kill_utc,restart_before,restart_after,restart_observed_monotonic_us,recovered_ready_monotonic_us
+rtss2021,zero-phase,1,planning-68cb5554fc-whk5p,f188cc98-196d-40c6-b11e-62a3dbd03276,981937930000,981953480000,2026-08-25T06:46:30.270063525Z,0,1,981955290000,981955660000
+rtss2021,zero-phase,2,planning-68cb5554fc-g6gvj,fbe582a5-11fe-415e-bdaa-dcc884128071,981994380000,982009950000,2026-08-25T06:47:26.740317437Z,0,1,982011370000,982011770000

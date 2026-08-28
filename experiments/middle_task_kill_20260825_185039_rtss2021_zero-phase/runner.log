@@ -1,0 +1,1307 @@
+[INFO] ========================================
+[INFO] K8s Experiment Runner
+[INFO] ========================================
+[INFO] Benchmark: rtss2021
+[INFO] Mode: zero-phase
+[INFO] Hook Mode: ld-preload
+[INFO] Architecture: aadp
+[INFO] Task profile: full
+[INFO] Scheduler: fifo
+[INFO] Phase preset: zero-phase
+[INFO] Phase config: /home/root/kube-phase-align/benchmark/config/benchmarks/rtss2021/phases/zero-phase.yaml
+[INFO] Scenarios: 1
+[INFO] Runs per scenario: 10
+[INFO] Execution time per run: 35s
+[INFO] Task image: ghcr.io/snu-rtos/rtacc:fdf3715
+[INFO] Logger image: ghcr.io/snu-rtos/rtacc:logger-fdf3715
+[INFO] 
+[INFO] Configuration:
+[INFO]   - NRI Plugin: Enabled
+[INFO]   - Phase Daemon: Enabled
+[INFO]   - Phases: 0 (zero-phase test)
+[INFO]   - Hook Mode: ld-preload
+[INFO] Results directory: /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full
+[INFO] ========================================
+
+[✓] Using current-commit images: ghcr.io/snu-rtos/rtacc:fdf3715, ghcr.io/snu-rtos/rtacc:logger-fdf3715
+[INFO] ========================================
+[INFO] Scenario 1: Quick Deployment
+[INFO] ========================================
+[INFO] Setting up K8s infrastructure...
+[INFO] Step 1: Setting up environment for aadp...
+[INFO] Setting up environment for architecture: aadp
+[INFO] Skipping host RT/CPU setup (K8s experiment does not require sudo)
+[INFO] Step 2: Calling deploy-setup.sh for base infrastructure (mode: zero-phase)...
+[INFO]   Mode: zero-phase (NRI plugin enabled, phase daemon enabled with zero phases)
+===========================================
+  rtacc Kubernetes Infrastructure Setup
+===========================================
+
+PROJECT_ROOT: /home/root/kube-phase-align
+Phase Daemon: enabled
+NRI Plugin: enabled
+Reset rtacc infrastructure: true
+Phase config: /home/root/kube-phase-align/benchmark/config/benchmarks/rtss2021/phases/zero-phase.yaml
+NRI image: ghcr.io/snu-rtos/rtacc:nri-fdf3715
+Phase Daemon image: ghcr.io/snu-rtos/rtacc:phase-daemon-fdf3715
+
+Checking cluster connectivity...
+[✓] Connected to cluster: default
+
+Resetting rtacc-owned Kubernetes resources...
+namespace "rtacc" deleted
+persistentvolume "rtacc-config-pv" deleted
+persistentvolume "rtacc-logs-pv" deleted
+persistentvolume "rtacc-shm-pv" deleted
+clusterrole.rbac.authorization.k8s.io "phase-daemon-role" deleted
+clusterrolebinding.rbac.authorization.k8s.io "phase-daemon-rolebinding" deleted
+[✓] rtacc-owned Kubernetes resources reset
+
+Step 1: Creating namespace 'rtacc'...
+namespace/rtacc created
+
+Step 2: Creating PersistentVolume for config...
+Note: PersistentVolume hostPath configured with PROJECT_ROOT=/home/root/kube-phase-align
+persistentvolume/rtacc-config-pv created
+
+Step 3: Creating PersistentVolumeClaim...
+persistentvolumeclaim/rtacc-config-pvc created
+
+Step 4: Creating ConfigMap with global environment...
+configmap/global-env created
+
+Step 5: Creating PersistentVolume for logs...
+Note: PersistentVolume hostPath configured with PROJECT_ROOT=/home/root/kube-phase-align
+persistentvolume/rtacc-logs-pv created
+
+Step 6: Creating PersistentVolumeClaim for logs...
+persistentvolumeclaim/rtacc-logs-pvc created
+
+Step 7: Creating logger service...
+service/logger-service created
+
+Step 7.5: Creating PV for shm...
+Checking for Released PVs and cleaning up claimRef...
+persistentvolume/rtacc-shm-pv created
+persistentvolumeclaim/rtacc-shm-pvc created
+
+Step 8: Deploying NRI Plugin...
+configmap/nri-phase-hook-config created
+daemonset.apps/nri-phase-hook created
+[✓] NRI Plugin DaemonSet deployed
+
+Step 9: Logger deployment deferred until task execution...
+
+Step 10: Deploying Phase Daemon...
+  Creating Phase Daemon RBAC...
+serviceaccount/phase-daemon created
+clusterrole.rbac.authorization.k8s.io/phase-daemon-role created
+clusterrolebinding.rbac.authorization.k8s.io/phase-daemon-rolebinding created
+  Creating Phases ConfigMap...
+configmap/task-phases created
+  Creating Phase Daemon DaemonSet...
+daemonset.apps/phase-daemon created
+  Waiting for Phase Daemon DaemonSet...
+daemon set "phase-daemon" successfully rolled out
+
+===========================================
+  Infrastructure Setup Complete
+===========================================
+
+Namespace and infrastructure ready.
+Phase Daemon: deployed
+NRI Plugin: deployed
+Next, run: ./deploy-pods.sh
+
+[INFO] Step 3: Applying phase configuration: /home/root/kube-phase-align/benchmark/config/benchmarks/rtss2021/phases/zero-phase.yaml
+configmap/task-phases unchanged
+[INFO] Step 3.1: Using zero-phase preset (all phases zero)
+[INFO] Step 3.5: Setting hook mode to ld-preload...
+configmap/nri-phase-hook-config configured
+[✓] Hook mode set to ld-preload
+[INFO] Restarting NRI plugin DaemonSet...
+daemonset.apps/nri-phase-hook restarted
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 out of 1 new pods have been updated...
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 out of 1 new pods have been updated...
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 of 1 updated pods are available...
+daemon set "nri-phase-hook" successfully rolled out
+[✓] NRI plugin DaemonSet restarted
+[INFO] Step 4: Updating ConfigMap with ARCH value...
+[INFO] Updating ConfigMap with ARCH=aadp and SCHED_TYPE=fifo
+configmap/global-env configured
+[✓] ConfigMap updated with ARCH: aadp
+[✓] Infrastructure setup complete
+[INFO] ========================================
+[INFO] Scenario 1 - Run 1/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE   IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-ddvj7       1/1     Running   0          4s    10.42.0.226       ava    <none>           <none>
+3d-perception-69d4687667-cg92r       1/1     Running   0          4s    10.42.0.227       ava    <none>           <none>
+control-769458d686-hr5xg             1/1     Running   0          3s    10.42.0.232       ava    <none>           <none>
+localization-6dff9fcdd7-xjhzg        1/1     Running   0          3s    10.42.0.233       ava    <none>           <none>
+logger-868486f96f-ts8sg              1/1     Running   0          6s    10.42.0.225       ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          11s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-vv54l   1/1     Running   0          4s    10.42.0.228       ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          14s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-ncc7t            1/1     Running   0          4s    10.42.0.230       ava    <none>           <none>
+prediction-57b4f88846-cfvvh          1/1     Running   0          4s    10.42.0.229       ava    <none>           <none>
+tracking-67c9b5d5f-qcwgp             1/1     Running   0          4s    10.42.0.231       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 1...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_1
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=909 target_us=789
+PASS: 3d-perception avg_response_us=2722 target_us=2598
+PASS: perception-fusion avg_response_us=13181 target_us=13045
+PASS: tracking avg_response_us=27750 target_us=27606
+PASS: prediction avg_response_us=9207 target_us=9072
+PASS: planning avg_response_us=36161 target_us=36009
+PASS: control avg_response_us=1637 target_us=1517
+PASS: localization avg_response_us=3582 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1155 phase_avg_error_us=7.8 phase_max_error_us=183
+PASS: 3d-perception samples=381 phase_avg_error_us=11.3 phase_max_error_us=40
+PASS: perception-fusion samples=381 phase_avg_error_us=10.7 phase_max_error_us=54
+PASS: tracking samples=377 phase_avg_error_us=10.7 phase_max_error_us=27
+PASS: prediction samples=381 phase_avg_error_us=11.0 phase_max_error_us=34
+PASS: planning samples=374 phase_avg_error_us=11.1 phase_max_error_us=94
+PASS: control samples=3768 phase_avg_error_us=7.0 phase_max_error_us=211
+PASS: localization samples=376 phase_avg_error_us=11.3 phase_max_error_us=43
+
+E2E latency files
+PASS: chain=1 samples=3751 min_us=342513.000 avg_us=407580.998 max_us=934694.000
+PASS: chain=2 samples=3751 min_us=441482.000 avg_us=490620.047 max_us=1031690.000
+PASS: chain=3 samples=3751 min_us=62775.000 avg_us=190409.732 max_us=731689.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 1 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_1/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 2/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE   IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-rzp27       1/1     Running   0          4s    10.42.0.235       ava    <none>           <none>
+3d-perception-69d4687667-6xzb8       1/1     Running   0          4s    10.42.0.236       ava    <none>           <none>
+control-769458d686-c2nqk             1/1     Running   0          3s    10.42.0.241       ava    <none>           <none>
+localization-6dff9fcdd7-8m2x6        1/1     Running   0          3s    10.42.0.242       ava    <none>           <none>
+logger-868486f96f-fj26s              1/1     Running   0          6s    10.42.0.234       ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          71s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-knhrj   1/1     Running   0          4s    10.42.0.238       ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          74s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-9m5kx            1/1     Running   0          3s    10.42.0.239       ava    <none>           <none>
+prediction-57b4f88846-kgpsp          1/1     Running   0          4s    10.42.0.237       ava    <none>           <none>
+tracking-67c9b5d5f-6p4gx             1/1     Running   0          4s    10.42.0.240       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 2...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_2
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=909 target_us=789
+PASS: 3d-perception avg_response_us=2724 target_us=2598
+PASS: perception-fusion avg_response_us=13186 target_us=13045
+PASS: tracking avg_response_us=27753 target_us=27606
+PASS: prediction avg_response_us=9207 target_us=9072
+PASS: planning avg_response_us=36160 target_us=36009
+PASS: control avg_response_us=1646 target_us=1517
+PASS: localization avg_response_us=3589 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1154 phase_avg_error_us=8.1 phase_max_error_us=26
+PASS: 3d-perception samples=380 phase_avg_error_us=11.7 phase_max_error_us=86
+PASS: perception-fusion samples=377 phase_avg_error_us=11.0 phase_max_error_us=24
+PASS: tracking samples=376 phase_avg_error_us=10.9 phase_max_error_us=30
+PASS: prediction samples=380 phase_avg_error_us=11.3 phase_max_error_us=27
+PASS: planning samples=365 phase_avg_error_us=10.9 phase_max_error_us=25
+PASS: control samples=3762 phase_avg_error_us=6.4 phase_max_error_us=164
+PASS: localization samples=373 phase_avg_error_us=10.8 phase_max_error_us=35
+
+E2E latency files
+PASS: chain=1 samples=3734 min_us=296679.000 avg_us=418970.513 max_us=1474670.000
+PASS: chain=2 samples=3734 min_us=381672.000 avg_us=502355.705 max_us=1571672.000
+PASS: chain=3 samples=3724 min_us=47169.000 avg_us=202145.012 max_us=1271668.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 2 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_2/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 3/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-blbqq       1/1     Running   0          3s      10.42.0.244       ava    <none>           <none>
+3d-perception-69d4687667-2drmt       1/1     Running   0          3s      10.42.0.245       ava    <none>           <none>
+control-769458d686-htx9d             1/1     Running   0          3s      10.42.0.250       ava    <none>           <none>
+localization-6dff9fcdd7-kpsfx        1/1     Running   0          3s      10.42.0.251       ava    <none>           <none>
+logger-868486f96f-b7bkt              1/1     Running   0          6s      10.42.0.243       ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          2m12s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-7nvfh   1/1     Running   0          3s      10.42.0.248       ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          2m15s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-bpktv            1/1     Running   0          3s      10.42.0.247       ava    <none>           <none>
+prediction-57b4f88846-cvms5          1/1     Running   0          3s      10.42.0.246       ava    <none>           <none>
+tracking-67c9b5d5f-hcj2z             1/1     Running   0          3s      10.42.0.249       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 3...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_3
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=897 target_us=789
+PASS: 3d-perception avg_response_us=2711 target_us=2598
+PASS: perception-fusion avg_response_us=13166 target_us=13045
+PASS: tracking avg_response_us=27733 target_us=27606
+PASS: prediction avg_response_us=9192 target_us=9072
+PASS: planning avg_response_us=36151 target_us=36009
+PASS: control avg_response_us=1629 target_us=1517
+PASS: localization avg_response_us=3569 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1153 phase_avg_error_us=7.9 phase_max_error_us=96
+PASS: 3d-perception samples=380 phase_avg_error_us=11.2 phase_max_error_us=47
+PASS: perception-fusion samples=378 phase_avg_error_us=11.9 phase_max_error_us=25
+PASS: tracking samples=377 phase_avg_error_us=11.7 phase_max_error_us=123
+PASS: prediction samples=379 phase_avg_error_us=11.3 phase_max_error_us=24
+PASS: planning samples=370 phase_avg_error_us=11.4 phase_max_error_us=91
+PASS: control samples=3765 phase_avg_error_us=6.6 phase_max_error_us=326
+PASS: localization samples=375 phase_avg_error_us=10.9 phase_max_error_us=58
+
+E2E latency files
+PASS: chain=1 samples=3754 min_us=298644.000 avg_us=412465.257 max_us=1205656.000
+PASS: chain=2 samples=3754 min_us=341622.000 avg_us=495196.299 max_us=1301647.000
+PASS: chain=3 samples=3744 min_us=111643.000 avg_us=195451.329 max_us=1001657.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 3 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_3/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 4/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-gqk2q       1/1     Running   0          3s      10.42.0.253       ava    <none>           <none>
+3d-perception-69d4687667-gchfk       1/1     Running   0          3s      10.42.0.254       ava    <none>           <none>
+control-769458d686-tpz9d             1/1     Running   0          3s      10.42.0.6         ava    <none>           <none>
+localization-6dff9fcdd7-8778d        1/1     Running   0          3s      10.42.0.7         ava    <none>           <none>
+logger-868486f96f-7pcgf              1/1     Running   0          6s      10.42.0.252       ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          3m14s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-nd9r6   1/1     Running   0          3s      10.42.0.2         ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          3m17s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-r7nbl            1/1     Running   0          3s      10.42.0.3         ava    <none>           <none>
+prediction-57b4f88846-ln24l          1/1     Running   0          3s      10.42.0.4         ava    <none>           <none>
+tracking-67c9b5d5f-kf6wt             1/1     Running   0          3s      10.42.0.5         ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 4...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_4
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+/home/root/kube-phase-align/experiments/k8s/verify_k8s_run.sh: line 209: /proc/1013337/cmdline: No such file or directory
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+/home/root/kube-phase-align/experiments/k8s/verify_k8s_run.sh: line 209: /proc/1016116/cmdline: No such file or directory
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=886 target_us=789
+PASS: 3d-perception avg_response_us=2694 target_us=2598
+PASS: perception-fusion avg_response_us=13148 target_us=13045
+PASS: tracking avg_response_us=27717 target_us=27606
+PASS: prediction avg_response_us=9177 target_us=9072
+PASS: planning avg_response_us=36133 target_us=36009
+PASS: control avg_response_us=1616 target_us=1517
+PASS: localization avg_response_us=3559 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1152 phase_avg_error_us=7.9 phase_max_error_us=85
+PASS: 3d-perception samples=380 phase_avg_error_us=10.7 phase_max_error_us=87
+PASS: perception-fusion samples=379 phase_avg_error_us=10.9 phase_max_error_us=23
+PASS: tracking samples=376 phase_avg_error_us=10.8 phase_max_error_us=42
+PASS: prediction samples=379 phase_avg_error_us=11.0 phase_max_error_us=54
+PASS: planning samples=372 phase_avg_error_us=10.6 phase_max_error_us=24
+PASS: control samples=3752 phase_avg_error_us=6.4 phase_max_error_us=163
+PASS: localization samples=374 phase_avg_error_us=10.2 phase_max_error_us=27
+
+E2E latency files
+PASS: chain=1 samples=3746 min_us=257505.000 avg_us=408600.316 max_us=1035634.000
+PASS: chain=2 samples=3746 min_us=341504.000 avg_us=491544.675 max_us=1111629.000
+PASS: chain=3 samples=3736 min_us=100900.000 avg_us=191717.233 max_us=811635.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 4 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_4/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 5/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-65l79       1/1     Running   0          4s      10.42.0.9         ava    <none>           <none>
+3d-perception-69d4687667-jrx58       1/1     Running   0          4s      10.42.0.10        ava    <none>           <none>
+control-769458d686-676td             1/1     Running   0          3s      10.42.0.15        ava    <none>           <none>
+localization-6dff9fcdd7-8w2jv        1/1     Running   0          3s      10.42.0.16        ava    <none>           <none>
+logger-868486f96f-6gwzf              1/1     Running   0          6s      10.42.0.8         ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          4m8s    192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-xhvbn   1/1     Running   0          4s      10.42.0.11        ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          4m11s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-9np45            1/1     Running   0          4s      10.42.0.14        ava    <none>           <none>
+prediction-57b4f88846-d7rc7          1/1     Running   0          4s      10.42.0.13        ava    <none>           <none>
+tracking-67c9b5d5f-tcr5q             1/1     Running   0          4s      10.42.0.12        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 5...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_5
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=902 target_us=789
+PASS: 3d-perception avg_response_us=2718 target_us=2598
+PASS: perception-fusion avg_response_us=13174 target_us=13045
+PASS: tracking avg_response_us=27732 target_us=27606
+PASS: prediction avg_response_us=9195 target_us=9072
+PASS: planning avg_response_us=36157 target_us=36009
+PASS: control avg_response_us=1633 target_us=1517
+PASS: localization avg_response_us=3583 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1158 phase_avg_error_us=7.5 phase_max_error_us=66
+PASS: 3d-perception samples=382 phase_avg_error_us=10.9 phase_max_error_us=33
+PASS: perception-fusion samples=381 phase_avg_error_us=11.3 phase_max_error_us=46
+PASS: tracking samples=381 phase_avg_error_us=12.0 phase_max_error_us=35
+PASS: prediction samples=381 phase_avg_error_us=12.9 phase_max_error_us=156
+PASS: planning samples=372 phase_avg_error_us=10.9 phase_max_error_us=26
+PASS: control samples=3740 phase_avg_error_us=6.7 phase_max_error_us=116
+PASS: localization samples=373 phase_avg_error_us=11.3 phase_max_error_us=25
+
+E2E latency files
+PASS: chain=1 samples=3741 min_us=342508.000 avg_us=407621.833 max_us=927608.000
+PASS: chain=2 samples=3741 min_us=421604.000 avg_us=490330.480 max_us=1011603.000
+PASS: chain=3 samples=3720 min_us=121609.000 avg_us=190296.357 max_us=711611.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 5 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_5/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 6/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-thkhm       1/1     Running   0          3s      10.42.0.18        ava    <none>           <none>
+3d-perception-69d4687667-fndww       1/1     Running   0          3s      10.42.0.23        ava    <none>           <none>
+control-769458d686-vl95l             1/1     Running   0          3s      10.42.0.24        ava    <none>           <none>
+localization-6dff9fcdd7-gw45m        1/1     Running   0          3s      10.42.0.25        ava    <none>           <none>
+logger-868486f96f-n56lv              1/1     Running   0          6s      10.42.0.17        ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          4m56s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-5tsnx   1/1     Running   0          3s      10.42.0.19        ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          4m59s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-sg9rg            1/1     Running   0          3s      10.42.0.22        ava    <none>           <none>
+prediction-57b4f88846-slpql          1/1     Running   0          3s      10.42.0.21        ava    <none>           <none>
+tracking-67c9b5d5f-6x646             1/1     Running   0          3s      10.42.0.20        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 6...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_6
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=916 target_us=789
+PASS: 3d-perception avg_response_us=2737 target_us=2598
+PASS: perception-fusion avg_response_us=13185 target_us=13045
+PASS: tracking avg_response_us=27752 target_us=27606
+PASS: prediction avg_response_us=9214 target_us=9072
+PASS: planning avg_response_us=36173 target_us=36009
+PASS: control avg_response_us=1649 target_us=1517
+PASS: localization avg_response_us=3592 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1156 phase_avg_error_us=7.5 phase_max_error_us=72
+PASS: 3d-perception samples=379 phase_avg_error_us=11.1 phase_max_error_us=58
+PASS: perception-fusion samples=381 phase_avg_error_us=11.2 phase_max_error_us=65
+PASS: tracking samples=381 phase_avg_error_us=11.5 phase_max_error_us=121
+PASS: prediction samples=381 phase_avg_error_us=11.2 phase_max_error_us=71
+PASS: planning samples=368 phase_avg_error_us=11.1 phase_max_error_us=66
+PASS: control samples=3759 phase_avg_error_us=6.3 phase_max_error_us=138
+PASS: localization samples=376 phase_avg_error_us=11.3 phase_max_error_us=116
+
+E2E latency files
+PASS: chain=1 samples=3760 min_us=342655.000 avg_us=414710.200 max_us=1323665.000
+PASS: chain=2 samples=3751 min_us=360570.000 avg_us=497613.709 max_us=1401671.000
+PASS: chain=3 samples=3751 min_us=64365.000 avg_us=197623.334 max_us=1101660.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 6 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_6/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 7/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-m57hf       1/1     Running   0          4s      10.42.0.27        ava    <none>           <none>
+3d-perception-69d4687667-ksb2l       1/1     Running   0          4s      10.42.0.31        ava    <none>           <none>
+control-769458d686-vzqct             1/1     Running   0          3s      10.42.0.33        ava    <none>           <none>
+localization-6dff9fcdd7-9958v        1/1     Running   0          3s      10.42.0.34        ava    <none>           <none>
+logger-868486f96f-mtbqc              1/1     Running   0          6s      10.42.0.26        ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          5m46s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-2qhd6   1/1     Running   0          4s      10.42.0.28        ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          5m49s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-x86lf            1/1     Running   0          4s      10.42.0.32        ava    <none>           <none>
+prediction-57b4f88846-8zvhj          1/1     Running   0          4s      10.42.0.30        ava    <none>           <none>
+tracking-67c9b5d5f-ftx64             1/1     Running   0          4s      10.42.0.29        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 7...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_7
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=891 target_us=789
+PASS: 3d-perception avg_response_us=2706 target_us=2598
+PASS: perception-fusion avg_response_us=13156 target_us=13045
+PASS: tracking avg_response_us=27726 target_us=27606
+PASS: prediction avg_response_us=9185 target_us=9072
+PASS: planning avg_response_us=36143 target_us=36009
+PASS: control avg_response_us=1623 target_us=1517
+PASS: localization avg_response_us=3569 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1155 phase_avg_error_us=7.1 phase_max_error_us=104
+PASS: 3d-perception samples=378 phase_avg_error_us=10.6 phase_max_error_us=28
+PASS: perception-fusion samples=381 phase_avg_error_us=10.8 phase_max_error_us=34
+PASS: tracking samples=380 phase_avg_error_us=10.7 phase_max_error_us=34
+PASS: prediction samples=380 phase_avg_error_us=10.9 phase_max_error_us=34
+PASS: planning samples=370 phase_avg_error_us=10.6 phase_max_error_us=90
+PASS: control samples=3768 phase_avg_error_us=6.4 phase_max_error_us=200
+PASS: localization samples=374 phase_avg_error_us=10.6 phase_max_error_us=58
+
+E2E latency files
+PASS: chain=1 samples=3767 min_us=271505.000 avg_us=406994.912 max_us=934643.000
+PASS: chain=2 samples=3739 min_us=383046.000 avg_us=490141.152 max_us=1011629.000
+PASS: chain=3 samples=3729 min_us=121521.000 avg_us=190273.926 max_us=711637.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 7 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_7/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 8/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-gx8rm       1/1     Running   0          4s      10.42.0.38        ava    <none>           <none>
+3d-perception-69d4687667-l9s7q       1/1     Running   0          4s      10.42.0.36        ava    <none>           <none>
+control-769458d686-vxt8g             1/1     Running   0          3s      10.42.0.42        ava    <none>           <none>
+localization-6dff9fcdd7-rqt7m        1/1     Running   0          3s      10.42.0.43        ava    <none>           <none>
+logger-868486f96f-p5xmk              1/1     Running   0          6s      10.42.0.35        ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          6m36s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-s64lh   1/1     Running   0          4s      10.42.0.37        ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          6m39s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-np5rt            1/1     Running   0          4s      10.42.0.39        ava    <none>           <none>
+prediction-57b4f88846-88qp8          1/1     Running   0          4s      10.42.0.41        ava    <none>           <none>
+tracking-67c9b5d5f-w7tr7             1/1     Running   0          4s      10.42.0.40        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 8...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_8
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=904 target_us=789
+PASS: 3d-perception avg_response_us=2714 target_us=2598
+PASS: perception-fusion avg_response_us=13170 target_us=13045
+PASS: tracking avg_response_us=27737 target_us=27606
+PASS: prediction avg_response_us=9197 target_us=9072
+PASS: planning avg_response_us=36155 target_us=36009
+PASS: control avg_response_us=1633 target_us=1517
+PASS: localization avg_response_us=3578 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1146 phase_avg_error_us=7.1 phase_max_error_us=45
+PASS: 3d-perception samples=382 phase_avg_error_us=10.8 phase_max_error_us=29
+PASS: perception-fusion samples=380 phase_avg_error_us=11.4 phase_max_error_us=36
+PASS: tracking samples=377 phase_avg_error_us=10.7 phase_max_error_us=27
+PASS: prediction samples=377 phase_avg_error_us=11.7 phase_max_error_us=27
+PASS: planning samples=374 phase_avg_error_us=10.9 phase_max_error_us=104
+PASS: control samples=3766 phase_avg_error_us=6.4 phase_max_error_us=177
+PASS: localization samples=375 phase_avg_error_us=11.6 phase_max_error_us=86
+
+E2E latency files
+PASS: chain=1 samples=3737 min_us=264512.000 avg_us=404590.708 max_us=683604.000
+PASS: chain=2 samples=3747 min_us=361513.000 avg_us=487347.501 max_us=751592.000
+PASS: chain=3 samples=3737 min_us=57014.000 avg_us=187122.231 max_us=451600.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 8 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_8/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 9/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-qpcms       1/1     Running   0          4s      10.42.0.45        ava    <none>           <none>
+3d-perception-69d4687667-6p4vh       1/1     Running   0          4s      10.42.0.46        ava    <none>           <none>
+control-769458d686-b7f8r             1/1     Running   0          3s      10.42.0.51        ava    <none>           <none>
+localization-6dff9fcdd7-wk958        1/1     Running   0          3s      10.42.0.52        ava    <none>           <none>
+logger-868486f96f-bbgfp              1/1     Running   0          6s      10.42.0.44        ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          7m27s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-w2jc9   1/1     Running   0          4s      10.42.0.47        ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          7m30s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-5shrt            1/1     Running   0          3s      10.42.0.50        ava    <none>           <none>
+prediction-57b4f88846-27fwx          1/1     Running   0          3s      10.42.0.48        ava    <none>           <none>
+tracking-67c9b5d5f-685kv             1/1     Running   0          3s      10.42.0.49        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 9...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_9
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=898 target_us=789
+PASS: 3d-perception avg_response_us=2715 target_us=2598
+PASS: perception-fusion avg_response_us=13165 target_us=13045
+PASS: tracking avg_response_us=27733 target_us=27606
+PASS: prediction avg_response_us=9189 target_us=9072
+PASS: planning avg_response_us=36149 target_us=36009
+PASS: control avg_response_us=1632 target_us=1517
+PASS: localization avg_response_us=3577 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1153 phase_avg_error_us=7.7 phase_max_error_us=123
+PASS: 3d-perception samples=380 phase_avg_error_us=9.9 phase_max_error_us=27
+PASS: perception-fusion samples=380 phase_avg_error_us=11.9 phase_max_error_us=95
+PASS: tracking samples=376 phase_avg_error_us=11.0 phase_max_error_us=77
+PASS: prediction samples=380 phase_avg_error_us=12.8 phase_max_error_us=172
+PASS: planning samples=372 phase_avg_error_us=10.9 phase_max_error_us=107
+PASS: control samples=3757 phase_avg_error_us=7.1 phase_max_error_us=206
+PASS: localization samples=373 phase_avg_error_us=10.7 phase_max_error_us=26
+
+E2E latency files
+PASS: chain=1 samples=3743 min_us=342511.000 avg_us=404787.080 max_us=736704.000
+PASS: chain=2 samples=3743 min_us=431501.000 avg_us=488097.008 max_us=821691.000
+PASS: chain=3 samples=3723 min_us=53803.000 avg_us=187868.608 max_us=521702.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 9 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_9/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 10/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 8 task deployments (profile: full)...
+[INFO] Processing 40-2d-perception-deployment.yaml with core 2...
+[INFO] Processing 41-3d-perception-deployment.yaml with core 3...
+[INFO] Processing 42-perception-fusion-deployment.yaml with core 4...
+[INFO] Processing 43-tracking-deployment.yaml with core 5...
+[INFO] Processing 44-prediction-deployment.yaml with core 6...
+[INFO] Processing 45-planning-deployment.yaml with core 7...
+[INFO] Processing 46-control-deployment.yaml with core 8...
+[INFO] Processing 47-localization-deployment.yaml with core 9...
+[INFO] Applying all task deployments at once...
+deployment.apps/2d-perception created
+deployment.apps/3d-perception created
+deployment.apps/perception-fusion created
+deployment.apps/tracking created
+deployment.apps/prediction created
+deployment.apps/planning created
+deployment.apps/control created
+deployment.apps/localization created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/2d-perception...
+deployment "2d-perception" successfully rolled out
+[INFO] Waiting for deployment/3d-perception...
+deployment "3d-perception" successfully rolled out
+[INFO] Waiting for deployment/perception-fusion...
+deployment "perception-fusion" successfully rolled out
+[INFO] Waiting for deployment/tracking...
+deployment "tracking" successfully rolled out
+[INFO] Waiting for deployment/prediction...
+deployment "prediction" successfully rolled out
+[INFO] Waiting for deployment/planning...
+deployment "planning" successfully rolled out
+[INFO] Waiting for deployment/control...
+deployment "control" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Currently running pods:
+NAME                                 READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+2d-perception-7b6c96b495-qhcxj       1/1     Running   0          4s      10.42.0.54        ava    <none>           <none>
+3d-perception-69d4687667-bb4md       1/1     Running   0          4s      10.42.0.55        ava    <none>           <none>
+control-769458d686-tmdzw             1/1     Running   0          3s      10.42.0.60        ava    <none>           <none>
+localization-6dff9fcdd7-pxcvs        1/1     Running   0          3s      10.42.0.61        ava    <none>           <none>
+logger-868486f96f-r2d7z              1/1     Running   0          6s      10.42.0.53        ava    <none>           <none>
+nri-phase-hook-d9dz4                 2/2     Running   0          8m20s   192.168.196.111   ava    <none>           <none>
+perception-fusion-764bcdf7fc-6qkwz   1/1     Running   0          4s      10.42.0.57        ava    <none>           <none>
+phase-daemon-8jwbp                   1/1     Running   0          8m23s   10.42.0.224       ava    <none>           <none>
+planning-68cb5554fc-4th28            1/1     Running   0          4s      10.42.0.59        ava    <none>           <none>
+prediction-57b4f88846-56xkv          1/1     Running   0          4s      10.42.0.56        ava    <none>           <none>
+tracking-67c9b5d5f-fqnq7             1/1     Running   0          4s      10.42.0.58        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 10...
+[✓] Copied 17 files to /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_10
+RTACC K8s run verification
+benchmark=rtss2021 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planning restartCount=1
+PASS: 2d-perception policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: 3d-perception policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: perception-fusion policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: tracking policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: prediction policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: planning policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: control policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=9 rt_runtime_us=-1
+
+Task workload timing sanity
+PASS: 2d-perception avg_response_us=917 target_us=789
+PASS: 3d-perception avg_response_us=2728 target_us=2598
+PASS: perception-fusion avg_response_us=13182 target_us=13045
+PASS: tracking avg_response_us=27747 target_us=27606
+PASS: prediction avg_response_us=9209 target_us=9072
+PASS: planning avg_response_us=36165 target_us=36009
+PASS: control avg_response_us=1647 target_us=1517
+PASS: localization avg_response_us=3594 target_us=3463
+PASS: zero-phase values verified as 0 for 8 tasks
+PASS: phase hook injection and daemon requests verified for 8 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: 2d-perception samples=1154 phase_avg_error_us=6.3 phase_max_error_us=31
+PASS: 3d-perception samples=380 phase_avg_error_us=9.1 phase_max_error_us=29
+PASS: perception-fusion samples=377 phase_avg_error_us=9.2 phase_max_error_us=123
+PASS: tracking samples=377 phase_avg_error_us=8.5 phase_max_error_us=62
+PASS: prediction samples=380 phase_avg_error_us=8.9 phase_max_error_us=24
+PASS: planning samples=374 phase_avg_error_us=9.4 phase_max_error_us=215
+PASS: control samples=3746 phase_avg_error_us=6.0 phase_max_error_us=146
+PASS: localization samples=374 phase_avg_error_us=8.8 phase_max_error_us=74
+
+E2E latency files
+PASS: chain=1 samples=3746 min_us=324656.000 avg_us=403650.395 max_us=611660.000
+PASS: chain=2 samples=3746 min_us=347594.000 avg_us=486746.771 max_us=681644.000
+PASS: chain=3 samples=3737 min_us=91650.000 avg_us=186894.465 max_us=381660.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 10 (see /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_10/verification.txt)
+deployment.apps "2d-perception" deleted
+deployment.apps "3d-perception" deleted
+deployment.apps "control" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "perception-fusion" deleted
+deployment.apps "planning" deleted
+deployment.apps "prediction" deleted
+deployment.apps "tracking" deleted
+[INFO] ========================================
+[INFO] Scenario 1 Summary
+[INFO] ========================================
+[INFO] Total runs: 10
+[INFO] Successful: 0
+[INFO] Failed: 10
+[INFO] Results in: /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_*
+
+[INFO] ========================================
+[INFO] Final Cleanup (Experiment Resources Only)
+[INFO] ========================================
+[INFO] Deleting benchmark task deployments...
+No resources found
+[✓] Task deployments deleted
+[INFO] Note: Infrastructure resources (PV, PVC, Phase Daemon, namespace) are preserved
+[INFO] To clean up infrastructure, use: /home/root/kube-phase-align/deployment/k8s/undeploy.sh
+[✓] Experiment resources cleaned up
+
+[INFO] ========================================
+[INFO] All Experiments Completed
+[INFO] ========================================
+[INFO] Results directory: /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full
+
+[INFO] Result directories:
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_1
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_10
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_2
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_3
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_4
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_5
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_6
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_7
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_8
+/home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_9
+
+[INFO] ========================================
+[INFO] Experiment Summary
+[INFO] ========================================
+[INFO] Experiment directory: /home/root/kube-phase-align/experiments/experiment_20260825_185040_rtss2021_zero-phase_ld-preload_zero-phase_aadp_full
+[INFO] Total scenario runs: 10
+
+[✓] Experiment execution completed

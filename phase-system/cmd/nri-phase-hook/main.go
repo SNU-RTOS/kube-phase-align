@@ -23,6 +23,8 @@ const (
 	// Default paths
 	DefaultOCIHookPath   = "/opt/nri/hooks/phase-alignment-hook"
 	DefaultLDPreloadPath = "/opt/nri/hooks/libphase_hook.so"
+	DefaultControlSource = "/dev/shm/rtacc-phase"
+	DefaultControlMount  = "/run/rtacc-phase"
 	DefaultNamespace     = "rtacc"
 )
 
@@ -173,8 +175,16 @@ func (p *PhaseHookPlugin) injectOCIHook(taskName string) *api.ContainerAdjustmen
 		Type:        "bind",
 		Options:     []string{"ro", "bind"},
 	})
+	adjust.AddMount(&api.Mount{
+		Source:      DefaultControlSource,
+		Destination: DefaultControlMount,
+		Type:        "bind",
+		Options:     []string{"ro", "bind"},
+	})
 
 	log.Printf("[PhaseHookPlugin]   Auto-mounted: %s (ro)\n", p.ociHookPath)
+	log.Printf("[PhaseHookPlugin]   Auto-mounted: %s -> %s (ro)\n",
+		DefaultControlSource, DefaultControlMount)
 
 	// Add OCI startContainer hook
 	adjust.Hooks = &api.Hooks{
@@ -212,8 +222,18 @@ func (p *PhaseHookPlugin) injectLDPreload(taskName string) *api.ContainerAdjustm
 		Type:        "bind",
 		Options:     []string{"ro", "bind"},
 	})
+	// Mount the tmpfs-backed global generation and UDS directory. This is
+	// injected generically, so task manifests and the board need no task list.
+	adjust.AddMount(&api.Mount{
+		Source:      DefaultControlSource,
+		Destination: DefaultControlMount,
+		Type:        "bind",
+		Options:     []string{"ro", "bind"},
+	})
 
 	log.Printf("[PhaseHookPlugin]   Auto-mounted: %s (ro)\n", p.ldPreloadPath)
+	log.Printf("[PhaseHookPlugin]   Auto-mounted: %s -> %s (ro)\n",
+		DefaultControlSource, DefaultControlMount)
 
 	return adjust
 }

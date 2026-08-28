@@ -1,0 +1,3 @@
+benchmark,mode,run,pod,pod_uid,ready_monotonic_us,kill_monotonic_us,kill_utc,restart_before,restart_after,restart_observed_monotonic_us,recovered_ready_monotonic_us
+rtss2021,vanilla,1,planning-68cb5554fc-jpdkd,84660b13-4fec-47f0-b28f-293f1214c0c1,981785660000,981801190000,2026-08-25T06:43:57.982870392Z,0,1,981802760000,981803120000
+rtss2021,vanilla,2,planning-68cb5554fc-gccjj,0dd73082-5ad2-473b-9288-f1324f61953d,981838260000,981853760000,2026-08-25T06:44:50.551640274Z,0,1,981855850000,981856210000

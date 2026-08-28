@@ -12,9 +12,11 @@ real-time task chains on Kubernetes. The active stack is:
 - one C++ `TaskRunner` binary configured by task YAML;
 - SOURCE, MIDDLE, and SINK workloads communicating through shared memory;
 - the active FIFO implementation of `IScheduler`;
-- an NRI plugin that injects `libphase_hook.so`, `LD_PRELOAD`, and `TASK_NAME`;
+- an NRI plugin that injects `libphase_hook.so`, `LD_PRELOAD`, `TASK_NAME`,
+  and the tmpfs-backed phase-control directory;
 - a Phase Daemon that returns a task-specific absolute `CLOCK_MONOTONIC` T0;
-- static phase ConfigMaps selected before an experiment.
+- phase ConfigMaps that can be selected before an experiment or changed at
+  runtime to trigger asynchronous dynamic Phasing.
 
 The Kubebuilder controller/CRD tree is retained but is not part of the active
 deployment path. The legacy OCI hook is a comparison path, not the proposed
@@ -45,6 +47,10 @@ Active scheduler behavior:
 - FIFO installs `SCHED_FIFO` during scheduler initialization. The first job is
   immediate, and each later release uses absolute `clock_nanosleep()`. The hook
   aligns the first absolute sleep to T0 and release-shifts later absolute sleeps.
+- The active dynamic path uses one global generation in
+  `/run/rtacc-phase/control.v1`. The hook checks the mmap value at each absolute
+  sleep and queries the UDS once on a mismatch, then commits
+  `T0 - original_request` only after the T0 sleep succeeds.
 - The 2026-08-12 Deadline prototype is retained as source only and was disabled
   on 2026-08-13. T0 followed by `sched_setattr()` introduced 54.2–144.8 us of
   measured activation delay. It is not an active paper experiment path.
@@ -99,6 +105,13 @@ Preserve these valid invariants recovered from the former `CLAUDE.md`:
 - Logging is asynchronous UDP in the experiment path and records individual,
   middle, and E2E observations. Do not introduce blocking logging into the RT
   job path or assert overhead/jitter bounds without current measurements.
+- Keep phase control separate from application SHM. Host
+  `/dev/shm/rtacc-phase` is mounted at container `/run/rtacc-phase` and
+  contains `control.v1` plus `phase-daemon.sock`; application wire data
+  remains under `/dev/shm/rtacc`.
+- Daemon ConfigMap updates are last-known-good and whole-cache: validate the
+  full phase/period set, swap under the cache write lock, unlock, and only then
+  publish generation. Do not publish partial or invalid configuration.
 
 ## Phase preset invariants
 

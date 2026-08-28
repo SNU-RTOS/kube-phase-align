@@ -1,0 +1,3 @@
+benchmark,mode,run,pod,pod_uid,ready_monotonic_us,kill_monotonic_us,kill_utc,restart_before,restart_after,restart_observed_monotonic_us,recovered_ready_monotonic_us
+waters2019,optimal,1,planner-74f77964b9-c8mzf,db1f0622-fc7d-4f46-9ee6-7d2e0e989a59,982568520000,982584050000,2026-08-25T06:57:00.839612560Z,0,1,982586210000,982586570000
+waters2019,optimal,2,planner-74f77964b9-vrlg5,5b4c3e91-9cab-4bbd-a6c1-5ea66995d6f6,982627760000,982643290000,2026-08-25T06:58:00.081161939Z,0,1,982645460000,982645820000

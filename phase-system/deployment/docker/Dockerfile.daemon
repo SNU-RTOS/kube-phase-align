@@ -27,7 +27,7 @@ COPY --from=builder /build/phase-daemon /usr/local/bin/
 RUN chmod 755 /usr/local/bin/phase-daemon
 
 # Create socket directory
-RUN mkdir -p /dev/shm/rtacc
+RUN mkdir -p /run/rtacc-phase
 
 # Run daemon
 CMD ["/usr/local/bin/phase-daemon"]

@@ -1,0 +1,4 @@
+run=1 pod=path-planning-8568c965c4-562v7 uid=4f7dec68-71a9-482d-a888-a9264b7bb312 Available; waiting 15s
+run=1 killed_pid=3137970 restartCount=0->1 same_pod_uid=true
+run=2 pod=path-planning-8568c965c4-rfpfz uid=6d6f557c-d400-4e0f-8ddd-2a94b98e9399 Available; waiting 15s
+run=2 killed_pid=3159680 restartCount=0->1 same_pod_uid=true

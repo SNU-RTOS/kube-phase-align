@@ -20,11 +20,11 @@ import "fmt"
 
 const (
 	// UDS socket path for phase daemon communication
-	PhaseDaemonSocket = "/dev/shm/rtacc/phase-daemon.sock"
+	PhaseDaemonSocket = "/run/rtacc-phase/phase-daemon.sock"
 
 	// Request and response sizes (bytes)
 	RequestSize  = 32 // Task name (null-terminated string)
-	ResponseSize = 32 // tv_sec (8) + tv_nsec (8) + status (4) + reserved (4) + phase (8)
+	ResponseSize = 32 // tv_sec (8) + tv_nsec (8) + status (4) + generation (4) + phase (8)
 
 	// Status codes
 	StatusSuccess = 0
@@ -62,31 +62,31 @@ func (r *PhaseDaemonRequest) GetTaskName() string {
 // PhaseDaemonResponse represents the response from phase daemon
 // Size: 32 bytes
 type PhaseDaemonResponse struct {
-	TvSec    uint64 // Absolute time (seconds) 8bytes
-	TvNsec   uint64 // Absolute time (nanoseconds, 0-999999999) 8bytes
-	Status   int32  // 0=success, -1=error 4bytes
-	Reserved uint32 // Alignment padding 4bytes
-	Phase    uint64 // Phase in nanoseconds 8bytes
+	TvSec      uint64 // Absolute time (seconds) 8bytes
+	TvNsec     uint64 // Absolute time (nanoseconds, 0-999999999) 8bytes
+	Status     int32  // 0=success, -1=error 4bytes
+	Generation uint32 // Cache generation that served this response 4bytes
+	Phase      uint64 // Phase in nanoseconds 8bytes
 }
 
 // NewPhaseDaemonResponse creates a new successful response with phase
-func NewPhaseDaemonResponse(tvSec, tvNsec, phaseNs uint64) *PhaseDaemonResponse {
+func NewPhaseDaemonResponse(tvSec, tvNsec, phaseNs uint64, generation uint32) *PhaseDaemonResponse {
 	return &PhaseDaemonResponse{
-		TvSec:    tvSec,
-		TvNsec:   tvNsec,
-		Status:   StatusSuccess,
-		Reserved: 0,
-		Phase:    phaseNs,
+		TvSec:      tvSec,
+		TvNsec:     tvNsec,
+		Status:     StatusSuccess,
+		Generation: generation,
+		Phase:      phaseNs,
 	}
 }
 
 // NewPhaseDaemonErrorResponse creates a new error response
 func NewPhaseDaemonErrorResponse() *PhaseDaemonResponse {
 	return &PhaseDaemonResponse{
-		TvSec:    0,
-		TvNsec:   0,
-		Status:   StatusError,
-		Reserved: 0,
+		TvSec:      0,
+		TvNsec:     0,
+		Status:     StatusError,
+		Generation: 0,
 	}
 }
 
@@ -98,7 +98,8 @@ func (r *PhaseDaemonResponse) IsSuccess() bool {
 // String returns a string representation of the response
 func (r *PhaseDaemonResponse) String() string {
 	if r.IsSuccess() {
-		return fmt.Sprintf("Success: T0=%d.%09d, Phase=%d ns", r.TvSec, r.TvNsec, r.Phase)
+		return fmt.Sprintf("Success: T0=%d.%09d, Phase=%d ns, Generation=%d",
+			r.TvSec, r.TvNsec, r.Phase, r.Generation)
 	}
 	return "Error: Phase daemon returned error status"
 }

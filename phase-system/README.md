@@ -21,6 +21,7 @@ OCI `startContainer` hook은 논문의 container-level 비교군을 재현하기
 |---|---|---|
 | `hooks/libphase_hook.c` | Active | `clock_nanosleep(TIMER_ABSTIME)` interposition |
 | `hooks/phase_daemon_client.*` | Active | Phase Daemon UDS 요청 및 timespec 계산 |
+| `hooks/phase_control.*`, `pkg/control` | Active | global generation mmap ABI |
 | `cmd/nri-phase-hook` | Active | task Pod에 library, `LD_PRELOAD`, `TASK_NAME` 주입 |
 | `cmd/nri-core-binding` | Active | Pod annotation을 container cpuset으로 변환 |
 | `cmd/daemon`, `pkg/protocol` | Active | ConfigMap cache, T0 계산, UDS 응답 |
@@ -46,15 +47,17 @@ flowchart LR
     end
 
     subgraph NODE[Worker node]
-        CM -->|watch| DAEMON[Phase Daemon]
-        DAEMON -->|cache: phase, period| UDS[/phase-daemon.sock/]
+        CM -->|informer| DAEMON[Phase Daemon]
+        DAEMON -->|publish generation| GEN[/control.v1 mmap/]
+        DAEMON -->|cache: phase, period, generation| UDS[/phase-daemon.sock/]
         KUBELET[kubelet / containerd] --> NRI[NRI phase-hook plugin]
         ANN[Pod labels<br/>type=task, app=task-name] --> NRI
-        NRI -->|mount libphase_hook.so<br/>set LD_PRELOAD, TASK_NAME| TASK[Task container]
+        NRI -->|mount library and control dir<br/>set LD_PRELOAD, TASK_NAME| TASK[Task container]
         CORE[NRI core-binding plugin] -->|FIFO: cpuset from core-id| TASK
         TASK -->|scheduler-generated<br/>first absolute sleep| LIB[clock_nanosleep interposer]
-        LIB -->|task name request| UDS
-        UDS -->|T0, phase| LIB
+        LIB -->|load generation| GEN
+        LIB -->|first call or generation mismatch<br/>task name request| UDS
+        UDS -->|T0, phase, served generation| LIB
         LIB -->|sleep until T0<br/>adjust later absolute sleeps| TASK
     end
 ```
@@ -70,7 +73,7 @@ sequenceDiagram
     participant D as Phase Daemon
 
     K->>N: CreateContainer(Pod labels)
-    N-->>K: LD_PRELOAD + TASK_NAME + library mount
+    N-->>K: LD_PRELOAD + TASK_NAME + library/control mounts
     K->>T: exec task
     T->>T: first job and deferred initialization
     T->>L: clock_nanosleep(TIMER_ABSTIME, original target)
@@ -80,20 +83,33 @@ sequenceDiagram
     L-->>T: wake at T0 (second job)
     loop later FIFO jobs
         T->>L: original absolute target
-        L-->>T: sleep until target + release shift
+        L->>L: atomic load global generation
+        alt generation unchanged
+            L-->>T: sleep until target + release shift
+        else generation changed
+            L->>D: task-name over UDS
+            D-->>L: earliest future T0 + served generation
+            L->>L: replace shift with T0 - original target
+            L-->>T: wake at T0
+        end
     end
 ```
 
 Phase Daemon은 현재 다음 식을 사용한다.
 
 ```text
-T0 = ceil(now / period_i) * period_i + phase_i
+T0 = phase_i + (floor((now - phase_i) / period_i) + 1) * period_i
 ```
+
+`now < phase_i`이면 `T0 = phase_i`다. 즉, 항상 `now`보다 큰 가장 이른 global
+phase grid를 고른다.
 
 - clock: `CLOCK_MONOTONIC`
 - `<task>.phase`: microseconds
 - `<task>.period`: milliseconds
-- socket: `/dev/shm/rtacc/phase-daemon.sock`
+- socket: `/run/rtacc-phase/phase-daemon.sock`
+- generation mmap: `/run/rtacc-phase/control.v1`
+- host tmpfs source: `/dev/shm/rtacc-phase`
 - hook library on host/container: `/opt/nri/hooks/libphase_hook.so`
 - NRI socket: `/var/run/nri/nri.sock`
 
@@ -126,11 +142,13 @@ phase-system/
 ├── hooks/
 │   ├── libphase_hook.c             active clock_nanosleep interposer
 │   ├── phase_daemon_client.c/.h    UDS client and time helpers
+│   ├── phase_control.c/.h          generation mmap reader
 │   ├── Makefile
 │   └── legacy/
 │       ├── oci_hook_main.c         buildable comparison hook
 │       ├── libphase_hook_main.c    archived main-hook prototype
 │       └── test_main_hook.c
+├── pkg/control/                    generation mmap writer/ABI
 ├── pkg/protocol/                   C/Go binary UDS protocol
 ├── api/, internal/controller/      retained Kubebuilder path
 ├── pkg/phase/                      retained phase calculator

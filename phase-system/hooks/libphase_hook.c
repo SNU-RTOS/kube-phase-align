@@ -1,142 +1,90 @@
-/*
- * Phase Hook - LD_PRELOAD library for transparent phase alignment
- *
- * This library intercepts clock_nanosleep() calls and performs phase alignment
- * on the first invocation. Subsequent calls apply the stored release shift.
- *
- * Usage:
- *   LD_PRELOAD=/opt/nri/hooks/libphase_hook.so TASK_NAME=detection /app/main
- *
- * Environment Variables:
- *   TASK_NAME - Task name for phase daemon query (required)
- *   PHASE_HOOK_DEBUG - Enable debug logging (1=on, 0=off)
- *
- * Architecture:
- *   - Hooks clock_nanosleep() using dlsym(RTLD_NEXT)
- *   - Thread-local storage tracks first call per thread
- *   - First call: query phase daemon, sleep until T0, calculate release shift
- *   - Subsequent calls: apply the stored release shift to TIMER_ABSTIME requests
- */
-
+/* LD_PRELOAD interposer for initial and ConfigMap-driven dynamic phasing. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
-#include <time.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <pthread.h>
 #include <stdbool.h>
-#include <errno.h>
-
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include "phase_control.h"
 #include "phase_daemon_client.h"
 
-// Thread-local storage: track whether phase alignment has been performed
-static __thread bool phase_aligned = false;
+static __thread bool phase_aligned;
+static __thread int64_t release_shift_ns;
+static __thread uint32_t applied_generation;
 
-// Thread-local storage: translate the scheduler release grid to the T0 grid
-static __thread int64_t release_shift_ns = 0;
-
-// Original clock_nanosleep function pointer
-typedef int (*clock_nanosleep_fn)(clockid_t, int, const struct timespec *, struct timespec *);
-static clock_nanosleep_fn original_clock_nanosleep = NULL;
-
-// One-time initialization flag (thread-safe)
+typedef int (*clock_nanosleep_fn)(clockid_t, int, const struct timespec *,
+                                  struct timespec *);
+static clock_nanosleep_fn real_clock_nanosleep;
 static pthread_once_t init_once = PTHREAD_ONCE_INIT;
+static bool control_available;
 
-/**
- * Initialize the original clock_nanosleep function pointer
- * Called exactly once using pthread_once
- */
-static void init_original_function(void) {
-    original_clock_nanosleep = (clock_nanosleep_fn)dlsym(RTLD_NEXT, "clock_nanosleep");
-    if (!original_clock_nanosleep) {
+static void initialize_hook(void) {
+    real_clock_nanosleep =
+        (clock_nanosleep_fn)dlsym(RTLD_NEXT, "clock_nanosleep");
+    if (real_clock_nanosleep == NULL) {
         CRITICAL_LOG("FATAL: dlsym(clock_nanosleep) failed: %s\n", dlerror());
-        exit(1);
+        _exit(127);
     }
-    DEBUG_LOG("Initialized: original clock_nanosleep found\n");
+    control_available = phase_control_open();
 }
 
-/**
- * Hooked clock_nanosleep - intercepts all calls to clock_nanosleep()
- *
- * On first TIMER_ABSTIME call (per thread):
- *   1. Query phase daemon for T0
- *   2. Sleep until T0 (phase alignment)
- *   3. Calculate release shift = T0 - original_request
- *   4. Store the release shift for subsequent calls
- *
- * On subsequent TIMER_ABSTIME calls:
- *   - Apply the stored release shift to maintain phase alignment
- */
+static int sleep_on_existing_grid(clockid_t clock_id, int flags,
+                                  const struct timespec *request,
+                                  struct timespec *remain) {
+    if (!phase_aligned) {
+        return real_clock_nanosleep(clock_id, flags, request, remain);
+    }
+    struct timespec adjusted;
+    phase_time_shift_ns(request, release_shift_ns, &adjusted);
+    return real_clock_nanosleep(clock_id, flags, &adjusted, remain);
+}
+
 int clock_nanosleep(clockid_t clock_id, int flags,
-                   const struct timespec *request,
-                   struct timespec *remain) {
-    // Lazy initialization of original function pointer
-    pthread_once(&init_once, init_original_function);
+                    const struct timespec *request,
+                    struct timespec *remain) {
+    pthread_once(&init_once, initialize_hook);
+    if (clock_id != CLOCK_MONOTONIC || !(flags & TIMER_ABSTIME) ||
+        request == NULL) {
+        return real_clock_nanosleep(clock_id, flags, request, remain);
+    }
 
-    // Phase alignment logic (only on first TIMER_ABSTIME call)
-    if (!phase_aligned && (flags & TIMER_ABSTIME)) {
+    uint32_t observed_generation = 0;
+    bool have_generation =
+        control_available && phase_control_generation(&observed_generation);
+    bool generation_changed =
+        phase_aligned && have_generation &&
+        observed_generation != applied_generation;
+    if (phase_aligned && !generation_changed) {
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+
+    const char *task_name = getenv("TASK_NAME");
+    if (task_name == NULL || task_name[0] == '\0') {
+        CRITICAL_LOG("WARNING: TASK_NAME not set; phasing skipped\n");
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+    phase_alignment_result_t result;
+    if (phase_daemon_query(task_name, NULL, &result) != 0) {
+        CRITICAL_LOG("WARNING: daemon query failed for %s; retaining current grid\n",
+                     task_name);
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+
+    int64_t candidate_shift_ns = phase_time_diff_ns(&result.t0, request);
+    int ret = real_clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME,
+                                   &result.t0, remain);
+    if (ret == 0) {
+        release_shift_ns = candidate_shift_ns;
+        applied_generation = result.generation;
         phase_aligned = true;
-
-        // Get task name from environment variable
-        const char *task_name = getenv("TASK_NAME");
-        if (!task_name) {
-            CRITICAL_LOG("WARNING: TASK_NAME not set, skipping phase alignment\n");
-            goto call_original;
-        }
-
-        DEBUG_LOG("First TIMER_ABSTIME clock_nanosleep() call detected for task: %s\n", task_name);
-
-        // Query phase daemon for the phase-aligned absolute release time.
-        phase_alignment_result_t result;
-        if (phase_daemon_query(task_name, NULL, &result) != 0) {
-            CRITICAL_LOG("WARNING: Failed to query phase daemon, skipping alignment\n");
-            goto call_original;
-        }
-
-        // Translate the scheduler's original release grid onto the T0 grid.
-        if (request != NULL) {
-            release_shift_ns = phase_time_diff_ns(&result.t0, request);
-
-            DEBUG_LOG("Calculated release shift (T0 - request): %ld ns\n", release_shift_ns);
-            DEBUG_LOG("  Original request: %ld.%09ld\n", request->tv_sec, request->tv_nsec);
-            DEBUG_LOG("  T0 from daemon:   %ld.%09ld\n", result.t0.tv_sec, result.t0.tv_nsec);
-        }
-
-        // Sleep until T0 using original clock_nanosleep (bypass hook to avoid recursion)
-        DEBUG_LOG("Phase alignment: sleeping until T0=%ld.%09ld\n",
-                result.t0.tv_sec, result.t0.tv_nsec);
-
-        int ret = original_clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &result.t0, NULL);
-        if (ret != 0) {
-            if (ret == EINTR) {
-                DEBUG_LOG("WARNING: Phase alignment interrupted\n");
-            } else {
-                CRITICAL_LOG("WARNING: Phase alignment sleep failed: %s\n", strerror(ret));
-            }
-        } else {
-            DEBUG_LOG("Phase alignment complete\n");
-        }
-
-        // Return after first alignment (don't call original again)
-        return ret;
+        DEBUG_LOG("Committed task=%s generation=%u shift=%ld ns\n",
+                  task_name, applied_generation, release_shift_ns);
+    } else {
+        CRITICAL_LOG("WARNING: T0 sleep failed for %s: %s; state not committed\n",
+                     task_name, strerror(ret));
     }
-
-call_original:
-    // Apply the stored release-grid shift after the first alignment.
-    if (phase_aligned && (flags & TIMER_ABSTIME) && release_shift_ns != 0 && request != NULL) {
-        struct timespec adjusted_request;
-        phase_time_shift_ns(request, release_shift_ns, &adjusted_request);
-
-        DEBUG_LOG("Applying release shift: %ld.%09ld -> %ld.%09ld (shift=%ld ns)\n",
-                request->tv_sec, request->tv_nsec,
-                adjusted_request.tv_sec, adjusted_request.tv_nsec,
-                release_shift_ns);
-
-        // Call original with adjusted time
-        return original_clock_nanosleep(clock_id, flags, &adjusted_request, remain);
-    }
-
-    // Call original clock_nanosleep with original parameters
-    return original_clock_nanosleep(clock_id, flags, request, remain);
+    return ret;
 }

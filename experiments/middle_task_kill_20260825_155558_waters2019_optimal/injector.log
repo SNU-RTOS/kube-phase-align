@@ -1,0 +1,4 @@
+run=1 pod=planner-74f77964b9-c8mzf uid=db1f0622-fc7d-4f46-9ee6-7d2e0e989a59 Available; waiting 15s
+run=1 killed_pid=2975006 restartCount=0->1 same_pod_uid=true
+run=2 pod=planner-74f77964b9-vrlg5 uid=5b4c3e91-9cab-4bbd-a6c1-5ea66995d6f6 Available; waiting 15s
+run=2 killed_pid=3010235 restartCount=0->1 same_pod_uid=true

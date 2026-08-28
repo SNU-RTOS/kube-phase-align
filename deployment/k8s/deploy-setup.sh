@@ -123,7 +123,8 @@ fi
 mkdir -p \
     "$PROJECT_ROOT/benchmark/config" \
     "$PROJECT_ROOT/logs/k8s" \
-    /dev/shm/rtacc
+    /dev/shm/rtacc \
+    /dev/shm/rtacc-phase
 
 # Step 1: Create namespace
 echo "Step 1: Creating namespace '$NAMESPACE'..."

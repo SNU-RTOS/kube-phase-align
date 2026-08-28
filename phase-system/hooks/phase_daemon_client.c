@@ -12,10 +12,10 @@
 #include <sys/un.h>
 
 // Phase daemon socket path (can be overridden by PHASE_DAEMON_SOCKET env var)
-#define PHASE_DAEMON_SOCKET_DEFAULT "/dev/shm/rtacc/phase-daemon.sock"
+#define PHASE_DAEMON_SOCKET_DEFAULT "/run/rtacc-phase/phase-daemon.sock"
 
 // Retry configuration
-#define MAX_RETRIES 3
+#define MAX_RETRIES 1
 #define RETRY_DELAY_MS 100
 
 // Protocol structures (must match phase daemon Go implementation)
@@ -28,7 +28,7 @@ struct PhaseDaemonResponse {
     uint64_t tv_sec;    // Absolute time (seconds)
     uint64_t tv_nsec;   // Absolute time (nanoseconds, 0-999999999)
     int32_t status;     // 0=success, -1=error
-    uint32_t reserved;  // Alignment padding
+    uint32_t generation; // Cache generation that served this response
     uint64_t phase;     // Phase in nanoseconds
 };
 #pragma pack(pop)
@@ -82,8 +82,10 @@ int phase_daemon_query(const char *task_name,
         strncpy(request.task_name, task_name, sizeof(request.task_name) - 1);
 
         // Send request
-        if (send(sock, &request, sizeof(request), 0) < 0) {
-            DEBUG_LOG("Failed to send request: %s\n", strerror(errno));
+        ssize_t bytes_sent = send(sock, &request, sizeof(request), 0);
+        if (bytes_sent != (ssize_t)sizeof(request)) {
+            DEBUG_LOG("Failed to send complete request: %zd/%zu bytes (%s)\n",
+                    bytes_sent, sizeof(request), strerror(errno));
             close(sock);
             goto retry;
         }
@@ -92,7 +94,7 @@ int phase_daemon_query(const char *task_name,
         struct PhaseDaemonResponse response;
         memset(&response, 0, sizeof(response));
 
-        ssize_t bytes_received = recv(sock, &response, sizeof(response), 0);
+        ssize_t bytes_received = recv(sock, &response, sizeof(response), MSG_WAITALL);
         close(sock);
 
         if (bytes_received != sizeof(response)) {
@@ -117,10 +119,12 @@ int phase_daemon_query(const char *task_name,
         result->t0.tv_sec = (time_t)response.tv_sec;
         result->t0.tv_nsec = (long)response.tv_nsec;
         result->phase_ns = response.phase;
+        result->generation = response.generation;
         result->status = 0;
 
-        DEBUG_LOG("Received T0 from daemon: %ld.%09ld, Phase: %lu ns\n",
-                result->t0.tv_sec, result->t0.tv_nsec, result->phase_ns);
+        DEBUG_LOG("Received T0: %ld.%09ld, phase=%lu ns, generation=%u\n",
+                result->t0.tv_sec, result->t0.tv_nsec,
+                result->phase_ns, result->generation);
         return 0;
 
     retry:

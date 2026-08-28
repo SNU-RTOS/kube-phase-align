@@ -13,6 +13,9 @@ CFLAGS := -O2 -Wall -Wextra -std=c11 -I.
 CLIENT_SRC := phase_daemon_client.c
 CLIENT_HDR := phase_daemon_client.h
 CLIENT_OBJ := phase_daemon_client.o
+CONTROL_SRC := phase_control.c
+CONTROL_HDR := phase_control.h
+CONTROL_OBJ := phase_control.o
 
 HOOK_LIB := libphase_hook.so
 HOOK_SRC := libphase_hook.c
@@ -34,11 +37,14 @@ hook: $(HOOK_LIB)
 $(CLIENT_OBJ): $(CLIENT_SRC) $(CLIENT_HDR)
 	$(CC) $(CFLAGS) -fPIC -c $(CLIENT_SRC) -o $(CLIENT_OBJ)
 
-$(HOOK_OBJ): $(HOOK_SRC) $(CLIENT_HDR)
+$(CONTROL_OBJ): $(CONTROL_SRC) $(CONTROL_HDR) $(CLIENT_HDR)
+	$(CC) $(CFLAGS) -fPIC -c $(CONTROL_SRC) -o $(CONTROL_OBJ)
+
+$(HOOK_OBJ): $(HOOK_SRC) $(CLIENT_HDR) $(CONTROL_HDR)
 	$(CC) $(CFLAGS) -fPIC -c $(HOOK_SRC) -o $(HOOK_OBJ)
 
-$(HOOK_LIB): $(CLIENT_OBJ) $(HOOK_OBJ)
-	$(CC) $(HOOK_LDFLAGS) -o $(HOOK_LIB) $(CLIENT_OBJ) $(HOOK_OBJ)
+$(HOOK_LIB): $(CLIENT_OBJ) $(CONTROL_OBJ) $(HOOK_OBJ)
+	$(CC) $(HOOK_LDFLAGS) -o $(HOOK_LIB) $(CLIENT_OBJ) $(CONTROL_OBJ) $(HOOK_OBJ)
 
 # Explicit legacy target, retained for comparison-experiment reproducibility.
 legacy: legacy-oci-hook

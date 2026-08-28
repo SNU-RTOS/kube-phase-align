@@ -1,0 +1,20 @@
+run=1 pod=planner-74f77964b9-xnpzg uid=d285b02e-70c1-4747-ba0b-f8c9f2661100 Available; waiting 15s
+run=1 killed_pid=2239467 restartCount=0->1 same_pod_uid=true
+run=2 pod=planner-74f77964b9-vrhbx uid=ab3df4e2-618f-4175-8abb-43e3d179474f Available; waiting 15s
+run=2 killed_pid=2274106 restartCount=0->1 same_pod_uid=true
+run=3 pod=planner-74f77964b9-mcpwv uid=b4496436-e8b5-4c6e-b9ad-a15c21297f6e Available; waiting 15s
+run=3 killed_pid=2311375 restartCount=0->1 same_pod_uid=true
+run=4 pod=planner-74f77964b9-7xnkf uid=202c8f7b-65b0-4197-af58-489da859b10d Available; waiting 15s
+run=4 killed_pid=2349178 restartCount=0->1 same_pod_uid=true
+run=5 pod=planner-74f77964b9-8ns5k uid=77a7a119-b13d-47b7-a07d-7d562e88bbcf Available; waiting 15s
+run=5 killed_pid=2386900 restartCount=0->1 same_pod_uid=true
+run=6 pod=planner-74f77964b9-vctdb uid=c7a169bd-8c8e-4104-b6f9-83f2455299b0 Available; waiting 15s
+run=6 killed_pid=2424879 restartCount=0->1 same_pod_uid=true
+run=7 pod=planner-74f77964b9-7jnvh uid=8c7c7fcd-06a5-48d3-ba77-990312d583a0 Available; waiting 15s
+run=7 killed_pid=2463609 restartCount=0->1 same_pod_uid=true
+run=8 pod=planner-74f77964b9-tgrdx uid=71d5d058-0ae0-4ffb-bba4-800bb060ffc1 Available; waiting 15s
+run=8 killed_pid=2499842 restartCount=0->1 same_pod_uid=true
+run=9 pod=planner-74f77964b9-5cmjv uid=71f19c14-76ab-41d3-a58a-fd4d47257304 Available; waiting 15s
+run=9 killed_pid=2537165 restartCount=0->1 same_pod_uid=true
+run=10 pod=planner-74f77964b9-swsqv uid=8a0d4fcd-b788-4631-aa54-08bc89d3ede5 Available; waiting 15s
+run=10 killed_pid=2574422 restartCount=0->1 same_pod_uid=true

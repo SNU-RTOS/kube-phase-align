@@ -24,12 +24,11 @@ spec:
         command: ["/usr/local/bin/phase-daemon"]
         args:
         - "-namespace=rtacc"
-        - "-socket=/dev/shm/rtacc/phase-daemon.sock"
+        - "-socket=/run/rtacc-phase/phase-daemon.sock"
+        - "-control=/run/rtacc-phase/control.v1"
         volumeMounts:
-        - name: shm
-          mountPath: /dev/shm/rtacc
-        - name: phase-hook
-          mountPath: /opt/nri/
+        - name: phase-control
+          mountPath: /run/rtacc-phase
         securityContext:
           privileged: false
           capabilities:
@@ -37,11 +36,7 @@ spec:
               - SYS_NICE
           runAsUser: 0
       volumes:
-      - name: shm
+      - name: phase-control
         hostPath:
-          path: /dev/shm/rtacc
-          type: DirectoryOrCreate
-      - name: phase-hook
-        hostPath:
-          path: /opt/nri/
+          path: /dev/shm/rtacc-phase
           type: DirectoryOrCreate

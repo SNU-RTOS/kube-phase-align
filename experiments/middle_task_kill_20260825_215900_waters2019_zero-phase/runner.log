@@ -1,0 +1,1306 @@
+[INFO] ========================================
+[INFO] K8s Experiment Runner
+[INFO] ========================================
+[INFO] Benchmark: waters2019
+[INFO] Mode: zero-phase
+[INFO] Hook Mode: ld-preload
+[INFO] Architecture: aadp
+[INFO] Task profile: full
+[INFO] Scheduler: fifo
+[INFO] Phase preset: zero-phase
+[INFO] Phase config: /home/root/kube-phase-align/benchmark/config/benchmarks/waters2019/phases/zero-phase.yaml
+[INFO] Scenarios: 1
+[INFO] Runs per scenario: 10
+[INFO] Execution time per run: 35s
+[INFO] Task image: ghcr.io/snu-rtos/rtacc:fdf3715
+[INFO] Logger image: ghcr.io/snu-rtos/rtacc:logger-fdf3715
+[INFO] 
+[INFO] Configuration:
+[INFO]   - NRI Plugin: Enabled
+[INFO]   - Phase Daemon: Enabled
+[INFO]   - Phases: 0 (zero-phase test)
+[INFO]   - Hook Mode: ld-preload
+[INFO] Results directory: /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full
+[INFO] ========================================
+
+[✓] Using current-commit images: ghcr.io/snu-rtos/rtacc:fdf3715, ghcr.io/snu-rtos/rtacc:logger-fdf3715
+[INFO] ========================================
+[INFO] Scenario 1: Quick Deployment
+[INFO] ========================================
+[INFO] Setting up K8s infrastructure...
+[INFO] Step 1: Setting up environment for aadp...
+[INFO] Setting up environment for architecture: aadp
+[INFO] Skipping host RT/CPU setup (K8s experiment does not require sudo)
+[INFO] Step 2: Calling deploy-setup.sh for base infrastructure (mode: zero-phase)...
+[INFO]   Mode: zero-phase (NRI plugin enabled, phase daemon enabled with zero phases)
+===========================================
+  rtacc Kubernetes Infrastructure Setup
+===========================================
+
+PROJECT_ROOT: /home/root/kube-phase-align
+Phase Daemon: enabled
+NRI Plugin: enabled
+Reset rtacc infrastructure: true
+Phase config: /home/root/kube-phase-align/benchmark/config/benchmarks/waters2019/phases/zero-phase.yaml
+NRI image: ghcr.io/snu-rtos/rtacc:nri-fdf3715
+Phase Daemon image: ghcr.io/snu-rtos/rtacc:phase-daemon-fdf3715
+
+Checking cluster connectivity...
+[✓] Connected to cluster: default
+
+Resetting rtacc-owned Kubernetes resources...
+namespace "rtacc" deleted
+persistentvolume "rtacc-config-pv" deleted
+persistentvolume "rtacc-logs-pv" deleted
+persistentvolume "rtacc-shm-pv" deleted
+clusterrole.rbac.authorization.k8s.io "phase-daemon-role" deleted
+clusterrolebinding.rbac.authorization.k8s.io "phase-daemon-rolebinding" deleted
+[✓] rtacc-owned Kubernetes resources reset
+
+Step 1: Creating namespace 'rtacc'...
+namespace/rtacc created
+
+Step 2: Creating PersistentVolume for config...
+Note: PersistentVolume hostPath configured with PROJECT_ROOT=/home/root/kube-phase-align
+persistentvolume/rtacc-config-pv created
+
+Step 3: Creating PersistentVolumeClaim...
+persistentvolumeclaim/rtacc-config-pvc created
+
+Step 4: Creating ConfigMap with global environment...
+configmap/global-env created
+
+Step 5: Creating PersistentVolume for logs...
+Note: PersistentVolume hostPath configured with PROJECT_ROOT=/home/root/kube-phase-align
+persistentvolume/rtacc-logs-pv created
+
+Step 6: Creating PersistentVolumeClaim for logs...
+persistentvolumeclaim/rtacc-logs-pvc created
+
+Step 7: Creating logger service...
+service/logger-service created
+
+Step 7.5: Creating PV for shm...
+Checking for Released PVs and cleaning up claimRef...
+persistentvolume/rtacc-shm-pv created
+persistentvolumeclaim/rtacc-shm-pvc created
+
+Step 8: Deploying NRI Plugin...
+configmap/nri-phase-hook-config created
+daemonset.apps/nri-phase-hook created
+[✓] NRI Plugin DaemonSet deployed
+
+Step 9: Logger deployment deferred until task execution...
+
+Step 10: Deploying Phase Daemon...
+  Creating Phase Daemon RBAC...
+serviceaccount/phase-daemon created
+clusterrole.rbac.authorization.k8s.io/phase-daemon-role created
+clusterrolebinding.rbac.authorization.k8s.io/phase-daemon-rolebinding created
+  Creating Phases ConfigMap...
+configmap/task-phases created
+  Creating Phase Daemon DaemonSet...
+daemonset.apps/phase-daemon created
+  Waiting for Phase Daemon DaemonSet...
+daemon set "phase-daemon" successfully rolled out
+
+===========================================
+  Infrastructure Setup Complete
+===========================================
+
+Namespace and infrastructure ready.
+Phase Daemon: deployed
+NRI Plugin: deployed
+Next, run: ./deploy-pods.sh
+
+[INFO] Step 3: Applying phase configuration: /home/root/kube-phase-align/benchmark/config/benchmarks/waters2019/phases/zero-phase.yaml
+configmap/task-phases unchanged
+[INFO] Step 3.1: Using zero-phase preset (all phases zero)
+[INFO] Step 3.5: Setting hook mode to ld-preload...
+configmap/nri-phase-hook-config configured
+[✓] Hook mode set to ld-preload
+[INFO] Restarting NRI plugin DaemonSet...
+daemonset.apps/nri-phase-hook restarted
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 out of 1 new pods have been updated...
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 out of 1 new pods have been updated...
+Waiting for daemon set "nri-phase-hook" rollout to finish: 0 of 1 updated pods are available...
+daemon set "nri-phase-hook" successfully rolled out
+[✓] NRI plugin DaemonSet restarted
+[INFO] Step 4: Updating ConfigMap with ARCH value...
+[INFO] Updating ConfigMap with ARCH=aadp and SCHED_TYPE=fifo
+configmap/global-env configured
+[✓] ConfigMap updated with ARCH: aadp
+[✓] Infrastructure setup complete
+[INFO] ========================================
+[INFO] Scenario 1 - Run 1/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE   IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-r6sht   1/1     Running   0          4s    10.42.0.218       ava    <none>           <none>
+dasm-796687fb58-6zfsb            1/1     Running   0          3s    10.42.0.221       ava    <none>           <none>
+detection-588c58b795-smljl       1/1     Running   0          4s    10.42.0.213       ava    <none>           <none>
+ekf-76bbf96bbd-xp7dc             1/1     Running   0          3s    10.42.0.219       ava    <none>           <none>
+lane-55d67d4ffd-xgcsd            1/1     Running   0          4s    10.42.0.215       ava    <none>           <none>
+lidar-grabber-66c8d76657-txltm   1/1     Running   0          4s    10.42.0.216       ava    <none>           <none>
+localization-f574cdd78-ngsn5     1/1     Running   0          4s    10.42.0.217       ava    <none>           <none>
+logger-868486f96f-2npdp          1/1     Running   0          6s    10.42.0.212       ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          11s   192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          15s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-9n778         1/1     Running   0          3s    10.42.0.220       ava    <none>           <none>
+sfm-5b9556f587-r6knt             1/1     Running   0          4s    10.42.0.214       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 1...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_1
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=12.3 phase_max_error_us=28
+PASS: sfm samples=1155 phase_avg_error_us=8.1 phase_max_error_us=184
+PASS: lane samples=577 phase_avg_error_us=8.7 phase_max_error_us=59
+PASS: lidar-grabber samples=1153 phase_avg_error_us=7.8 phase_max_error_us=164
+PASS: canbus-polling samples=3774 phase_avg_error_us=7.1 phase_max_error_us=192
+PASS: localization samples=95 phase_avg_error_us=13.4 phase_max_error_us=37
+PASS: ekf samples=2507 phase_avg_error_us=6.4 phase_max_error_us=140
+PASS: planner samples=2432 phase_avg_error_us=6.3 phase_max_error_us=199
+PASS: dasm samples=7454 phase_avg_error_us=5.5 phase_max_error_us=200
+
+E2E latency files
+PASS: chain=1 samples=7455 min_us=46756.000 avg_us=275714.380 max_us=1126925.000
+PASS: chain=2 samples=7455 min_us=50758.000 avg_us=263658.460 max_us=1130927.000
+PASS: chain=3 samples=7455 min_us=16731.000 avg_us=47612.912 max_us=928925.000
+PASS: chain=4 samples=7455 min_us=16749.000 avg_us=63720.527 max_us=928916.000
+PASS: chain=5 samples=7455 min_us=20745.000 avg_us=131908.514 max_us=920914.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 1 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_1/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 2/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE   IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-jtsdd   1/1     Running   0          4s    10.42.0.227       ava    <none>           <none>
+dasm-796687fb58-zh6tf            1/1     Running   0          3s    10.42.0.231       ava    <none>           <none>
+detection-588c58b795-6td2g       1/1     Running   0          4s    10.42.0.223       ava    <none>           <none>
+ekf-76bbf96bbd-6nvn7             1/1     Running   0          3s    10.42.0.229       ava    <none>           <none>
+lane-55d67d4ffd-d2dhk            1/1     Running   0          4s    10.42.0.225       ava    <none>           <none>
+lidar-grabber-66c8d76657-6zczl   1/1     Running   0          4s    10.42.0.226       ava    <none>           <none>
+localization-f574cdd78-wjjx9     1/1     Running   0          4s    10.42.0.228       ava    <none>           <none>
+logger-868486f96f-nm657          1/1     Running   0          6s    10.42.0.222       ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          70s   192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          74s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-kh79k         1/1     Running   0          3s    10.42.0.230       ava    <none>           <none>
+sfm-5b9556f587-5jvvp             1/1     Running   0          4s    10.42.0.224       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 2...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_2
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=14.6 phase_max_error_us=151
+PASS: sfm samples=1155 phase_avg_error_us=7.5 phase_max_error_us=127
+PASS: lane samples=573 phase_avg_error_us=8.9 phase_max_error_us=36
+PASS: lidar-grabber samples=1145 phase_avg_error_us=7.5 phase_max_error_us=88
+PASS: canbus-polling samples=3773 phase_avg_error_us=6.8 phase_max_error_us=154
+PASS: localization samples=94 phase_avg_error_us=13.7 phase_max_error_us=34
+PASS: ekf samples=2512 phase_avg_error_us=6.6 phase_max_error_us=149
+PASS: planner samples=2459 phase_avg_error_us=6.2 phase_max_error_us=148
+PASS: dasm samples=7426 phase_avg_error_us=5.5 phase_max_error_us=220
+
+E2E latency files
+PASS: chain=1 samples=7426 min_us=46925.000 avg_us=271213.845 max_us=929931.000
+PASS: chain=2 samples=7427 min_us=50756.000 avg_us=259042.279 max_us=910932.000
+PASS: chain=3 samples=7427 min_us=10751.000 avg_us=43423.049 max_us=731930.000
+PASS: chain=4 samples=7427 min_us=16747.000 avg_us=60234.900 max_us=764926.000
+PASS: chain=5 samples=7427 min_us=20746.000 avg_us=131625.154 max_us=900924.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 2 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_2/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 3/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-nk77w   1/1     Running   0          4s      10.42.0.236       ava    <none>           <none>
+dasm-796687fb58-xj94c            1/1     Running   0          3s      10.42.0.241       ava    <none>           <none>
+detection-588c58b795-d2rng       1/1     Running   0          4s      10.42.0.233       ava    <none>           <none>
+ekf-76bbf96bbd-rnzzt             1/1     Running   0          3s      10.42.0.239       ava    <none>           <none>
+lane-55d67d4ffd-5wkdr            1/1     Running   0          4s      10.42.0.235       ava    <none>           <none>
+lidar-grabber-66c8d76657-bkkzb   1/1     Running   0          4s      10.42.0.238       ava    <none>           <none>
+localization-f574cdd78-zs64p     1/1     Running   0          4s      10.42.0.237       ava    <none>           <none>
+logger-868486f96f-bs6t8          1/1     Running   0          7s      10.42.0.232       ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          2m9s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          2m13s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-q7t2n         1/1     Running   0          3s      10.42.0.240       ava    <none>           <none>
+sfm-5b9556f587-kklwh             1/1     Running   0          4s      10.42.0.234       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 3...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_3
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=13.8 phase_max_error_us=32
+PASS: sfm samples=1156 phase_avg_error_us=7.5 phase_max_error_us=31
+PASS: lane samples=578 phase_avg_error_us=8.7 phase_max_error_us=51
+PASS: lidar-grabber samples=1144 phase_avg_error_us=7.4 phase_max_error_us=32
+PASS: canbus-polling samples=3808 phase_avg_error_us=6.7 phase_max_error_us=193
+PASS: localization samples=95 phase_avg_error_us=13.8 phase_max_error_us=26
+PASS: ekf samples=2508 phase_avg_error_us=6.4 phase_max_error_us=125
+PASS: planner samples=2445 phase_avg_error_us=5.9 phase_max_error_us=159
+PASS: dasm samples=7497 phase_avg_error_us=5.7 phase_max_error_us=193
+
+E2E latency files
+PASS: chain=1 samples=7497 min_us=46931.000 avg_us=280280.344 max_us=1328755.000
+PASS: chain=2 samples=7498 min_us=50759.000 avg_us=268553.731 max_us=1315757.000
+PASS: chain=3 samples=7498 min_us=13937.000 avg_us=46872.766 max_us=899754.000
+PASS: chain=4 samples=7498 min_us=16749.000 avg_us=63006.236 max_us=899749.000
+PASS: chain=5 samples=7498 min_us=20743.000 avg_us=131738.469 max_us=905743.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 3 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_3/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 4/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-9jtpc   1/1     Running   0          3s      10.42.0.245       ava    <none>           <none>
+dasm-796687fb58-7ttv5            1/1     Running   0          2s      10.42.0.251       ava    <none>           <none>
+detection-588c58b795-cd4v7       1/1     Running   0          3s      10.42.0.243       ava    <none>           <none>
+ekf-76bbf96bbd-cxnpb             1/1     Running   0          3s      10.42.0.249       ava    <none>           <none>
+lane-55d67d4ffd-z5wtc            1/1     Running   0          3s      10.42.0.247       ava    <none>           <none>
+lidar-grabber-66c8d76657-4xqmn   1/1     Running   0          3s      10.42.0.248       ava    <none>           <none>
+localization-f574cdd78-djtqg     1/1     Running   0          3s      10.42.0.246       ava    <none>           <none>
+logger-868486f96f-9vlpf          1/1     Running   0          6s      10.42.0.242       ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          3m8s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          3m12s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-fg6hr         1/1     Running   0          2s      10.42.0.250       ava    <none>           <none>
+sfm-5b9556f587-2v5hh             1/1     Running   0          3s      10.42.0.244       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 4...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_4
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=13.4 phase_max_error_us=27
+PASS: sfm samples=1156 phase_avg_error_us=7.9 phase_max_error_us=117
+PASS: lane samples=573 phase_avg_error_us=9.6 phase_max_error_us=81
+PASS: lidar-grabber samples=1144 phase_avg_error_us=7.9 phase_max_error_us=126
+PASS: canbus-polling samples=3806 phase_avg_error_us=6.8 phase_max_error_us=107
+PASS: localization samples=94 phase_avg_error_us=14.8 phase_max_error_us=96
+PASS: ekf samples=2510 phase_avg_error_us=6.4 phase_max_error_us=197
+PASS: planner samples=2427 phase_avg_error_us=6.4 phase_max_error_us=190
+PASS: dasm samples=7491 phase_avg_error_us=5.5 phase_max_error_us=174
+
+E2E latency files
+PASS: chain=1 samples=7491 min_us=46945.000 avg_us=287247.817 max_us=1541757.000
+PASS: chain=2 samples=7491 min_us=50752.000 avg_us=275211.070 max_us=1535760.000
+PASS: chain=3 samples=7492 min_us=16644.000 avg_us=54366.753 max_us=1178758.000
+PASS: chain=4 samples=7492 min_us=16749.000 avg_us=71371.748 max_us=1211761.000
+PASS: chain=5 samples=7492 min_us=20746.000 avg_us=142765.123 max_us=1325749.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 4 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_4/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 5/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-hcxkv   1/1     Running   0          3s      10.42.0.4         ava    <none>           <none>
+dasm-796687fb58-7n8cn            1/1     Running   0          2s      10.42.0.8         ava    <none>           <none>
+detection-588c58b795-zslvl       1/1     Running   0          3s      10.42.0.253       ava    <none>           <none>
+ekf-76bbf96bbd-7kw8k             1/1     Running   0          3s      10.42.0.6         ava    <none>           <none>
+lane-55d67d4ffd-z7xts            1/1     Running   0          3s      10.42.0.2         ava    <none>           <none>
+lidar-grabber-66c8d76657-vzcxh   1/1     Running   0          3s      10.42.0.3         ava    <none>           <none>
+localization-f574cdd78-mlj5k     1/1     Running   0          3s      10.42.0.5         ava    <none>           <none>
+logger-868486f96f-k8vrc          1/1     Running   0          6s      10.42.0.252       ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          4m7s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          4m11s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-6nlcs         1/1     Running   0          3s      10.42.0.7         ava    <none>           <none>
+sfm-5b9556f587-s9p5f             1/1     Running   0          3s      10.42.0.254       ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 5...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_5
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+/home/root/kube-phase-align/experiments/k8s/verify_k8s_run.sh: line 209: /proc/2345424/cmdline: No such file or directory
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=190 phase_avg_error_us=12.8 phase_max_error_us=34
+PASS: sfm samples=1154 phase_avg_error_us=7.3 phase_max_error_us=79
+PASS: lane samples=576 phase_avg_error_us=8.8 phase_max_error_us=37
+PASS: lidar-grabber samples=1142 phase_avg_error_us=7.6 phase_max_error_us=65
+PASS: canbus-polling samples=3772 phase_avg_error_us=6.8 phase_max_error_us=86
+PASS: localization samples=94 phase_avg_error_us=14.8 phase_max_error_us=26
+PASS: ekf samples=2510 phase_avg_error_us=6.6 phase_max_error_us=189
+PASS: planner samples=2429 phase_avg_error_us=6.6 phase_max_error_us=206
+PASS: dasm samples=7448 phase_avg_error_us=5.5 phase_max_error_us=181
+
+E2E latency files
+PASS: chain=1 samples=7448 min_us=46861.000 avg_us=275595.301 max_us=1143762.000
+PASS: chain=2 samples=7448 min_us=50755.000 avg_us=263783.913 max_us=1135759.000
+PASS: chain=3 samples=7448 min_us=16747.000 avg_us=48818.293 max_us=978760.000
+PASS: chain=4 samples=7449 min_us=16743.000 avg_us=65728.516 max_us=1011754.000
+PASS: chain=5 samples=7449 min_us=20745.000 avg_us=136886.378 max_us=1125748.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 5 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_5/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 6/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-gdx67   1/1     Running   0          3s      10.42.0.13        ava    <none>           <none>
+dasm-796687fb58-lbr5j            1/1     Running   0          2s      10.42.0.18        ava    <none>           <none>
+detection-588c58b795-2hkgb       1/1     Running   0          3s      10.42.0.10        ava    <none>           <none>
+ekf-76bbf96bbd-cv68z             1/1     Running   0          3s      10.42.0.16        ava    <none>           <none>
+lane-55d67d4ffd-cq2dj            1/1     Running   0          3s      10.42.0.11        ava    <none>           <none>
+lidar-grabber-66c8d76657-ns4vf   1/1     Running   0          3s      10.42.0.12        ava    <none>           <none>
+localization-f574cdd78-hr7nv     1/1     Running   0          3s      10.42.0.15        ava    <none>           <none>
+logger-868486f96f-szfph          1/1     Running   0          6s      10.42.0.9         ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          5m6s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          5m10s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-tj7bw         1/1     Running   0          3s      10.42.0.17        ava    <none>           <none>
+sfm-5b9556f587-t92bx             1/1     Running   0          3s      10.42.0.14        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 6...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_6
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=190 phase_avg_error_us=13.1 phase_max_error_us=85
+PASS: sfm samples=1145 phase_avg_error_us=7.7 phase_max_error_us=38
+PASS: lane samples=577 phase_avg_error_us=9.2 phase_max_error_us=73
+PASS: lidar-grabber samples=1153 phase_avg_error_us=7.5 phase_max_error_us=64
+PASS: canbus-polling samples=3804 phase_avg_error_us=6.7 phase_max_error_us=167
+PASS: localization samples=94 phase_avg_error_us=13.6 phase_max_error_us=25
+PASS: ekf samples=2511 phase_avg_error_us=6.5 phase_max_error_us=177
+PASS: planner samples=2467 phase_avg_error_us=6.4 phase_max_error_us=180
+PASS: dasm samples=7445 phase_avg_error_us=5.6 phase_max_error_us=193
+
+E2E latency files
+PASS: chain=1 samples=7445 min_us=46773.000 avg_us=266066.146 max_us=522757.000
+PASS: chain=2 samples=7445 min_us=50755.000 avg_us=254057.005 max_us=520759.000
+PASS: chain=3 samples=7445 min_us=16747.000 avg_us=38257.398 max_us=357752.000
+PASS: chain=4 samples=7446 min_us=16746.000 avg_us=54902.211 max_us=390746.000
+PASS: chain=5 samples=7446 min_us=20744.000 avg_us=125427.109 max_us=510730.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 6 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_6/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 7/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-nl6jm   1/1     Running   0          3s      10.42.0.23        ava    <none>           <none>
+dasm-796687fb58-67pm4            1/1     Running   0          3s      10.42.0.28        ava    <none>           <none>
+detection-588c58b795-qphnp       1/1     Running   0          4s      10.42.0.20        ava    <none>           <none>
+ekf-76bbf96bbd-b5k6d             1/1     Running   0          3s      10.42.0.26        ava    <none>           <none>
+lane-55d67d4ffd-vfmxr            1/1     Running   0          4s      10.42.0.21        ava    <none>           <none>
+lidar-grabber-66c8d76657-sr4l9   1/1     Running   0          4s      10.42.0.22        ava    <none>           <none>
+localization-f574cdd78-d9gdf     1/1     Running   0          3s      10.42.0.24        ava    <none>           <none>
+logger-868486f96f-wpmsx          1/1     Running   0          6s      10.42.0.19        ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          6m7s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          6m11s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-mmm4g         1/1     Running   0          3s      10.42.0.27        ava    <none>           <none>
+sfm-5b9556f587-74qxm             1/1     Running   0          4s      10.42.0.25        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 7...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_7
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=12.6 phase_max_error_us=23
+PASS: sfm samples=1148 phase_avg_error_us=7.2 phase_max_error_us=122
+PASS: lane samples=578 phase_avg_error_us=9.0 phase_max_error_us=37
+PASS: lidar-grabber samples=1154 phase_avg_error_us=7.5 phase_max_error_us=113
+PASS: canbus-polling samples=3807 phase_avg_error_us=6.7 phase_max_error_us=204
+PASS: localization samples=95 phase_avg_error_us=13.2 phase_max_error_us=22
+PASS: ekf samples=2515 phase_avg_error_us=6.3 phase_max_error_us=73
+PASS: planner samples=2448 phase_avg_error_us=6.1 phase_max_error_us=115
+PASS: dasm samples=7461 phase_avg_error_us=5.5 phase_max_error_us=175
+
+E2E latency files
+PASS: chain=1 samples=7461 min_us=46900.000 avg_us=271897.599 max_us=931756.000
+PASS: chain=2 samples=7461 min_us=50756.000 avg_us=259809.430 max_us=935757.000
+PASS: chain=3 samples=7461 min_us=12907.000 avg_us=46130.032 max_us=865754.000
+PASS: chain=4 samples=7462 min_us=16753.000 avg_us=62257.983 max_us=865749.000
+PASS: chain=5 samples=7462 min_us=20745.000 avg_us=132166.446 max_us=925744.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 7 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_7/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 8/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-6sfgx   1/1     Running   0          3s      10.42.0.33        ava    <none>           <none>
+dasm-796687fb58-2ktkq            1/1     Running   0          2s      10.42.0.38        ava    <none>           <none>
+detection-588c58b795-xr4d4       1/1     Running   0          3s      10.42.0.30        ava    <none>           <none>
+ekf-76bbf96bbd-ntxh2             1/1     Running   0          3s      10.42.0.36        ava    <none>           <none>
+lane-55d67d4ffd-w5q6r            1/1     Running   0          3s      10.42.0.35        ava    <none>           <none>
+lidar-grabber-66c8d76657-dw2jd   1/1     Running   0          3s      10.42.0.32        ava    <none>           <none>
+localization-f574cdd78-jbtrk     1/1     Running   0          3s      10.42.0.34        ava    <none>           <none>
+logger-868486f96f-qtjs4          1/1     Running   0          6s      10.42.0.29        ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          7m7s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          7m11s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-8nwm5         1/1     Running   0          3s      10.42.0.37        ava    <none>           <none>
+sfm-5b9556f587-ftgss             1/1     Running   0          3s      10.42.0.31        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 8...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_8
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=12.7 phase_max_error_us=34
+PASS: sfm samples=1157 phase_avg_error_us=7.4 phase_max_error_us=25
+PASS: lane samples=574 phase_avg_error_us=9.0 phase_max_error_us=32
+PASS: lidar-grabber samples=1154 phase_avg_error_us=7.3 phase_max_error_us=33
+PASS: canbus-polling samples=3808 phase_avg_error_us=6.9 phase_max_error_us=71
+PASS: localization samples=95 phase_avg_error_us=14.1 phase_max_error_us=27
+PASS: ekf samples=2508 phase_avg_error_us=6.2 phase_max_error_us=204
+PASS: planner samples=2409 phase_avg_error_us=6.5 phase_max_error_us=224
+PASS: dasm samples=7433 phase_avg_error_us=5.4 phase_max_error_us=182
+
+E2E latency files
+PASS: chain=1 samples=7433 min_us=46929.000 avg_us=276061.973 max_us=1162754.000
+PASS: chain=2 samples=7434 min_us=50760.000 avg_us=264090.516 max_us=1140760.000
+PASS: chain=3 samples=7434 min_us=12936.000 avg_us=52050.419 max_us=1096765.000
+PASS: chain=4 samples=7434 min_us=16747.000 avg_us=68091.550 max_us=1096762.000
+PASS: chain=5 samples=7434 min_us=20746.000 avg_us=137134.201 max_us=1130749.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 8 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_8/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 9/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-9gp6g   1/1     Running   0          4s      10.42.0.42        ava    <none>           <none>
+dasm-796687fb58-5hq72            1/1     Running   0          3s      10.42.0.48        ava    <none>           <none>
+detection-588c58b795-6s8rp       1/1     Running   0          4s      10.42.0.40        ava    <none>           <none>
+ekf-76bbf96bbd-szxkq             1/1     Running   0          3s      10.42.0.46        ava    <none>           <none>
+lane-55d67d4ffd-rrkds            1/1     Running   0          4s      10.42.0.43        ava    <none>           <none>
+lidar-grabber-66c8d76657-bgsgb   1/1     Running   0          4s      10.42.0.45        ava    <none>           <none>
+localization-f574cdd78-w6krq     1/1     Running   0          4s      10.42.0.44        ava    <none>           <none>
+logger-868486f96f-gqt5h          1/1     Running   0          6s      10.42.0.39        ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          8m7s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          8m11s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-kwljc         1/1     Running   0          3s      10.42.0.47        ava    <none>           <none>
+sfm-5b9556f587-794gk             1/1     Running   0          4s      10.42.0.41        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 9...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_9
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=13.5 phase_max_error_us=25
+PASS: sfm samples=1156 phase_avg_error_us=7.5 phase_max_error_us=25
+PASS: lane samples=572 phase_avg_error_us=8.8 phase_max_error_us=21
+PASS: lidar-grabber samples=1144 phase_avg_error_us=7.7 phase_max_error_us=38
+PASS: canbus-polling samples=3803 phase_avg_error_us=6.8 phase_max_error_us=227
+PASS: localization samples=95 phase_avg_error_us=13.7 phase_max_error_us=26
+PASS: ekf samples=2515 phase_avg_error_us=6.5 phase_max_error_us=136
+PASS: planner samples=2468 phase_avg_error_us=6.4 phase_max_error_us=175
+PASS: dasm samples=7375 phase_avg_error_us=5.6 phase_max_error_us=246
+
+E2E latency files
+PASS: chain=1 samples=7375 min_us=46853.000 avg_us=268287.333 max_us=754866.000
+PASS: chain=2 samples=7376 min_us=50757.000 avg_us=256474.442 max_us=750861.000
+PASS: chain=3 samples=7376 min_us=16747.000 avg_us=42070.951 max_us=655863.000
+PASS: chain=4 samples=7376 min_us=16747.000 avg_us=58842.599 max_us=688857.000
+PASS: chain=5 samples=7376 min_us=20744.000 avg_us=128435.388 max_us=740851.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 9 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_9/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 - Run 10/10
+[INFO] ========================================
+[INFO] Clearing logs directory...
+[✓] Logs cleared (phase-daemon.sock preserved)
+[INFO] Deploying logger...
+[INFO] Deploying logger...
+deployment.apps/logger created
+[✓] Logger deployed
+[INFO] Waiting for deployment/logger...
+deployment "logger" successfully rolled out
+[INFO] Deploying 9 task deployments (profile: full)...
+[INFO] Processing 20-detection-deployment.yaml with core 2...
+[INFO] Processing 21-sfm-deployment.yaml with core 3...
+[INFO] Processing 22-lane-deployment.yaml with core 4...
+[INFO] Processing 23-lidar-grabber-deployment.yaml with core 5...
+[INFO] Processing 24-canbus-polling-deployment.yaml with core 6...
+[INFO] Processing 25-localization-deployment.yaml with core 7...
+[INFO] Processing 26-ekf-deployment.yaml with core 8...
+[INFO] Processing 27-planner-deployment.yaml with core 9...
+[INFO] Processing 28-dasm-deployment.yaml with core 10...
+[INFO] Applying all task deployments at once...
+deployment.apps/detection created
+deployment.apps/sfm created
+deployment.apps/lane created
+deployment.apps/lidar-grabber created
+deployment.apps/canbus-polling created
+deployment.apps/localization created
+deployment.apps/ekf created
+deployment.apps/planner created
+deployment.apps/dasm created
+[✓] Task deployments applied
+[INFO] Waiting for deployment/detection...
+deployment "detection" successfully rolled out
+[INFO] Waiting for deployment/sfm...
+deployment "sfm" successfully rolled out
+[INFO] Waiting for deployment/lane...
+deployment "lane" successfully rolled out
+[INFO] Waiting for deployment/lidar-grabber...
+deployment "lidar-grabber" successfully rolled out
+[INFO] Waiting for deployment/canbus-polling...
+deployment "canbus-polling" successfully rolled out
+[INFO] Waiting for deployment/localization...
+deployment "localization" successfully rolled out
+[INFO] Waiting for deployment/ekf...
+deployment "ekf" successfully rolled out
+[INFO] Waiting for deployment/planner...
+deployment "planner" successfully rolled out
+[INFO] Waiting for deployment/dasm...
+deployment "dasm" successfully rolled out
+[INFO] Currently running pods:
+NAME                             READY   STATUS    RESTARTS   AGE     IP                NODE   NOMINATED NODE   READINESS GATES
+canbus-polling-584bd5488-phkj5   1/1     Running   0          3s      10.42.0.55        ava    <none>           <none>
+dasm-796687fb58-6ldgd            1/1     Running   0          2s      10.42.0.58        ava    <none>           <none>
+detection-588c58b795-jgcrl       1/1     Running   0          3s      10.42.0.50        ava    <none>           <none>
+ekf-76bbf96bbd-gwg47             1/1     Running   0          3s      10.42.0.56        ava    <none>           <none>
+lane-55d67d4ffd-7rfsv            1/1     Running   0          3s      10.42.0.51        ava    <none>           <none>
+lidar-grabber-66c8d76657-kkck5   1/1     Running   0          3s      10.42.0.54        ava    <none>           <none>
+localization-f574cdd78-dc26j     1/1     Running   0          3s      10.42.0.53        ava    <none>           <none>
+logger-868486f96f-bjcwl          1/1     Running   0          6s      10.42.0.49        ava    <none>           <none>
+nri-phase-hook-clj49             2/2     Running   0          9m7s    192.168.196.111   ava    <none>           <none>
+phase-daemon-fnn6t               1/1     Running   0          9m11s   10.42.0.211       ava    <none>           <none>
+planner-74f77964b9-4dfq6         1/1     Running   0          2s      10.42.0.57        ava    <none>           <none>
+sfm-5b9556f587-6w5rb             1/1     Running   0          3s      10.42.0.52        ava    <none>           <none>
+[INFO] Running experiment for 35s...
+[INFO] Collecting logs for scenario 1, run 10...
+[✓] Copied 19 files to /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_10
+RTACC K8s run verification
+benchmark=waters2019 profile=full
+mode=zero-phase hook_mode=ld-preload scheduler=fifo
+FAIL: deployment/planner restartCount=1
+PASS: detection policy=SCHED_FIFO core=2 rt_runtime_us=-1
+PASS: sfm policy=SCHED_FIFO core=3 rt_runtime_us=-1
+PASS: lane policy=SCHED_FIFO core=4 rt_runtime_us=-1
+PASS: lidar-grabber policy=SCHED_FIFO core=5 rt_runtime_us=-1
+PASS: canbus-polling policy=SCHED_FIFO core=6 rt_runtime_us=-1
+PASS: localization policy=SCHED_FIFO core=7 rt_runtime_us=-1
+PASS: ekf policy=SCHED_FIFO core=8 rt_runtime_us=-1
+PASS: planner policy=SCHED_FIFO core=9 rt_runtime_us=-1
+PASS: dasm policy=SCHED_FIFO core=10 rt_runtime_us=-1
+PASS: zero-phase values verified as 0 for 9 tasks
+PASS: phase hook injection and daemon requests verified for 9 tasks
+
+LD_PRELOAD release-phase accuracy
+PASS: detection samples=191 phase_avg_error_us=10.5 phase_max_error_us=26
+PASS: sfm samples=1144 phase_avg_error_us=6.3 phase_max_error_us=49
+PASS: lane samples=578 phase_avg_error_us=7.9 phase_max_error_us=182
+PASS: lidar-grabber samples=1142 phase_avg_error_us=7.1 phase_max_error_us=184
+PASS: canbus-polling samples=3771 phase_avg_error_us=6.7 phase_max_error_us=33
+PASS: localization samples=94 phase_avg_error_us=10.7 phase_max_error_us=23
+PASS: ekf samples=2514 phase_avg_error_us=5.7 phase_max_error_us=31
+PASS: planner samples=2462 phase_avg_error_us=5.9 phase_max_error_us=171
+PASS: dasm samples=7450 phase_avg_error_us=5.3 phase_max_error_us=98
+
+E2E latency files
+PASS: chain=1 samples=7451 min_us=46885.000 avg_us=271849.776 max_us=972763.000
+PASS: chain=2 samples=7451 min_us=50857.000 avg_us=260115.622 max_us=975764.000
+PASS: chain=3 samples=7451 min_us=16748.000 avg_us=40816.223 max_us=576761.000
+PASS: chain=4 samples=7451 min_us=16752.000 avg_us=57551.495 max_us=609748.000
+PASS: chain=5 samples=7451 min_us=20742.000 avg_us=125913.075 max_us=565754.000
+
+VERDICT=FAIL failures=1
+[ERROR] Verification failed in run 10 (see /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_10/verification.txt)
+deployment.apps "canbus-polling" deleted
+deployment.apps "dasm" deleted
+deployment.apps "detection" deleted
+deployment.apps "ekf" deleted
+deployment.apps "lane" deleted
+deployment.apps "lidar-grabber" deleted
+deployment.apps "localization" deleted
+deployment.apps "logger" deleted
+deployment.apps "planner" deleted
+deployment.apps "sfm" deleted
+[INFO] ========================================
+[INFO] Scenario 1 Summary
+[INFO] ========================================
+[INFO] Total runs: 10
+[INFO] Successful: 0
+[INFO] Failed: 10
+[INFO] Results in: /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_*
+
+[INFO] ========================================
+[INFO] Final Cleanup (Experiment Resources Only)
+[INFO] ========================================
+[INFO] Deleting benchmark task deployments...
+No resources found
+[✓] Task deployments deleted
+[INFO] Note: Infrastructure resources (PV, PVC, Phase Daemon, namespace) are preserved
+[INFO] To clean up infrastructure, use: /home/root/kube-phase-align/deployment/k8s/undeploy.sh
+[✓] Experiment resources cleaned up
+
+[INFO] ========================================
+[INFO] All Experiments Completed
+[INFO] ========================================
+[INFO] Results directory: /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full
+
+[INFO] Result directories:
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_1
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_10
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_2
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_3
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_4
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_5
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_6
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_7
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_8
+/home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full/scenario1_run_9
+
+[INFO] ========================================
+[INFO] Experiment Summary
+[INFO] ========================================
+[INFO] Experiment directory: /home/root/kube-phase-align/experiments/experiment_20260825_215901_waters2019_zero-phase_ld-preload_zero-phase_aadp_full
+[INFO] Total scenario runs: 10
+
+[✓] Experiment execution completed

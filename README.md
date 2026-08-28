@@ -21,11 +21,13 @@ WATERS 2019 Challenge를 기반으로 C++ task runtime으로 이를 검증했습
 
 ```mermaid
 flowchart LR
-    CM[Phases<br/>ConfigMap] -->|watch| DAEMON[Phase Daemon]
+    CM[Phases<br/>ConfigMap] -->|informer| DAEMON[Phase Daemon]
+    DAEMON -->|publish global generation| CONTROL[control.v1 mmap]
     KUBELET[kubelet / containerd] --> NRI[NRI plugin]
-    NRI -->|mount hook library<br/>set LD_PRELOAD + TASK_NAME| TASK[Periodic task container]
+    NRI -->|mount library/control dir<br/>set LD_PRELOAD + TASK_NAME| TASK[Periodic task container]
     TASK -->|scheduler-generated<br/>first absolute sleep| HOOK[clock_nanosleep interposer]
     HOOK <-->|task name / aligned T0<br/>Unix domain socket| DAEMON
+    HOOK -->|atomic generation load| CONTROL
     HOOK -->|second and later releases<br/>on the phase grid| TASK
 ```
 
@@ -35,6 +37,8 @@ flowchart LR
 3. Interposer은 첫 clock_nanosleep 요청 시 Phase Daemon에서 task의 period와 phase를
    받아 다음 정렬 시각 `T0`를 계산합니다.
 4. FIFO는 이후 absolute sleep에도 같은 release shift를 적용해 phase grid를 유지합니다.
+5. ConfigMap의 semantic phase가 바뀌면 Daemon이 global generation을 올리고, 각
+   Hook은 다음 absolute sleep에서 UDS로 새 T0를 받아 shift를 교체합니다.
 
 이 방식이 요구하는 공통 runtime 계약은 scheduler가 job 경계에서
 `waitNextCycle()`을 호출하는 구조입니다. FIFO scheduler는 매 주기 absolute
@@ -45,8 +49,11 @@ flowchart LR
 Phase Daemon의 현재 기준식은 다음과 같습니다.
 
 ```text
-T0 = ceil(now / period_i) * period_i + phase_i
+T0 = phase_i + (floor((now - phase_i) / period_i) + 1) * period_i
 ```
+
+`now < phase_i`이면 `T0 = phase_i`이며, 항상 현재보다 큰 가장 이른 phase
+grid를 선택합니다.
 
 ## 시스템 구성
 
@@ -465,7 +472,8 @@ chain별 maximum의 표준편차와 범위이며, 제안 방식은 반복 deploy
 | Task label | `type=task`, `app=<task-name>` |
 | FIFO core binding | Pod template annotation `core-id` → NRI OCI cpuset |
 | Deadline prototype | 기본 비활성; 과거 구성과 측정치는 별도 보고서에 보존 |
-| Phase Daemon socket | `/dev/shm/rtacc/phase-daemon.sock` |
+| Phase Daemon socket | `/run/rtacc-phase/phase-daemon.sock` |
+| Dynamic phase generation | `/run/rtacc-phase/control.v1` (host tmpfs: `/dev/shm/rtacc-phase`) |
 | Hook library | `/opt/nri/hooks/libphase_hook.so` |
 | Shared memory | `/dev/shm/rtacc` |
 | Logger | UDP `9999`, CSV output |

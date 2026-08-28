@@ -8,15 +8,16 @@ WORKDIR /build
 
 # Active interposer and shared phase-daemon client.
 COPY hooks/phase_daemon_client.c hooks/phase_daemon_client.h \
-     hooks/libphase_hook.c ./
+     hooks/phase_control.c hooks/phase_control.h hooks/libphase_hook.c ./
 
 # Legacy OCI startContainer hook is retained for comparison experiments.
 COPY hooks/legacy/oci_hook_main.c legacy/oci_hook_main.c
 
 # Build shared library (LD_PRELOAD mode)
 RUN gcc -O2 -Wall -Wextra -std=c11 -fPIC -c phase_daemon_client.c -o phase_daemon_client.o && \
+    gcc -O2 -Wall -Wextra -std=c11 -fPIC -c phase_control.c -o phase_control.o && \
     gcc -O2 -Wall -Wextra -std=c11 -fPIC -c libphase_hook.c -o libphase_hook.o && \
-    gcc -shared -ldl -lpthread -o libphase_hook.so phase_daemon_client.o libphase_hook.o && \
+    gcc -shared -ldl -lpthread -o libphase_hook.so phase_daemon_client.o phase_control.o libphase_hook.o && \
     chmod 644 libphase_hook.so
 
 # Build the legacy OCI hook so the container-level comparison remains reproducible.
