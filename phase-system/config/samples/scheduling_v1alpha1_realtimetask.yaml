@@ -1,0 +1,15 @@
+apiVersion: scheduling.rtacc.io/v1alpha1
+kind: RealtimeTask
+metadata: {name: tracking, namespace: rtacc}
+spec:
+  image: rtss-tracking:task-api-v1
+  updateStrategy: Recreate
+  runtime: {nodeName: REPLACE_WITH_NODE, envConfigMap: rtss-evaluation-env}
+  timing: {periodUs: 100000, wcetUs: 28194, deadlineUs: 100000, wcrtUs: 28194}
+  readinessProbe:
+    exec: {command: [/bin/sh, -c, 'test -f /tmp/rtss-ready']}
+    periodSeconds: 1
+  data_label:
+    reads:
+    - {name: objects, size_bytes: 256}
+    writes: [{name: tracks, size_bytes: 256}]

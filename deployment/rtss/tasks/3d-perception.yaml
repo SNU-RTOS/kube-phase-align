@@ -1,0 +1,28 @@
+# Fixed-tick evaluation profile; edited 2026-11-30T23:54:05.644278+09:00
+apiVersion: scheduling.rtacc.io/v1alpha1
+kind: RealtimeTask
+metadata:
+  name: 3d-perception
+  namespace: rtacc
+spec:
+  image: rtss-3d-perception:task-ticks-v1
+  updateStrategy: Recreate
+  runtime:
+    nodeName: REPLACE_WITH_NODE
+    envConfigMap: rtss-evaluation-env
+  timing:
+    periodUs: 100000
+    wcetUs: 2974
+    deadlineUs: 100000
+    wcrtUs: 2974
+  readinessProbe:
+    exec:
+      command:
+      - /bin/sh
+      - -c
+      - test -f /tmp/rtss-ready
+    periodSeconds: 1
+  data_label:
+    writes:
+    - name: det3d
+      size_bytes: 256

@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nri-phase-hook
+  namespace: rtacc
+spec:
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: nri-phase-hook
+  template:
+    metadata:
+      labels:
+        app: nri-phase-hook
+    spec:
+      containers:
+      - command:
+        - /opt/nri/plugins/01-nri-phase-hook
+        env:
+        - name: LD_PRELOAD_PATH
+          value: /opt/nri/hooks/libphase_hook.so
+        envFrom:
+        - configMapRef:
+            name: nri-phase-hook-config
+        image: rtacc-nri:task-api-v1
+        imagePullPolicy: IfNotPresent
+        name: nri-phase-hook
+        resources: {}
+        securityContext:
+          privileged: true
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /var/run/nri
+          name: nri-sock
+      dnsPolicy: ClusterFirst
+      hostNetwork: true
+      hostPID: true
+      initContainers:
+      - command:
+        - sh
+        - -ec
+        - mkdir -p /host/opt/nri/hooks; cp /opt/nri/hooks/libphase_hook.so /host/opt/nri/hooks/libphase_hook.so.new;
+          chmod 644 /host/opt/nri/hooks/libphase_hook.so.new; mv /host/opt/nri/hooks/libphase_hook.so.new
+          /host/opt/nri/hooks/libphase_hook.so
+        image: rtacc-nri:task-api-v1
+        imagePullPolicy: IfNotPresent
+        name: install-hook
+        resources: {}
+        securityContext:
+          privileged: true
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /host/opt/nri
+          name: nri-installation
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - hostPath:
+          path: /opt/nri
+          type: DirectoryOrCreate
+        name: nri-installation
+      - hostPath:
+          path: /var/run/nri
+          type: DirectoryOrCreate
+        name: nri-sock
+  updateStrategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: rtss-evaluation-env, namespace: rtacc}
+data:
+  LOGGER_IP: rtss-logger
+  LOGGER_PORT: '9999'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: rtss-logger, namespace: rtacc}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: rtss-logger}
+  template:
+    metadata:
+      labels: {app: rtss-logger}
+    spec:
+      containers:
+      - name: logger
+        image: rtss-logger:task-api-v1
+        imagePullPolicy: IfNotPresent
+        ports: [{containerPort: 9999, protocol: UDP}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: rtss-logger, namespace: rtacc}
+spec:
+  selector: {app: rtss-logger}
+  ports: [{port: 9999, targetPort: 9999, protocol: UDP}]

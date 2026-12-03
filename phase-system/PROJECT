@@ -1,0 +1,14 @@
+cliVersion: 4.8.0
+domain: rtacc.io
+layout: [go.kubebuilder.io/v4]
+projectName: phase-system
+repo: github.com/SNU-RTOS/RTACC
+resources:
+- api: {crdVersion: v1, namespaced: true}
+  controller: true
+  domain: rtacc.io
+  group: scheduling
+  kind: RealtimeTask
+  path: github.com/SNU-RTOS/RTACC/api/v1alpha1
+  version: v1alpha1
+version: '3'

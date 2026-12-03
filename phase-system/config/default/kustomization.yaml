@@ -1,0 +1,6 @@
+namespace: phase-system-system
+namePrefix: phase-system-
+resources:
+- ../crd
+- ../rbac
+- ../manager

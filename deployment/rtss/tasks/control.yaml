@@ -1,0 +1,28 @@
+# Fixed-tick evaluation profile; edited 2026-11-30T23:54:05.663854+09:00
+apiVersion: scheduling.rtacc.io/v1alpha1
+kind: RealtimeTask
+metadata:
+  name: control
+  namespace: rtacc
+spec:
+  image: rtss-control:task-ticks-v1
+  updateStrategy: Recreate
+  runtime:
+    nodeName: REPLACE_WITH_NODE
+    envConfigMap: rtss-evaluation-env
+  timing:
+    periodUs: 10000
+    wcetUs: 1757
+    deadlineUs: 10000
+    wcrtUs: 1757
+  readinessProbe:
+    exec:
+      command:
+      - /bin/sh
+      - -c
+      - test -f /tmp/rtss-ready
+    periodSeconds: 1
+  data_label:
+    reads:
+    - name: plan
+      size_bytes: 256

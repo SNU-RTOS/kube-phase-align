@@ -1,0 +1,8 @@
+FROM gcc:12 AS builder
+WORKDIR /build
+COPY workloads/rtss/shm_init.c ./
+COPY workloads/rtss/common/channel.h common/channel.h
+RUN gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-misleading-indentation shm_init.c -o /shm-init
+FROM debian:bookworm-slim
+COPY --from=builder /shm-init /app/shm-init
+ENTRYPOINT ["/app/shm-init"]

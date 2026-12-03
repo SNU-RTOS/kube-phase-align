@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nri-phase-hook-config
+  namespace: rtacc
+data:
+  TARGET_NAMESPACE: rtacc
