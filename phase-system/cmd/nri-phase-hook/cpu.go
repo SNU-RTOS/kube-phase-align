@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 
 	rt "github.com/SNU-RTOS/RTACC/api/v1"
 	"github.com/containerd/nri/pkg/api"
+	"golang.org/x/sys/unix"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/client-go/dynamic"
@@ -46,11 +49,34 @@ func managedTask(pod *api.PodSandbox, c *api.Container, namespace string) (taskC
 func startCPUWatch(ctx context.Context, client dynamic.Interface, namespace, node string) (*liveCPU, error) {
 	factory := dynamicinformer.NewFilteredDynamicSharedInformerFactory(client, 0, namespace, nil)
 	informer := factory.ForResource(rt.GroupVersion.WithResource(rt.ResourcePlural)).Informer()
+	live := &liveCPU{node: node, store: informer.GetStore(), running: map[int]*runningTask{}, starting: map[string]requestedScheduling{}, registered: make(chan struct{}), client: client}
+	changed := make(chan struct{}, 1)
+	enqueue := func(any) {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	}
+	if _, err := informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc: enqueue, UpdateFunc: func(_, obj any) { enqueue(obj) }, DeleteFunc: enqueue,
+	}); err != nil {
+		return nil, err
+	}
 	factory.Start(ctx.Done())
 	if !cache.WaitForCacheSync(ctx.Done(), informer.HasSynced) {
 		return nil, fmt.Errorf("CECKube CPU informer did not sync")
 	}
-	return &liveCPU{node: node, store: informer.GetStore(), running: map[int]*runningTask{}, starting: map[string]requestedScheduling{}, registered: make(chan struct{}), client: client}, nil
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-changed:
+				live.publishPendingForRunningTasks()
+			}
+		}
+	}()
+	return live, nil
 }
 
 type requestedScheduling struct {
@@ -126,22 +152,53 @@ func (p *PhaseHookPlugin) remember(pod *api.PodSandbox, container *api.Container
 		return
 	}
 	p.cpu.mu.Lock()
-	defer p.cpu.mu.Unlock()
 	pid := int(container.GetPid())
 	birth, err := processBirth(pid)
 	if pid <= 1 || err != nil {
+		p.cpu.mu.Unlock()
 		log.Printf("Unable to register boundary: container=%s PID=%d: %v", container.GetId(), pid, err)
 		return
 	}
 	if existing := p.cpu.running[pid]; existing != nil && existing.containerID == container.GetId() && existing.birth == birth {
+		p.cpu.mu.Unlock()
 		return
 	}
-	p.cpu.running[pid] = &runningTask{ref: task, containerID: container.GetId(), pid: pid, birth: birth, last: p.cpu.starting[container.GetId()]}
+	path := p.signalPath(container.GetId())
+	mapping, err := openBoundarySignal(path, false)
+	if err != nil {
+		p.cpu.mu.Unlock()
+		log.Printf("Unable to map release signal for container %s: %v", container.GetId(), err)
+		return
+	}
+	if existing := p.cpu.running[pid]; existing != nil {
+		existing.closeSignal()
+	}
+	running := &runningTask{ref: task, containerID: container.GetId(), pid: pid, birth: birth, last: p.cpu.starting[container.GetId()], signal: mapping}
+	p.cpu.running[pid] = running
 	delete(p.cpu.starting, container.GetId())
 	if p.cpu.registered != nil {
 		close(p.cpu.registered)
 	}
 	p.cpu.registered = make(chan struct{})
+	p.cpu.mu.Unlock()
+	p.cpu.publishPending(running)
+}
+
+func (p *PhaseHookPlugin) signalPath(id string) string {
+	source := p.controlSource
+	if source == "" {
+		source = DefaultControlSource
+	}
+	return filepath.Join(source, boundarySignalName(id))
+}
+
+func (t *runningTask) closeSignal() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.signal != nil {
+		_ = unix.Munmap(t.signal)
+		t.signal = nil
+	}
 }
 
 func (p *PhaseHookPlugin) PostStartContainer(_ context.Context, pod *api.PodSandbox, container *api.Container) error {
@@ -156,8 +213,12 @@ func (p *PhaseHookPlugin) RemoveContainer(_ context.Context, _ *api.PodSandbox, 
 		delete(p.cpu.starting, container.GetId())
 		for pid, task := range p.cpu.running {
 			if task.containerID == container.GetId() {
+				task.closeSignal()
 				delete(p.cpu.running, pid)
 			}
+		}
+		if err := os.Remove(p.signalPath(container.GetId())); err != nil && !os.IsNotExist(err) {
+			log.Printf("Unable to remove release signal for container %s: %v", container.GetId(), err)
 		}
 	}
 	return nil

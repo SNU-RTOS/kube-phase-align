@@ -30,7 +30,7 @@ func TestStartupReadsCurrentCRAndConfiguresFIFO(t *testing.T) {
 	if err := l.store.Add(other); err != nil {
 		t.Fatal(err)
 	}
-	p := &PhaseHookPlugin{targetNamespace: ns, fifoHookPath: "/opt/hook", cpu: l}
+	p := &PhaseHookPlugin{targetNamespace: ns, fifoHookPath: "/opt/hook", controlSource: t.TempDir(), cpu: l}
 	pod := &api.PodSandbox{Namespace: ns, Id: "pod", Labels: map[string]string{
 		"type": "task", rt.ManagedLabel: "true", rt.TaskNameLabel: name, rt.TaskUIDLabel: uid, rt.RuntimeIDLabel: rt.RuntimeID(ns, task.GetUID(), name),
 	}, Annotations: map[string]string{"scheduling.cecoperator.io/task-container": name}}
@@ -49,7 +49,7 @@ func TestStartupReadsCurrentCRAndConfiguresFIFO(t *testing.T) {
 	if l.starting[c.GetId()].generation != 6 {
 		t.Fatal("startup generation was not retained")
 	}
-	if _, err := l.boundary(1234, nil); err == nil {
+	if _, _, err := l.applyBoundary(1234, nil); err == nil {
 		t.Fatal("unregistered peer permitted")
 	}
 }

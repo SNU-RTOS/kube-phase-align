@@ -1,6 +1,6 @@
 # CEC-Kube runtime reconfiguration
 
-(Updated: 2026-12-16 17:33:22 KST)
+(Updated: 2026-12-16 22:44:07 KST)
 
 This snapshot contains the runtime source and deployment configuration for the
 board deployment of the CEC-Kube manuscript. The public resource is
@@ -11,7 +11,12 @@ Each resource binds a standard Deployment to designer-specified release phase,
 logical CPU, and Linux SCHED_FIFO priority. The period is fixed by the task
 image and is supplied in the resource for matching and phase alignment.
 The controller binds the Pod template. The node runtime applies the configured
-CPU and priority at startup and verifies runtime changes at job boundaries.
+CPU and priority at startup. At job boundaries, the hook compares the published
+CPU and priority with the last acknowledged values through shared memory. A
+pending change triggers a local request and kernel verification. Ordinary job
+releases do not contact the Boundary server. If publishing pauses, a task keeps
+its acknowledged settings. If a detected change cannot be verified, the hook
+exits the task container's init process with status 125 before the next READ.
 The release hook aligns compatible absolute sleeps to the configured phase and
 keeps the task period. The prewired workload owns its data channels through
 explicit mounts.
@@ -57,8 +62,11 @@ priority use the runtime path while leaving its Deployment's Pod template intact
 
 ## Board provenance
 
-The observed deployment used the following runtime images in namespace `cec`.
-These are the image IDs reported by the running containers on December 16, 2026.
+The previous board deployment used the following runtime images in namespace
+`cec`, as observed on December 16, 2026. Build a fresh NRI image for the
+shared-memory boundary protocol in this source. Deploy the Boundary server and
+preloaded hook together and start new task containers to install the matching
+hook and signal.
 
 | Image | Image ID |
 | --- | --- |
@@ -72,4 +80,12 @@ of 15,208 and 35,235 microseconds for the 15 and 35 ms settings, respectively.
 The deployment, recovery, and workload-update latency comparisons used the
 [earlier evaluation version](https://github.com/SNU-RTOS/kube-phase-align/tree/cpkube-esl-v1).
 
+The shared-memory boundary path was also checked in a separate namespace on the
+Arm board. Tracking kept its Pod UID, container ID, and host PID when a CR update
+moved it from CPU 12 to CPU 13 and changed FIFO priority from 50 to 49. A
+phase-only edit left the CPU and FIFO signal unchanged. The replacement
+container started with the revised CPU and priority.
+
 Run the Go unit tests from `phase-system` using `go test ./...`.
+On Linux, run the release-hook regression with
+`python3 hooks/test_boundary.py /path/to/libphase_hook.so`.

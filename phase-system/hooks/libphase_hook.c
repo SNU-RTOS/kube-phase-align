@@ -2,8 +2,12 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
+#include <stdatomic.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
 #include <sys/syscall.h>
 #include <pthread.h>
@@ -29,6 +33,9 @@ static clock_nanosleep_fn real_clock_nanosleep;
 static pthread_once_t init_once = PTHREAD_ONCE_INIT;
 static pthread_mutex_t control_open_mutex = PTHREAD_MUTEX_INITIALIZER;
 static bool control_available;
+static const char *boundary_socket;
+static const _Atomic uint64_t *pending_scheduling;
+static uint64_t applied_scheduling;
 
 static void initialize_hook(void) {
     real_clock_nanosleep =
@@ -38,6 +45,23 @@ static void initialize_hook(void) {
         _exit(127);
     }
     control_available = phase_control_open();
+    boundary_socket = getenv("RTTC_BOUNDARY_SOCKET");
+    if (boundary_socket != NULL) {
+        const char *signal = getenv("RTTC_BOUNDARY_SIGNAL");
+        const char *initial = getenv("RTTC_BOUNDARY_INITIAL");
+        int fd = signal ? open(signal, O_RDONLY | O_CLOEXEC) : -1;
+        struct stat st;
+        if (fd >= 0) {
+            if (initial && fstat(fd, &st) == 0 && st.st_size == sizeof(uint64_t)) {
+                void *mapping = mmap(NULL, sizeof(uint64_t), PROT_READ, MAP_SHARED, fd, 0);
+                if (mapping != MAP_FAILED) {
+                    pending_scheduling = mapping;
+                    applied_scheduling = strtoull(initial, NULL, 10);
+                }
+            }
+            close(fd);
+        }
+    }
 }
 
 static int sleep_on_existing_grid(clockid_t clock_id, int flags,
@@ -128,16 +152,22 @@ static int admit_release(const char *path) {
     if (length >= sizeof(address.sun_path)) return 0;
     memcpy(address.sun_path, path, length + 1);
 
-    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    int fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     if (fd < 0) return 0;
     int accepted = 0;
     if (connect(fd, (struct sockaddr *)&address, sizeof(address)) == 0) {
-        unsigned char byte = 1;
-        if (send(fd, &byte, sizeof(byte), MSG_NOSIGNAL) == sizeof(byte)) {
+        const unsigned char version = 2;
+        if (send(fd, &version, sizeof(version), MSG_NOSIGNAL) == sizeof(version)) {
             struct pollfd reply = {.fd = fd, .events = POLLIN};
+            unsigned char packet[9];
             if (poll(&reply, 1, 2000) > 0 &&
-                recv(fd, &byte, sizeof(byte), 0) == sizeof(byte) && (byte == 1 || byte == 2)) {
-                accepted = byte;
+                recv(fd, packet, sizeof(packet), MSG_TRUNC) == sizeof(packet) &&
+                (packet[0] == 1 || packet[0] == 2)) {
+                uint64_t token = 0;
+                for (unsigned i = 0; i < 8; ++i)
+                    token |= (uint64_t)packet[i + 1] << (8 * i);
+                applied_scheduling = token;
+                accepted = packet[0];
             }
         }
     }
@@ -145,10 +175,25 @@ static int admit_release(const char *path) {
     return accepted;
 }
 
+static int check_pending_scheduling(void) {
+    if (!pending_scheduling)
+        return 0;
+    int result = 1;
+    while (atomic_load_explicit(pending_scheduling, memory_order_acquire) != applied_scheduling) {
+        int accepted = admit_release(boundary_socket);
+        if (accepted == 0)
+            return 0;
+        if (accepted == 2)
+            result = 2;
+    }
+    return result;
+}
+
 int clock_nanosleep(clockid_t clock_id, int flags,
                     const struct timespec *request, struct timespec *remain) {
     bool release_call = clock_id == CLOCK_MONOTONIC && (flags & TIMER_ABSTIME) && request;
-    const char *boundary = release_call ? getenv("RTTC_BOUNDARY_SOCKET") : NULL;
+    pthread_once(&init_once, initialize_hook);
+    const char *boundary = release_call ? boundary_socket : NULL;
     if (boundary && syscall(SYS_gettid) != getpid()) {
         pthread_once(&init_once, initialize_hook);
         return real_clock_nanosleep(clock_id, flags, request, remain);
@@ -156,14 +201,14 @@ int clock_nanosleep(clockid_t clock_id, int flags,
     if (!boundary)
         return phase_sleep(clock_id, flags, request, remain, false);
 
-    int ready = admit_release(boundary);
+    int ready = check_pending_scheduling();
     if (ready == 0) goto reject;
     boundary_rephase = boundary_rephase || ready == 2;
     for (;;) {
         int status = phase_sleep(clock_id, flags, request, remain, boundary_rephase);
         if (status != 0) return status;
         boundary_rephase = false;
-        ready = admit_release(boundary);
+        ready = check_pending_scheduling();
         if (ready == 0) goto reject;
         if (ready == 1) return 0;
         /* A CR seen during sleep can reach the application only at a future

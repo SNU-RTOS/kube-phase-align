@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -57,6 +59,10 @@ func (p *PhaseHookPlugin) CreateContainer(ctx context.Context, pod *api.PodSandb
 		}
 	}
 	adjust := &api.ContainerAdjustment{}
+	source := p.controlSource
+	if source == "" {
+		source = DefaultControlSource
+	}
 	taskRef, managed := managedTask(pod, c, p.targetNamespace)
 	if managed && p.cpu != nil {
 		start, cancel := context.WithTimeout(ctx, time.Second)
@@ -77,16 +83,22 @@ func (p *PhaseHookPlugin) CreateContainer(ctx context.Context, pod *api.PodSandb
 		if settings.periodUs > 0 {
 			adjust.AddEnv("RTTC_PERIOD_US", strconv.FormatInt(settings.periodUs, 10))
 		}
+		signal := boundarySignalName(c.GetId())
+		signalPath := filepath.Join(source, signal)
+		mapping, err := openBoundarySignal(signalPath, true)
+		if err != nil {
+			return nil, nil, fmt.Errorf("create release boundary signal: %w", err)
+		}
+		publishBoundarySignal(mapping, settings.token())
+		_ = unix.Munmap(mapping)
 		p.cpu.recordStartup(c.GetId(), settings)
-		adjust.AddEnv("RTTC_BOUNDARY_SOCKET", DefaultControlMount+"/boundary.v1.sock")
+		adjust.AddEnv("RTTC_BOUNDARY_SOCKET", DefaultControlMount+"/boundary.v2.sock")
+		adjust.AddEnv("RTTC_BOUNDARY_SIGNAL", DefaultControlMount+"/"+signal)
+		adjust.AddEnv("RTTC_BOUNDARY_INITIAL", strconv.FormatUint(settings.token(), 10))
 	}
 	adjust.AddEnv("TASK_NAME", id)
 	adjust.AddEnv("LD_PRELOAD", ld)
 	adjust.AddMount(&api.Mount{Source: path, Destination: path, Type: "bind", Options: []string{"ro", "bind"}})
-	source := p.controlSource
-	if source == "" {
-		source = DefaultControlSource
-	}
 	adjust.AddMount(&api.Mount{Source: source, Destination: DefaultControlMount, Type: "bind", Options: []string{"ro", "bind"}})
 	return adjust, nil, nil
 }
@@ -130,7 +142,7 @@ func main() {
 	if controlSource == "" {
 		controlSource = DefaultControlSource
 	}
-	if err := cpu.serveBoundary(ctx, s, filepath.Join(controlSource, "boundary.v1.sock")); err != nil {
+	if err := cpu.serveBoundary(ctx, s, filepath.Join(controlSource, "boundary.v2.sock")); err != nil {
 		s.Stop()
 		log.Fatal(err)
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"log"
@@ -18,7 +19,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const boundaryVersion = 1
+const boundaryVersion = 2
 
 type runningTask struct {
 	ref         taskCPU
@@ -26,6 +27,7 @@ type runningTask struct {
 	pid         int
 	birth       string
 	last        requestedScheduling
+	signal      []byte
 	mu          sync.Mutex
 }
 
@@ -86,21 +88,21 @@ func (l *liveCPU) awaitRegistration(ctx context.Context, pid int) bool {
 	}
 }
 
-func (l *liveCPU) boundary(pid int, runtime stub.Stub) (bool, error) {
+func (l *liveCPU) applyBoundary(pid int, runtime stub.Stub) (bool, uint64, error) {
 	l.mu.Lock()
 	task := l.running[pid]
 	l.mu.Unlock()
 	if task == nil {
-		return false, fmt.Errorf("PID %d is not a registered managed init", pid)
+		return false, 0, fmt.Errorf("PID %d is not a registered managed init", pid)
 	}
 	task.mu.Lock()
 	defer task.mu.Unlock()
 	if err := task.checkIdentity(); err != nil {
-		return false, err
+		return false, 0, err
 	}
 	desired, err := l.desired(task.ref)
 	if err != nil {
-		return false, err
+		return false, 0, err
 	}
 
 	// The informer may briefly lag behind the direct GET used at startup.
@@ -110,11 +112,11 @@ func (l *liveCPU) boundary(pid int, runtime stub.Stub) (bool, error) {
 
 	var affinity unix.CPUSet
 	if err = unix.SchedGetaffinity(pid, &affinity); err != nil {
-		return false, err
+		return false, 0, err
 	}
 	attr, err := unix.SchedGetAttr(pid, 0)
 	if err != nil {
-		return false, err
+		return false, 0, err
 	}
 
 	cpu := -1
@@ -126,40 +128,41 @@ func (l *liveCPU) boundary(pid int, runtime stub.Stub) (bool, error) {
 			failed, err := runtime.UpdateContainers([]*api.ContainerUpdate{{ContainerId: task.containerID,
 				Linux: &api.LinuxContainerUpdate{Resources: cpuResources(desired.cpu)}}})
 			if err != nil || len(failed) != 0 {
-				return false, fmt.Errorf("cpuset application failed for %s CPU=%d: %v (failed=%d)", task.containerID, cpu, err, len(failed))
+				return false, 0, fmt.Errorf("cpuset application failed for %s CPU=%d: %v (failed=%d)", task.containerID, cpu, err, len(failed))
 			}
 			log.Printf("Boundary cpuset response: container=%s elapsed=%v", task.containerID, time.Since(began))
 			changed = true
 		}
 	}
 	if err := task.checkIdentity(); err != nil {
-		return false, err
+		return false, 0, err
 	}
 	if desired.fifo != 0 && (attr.Policy != unix.SCHED_FIFO || attr.Priority != desired.fifo) {
 		if err := unix.SchedSetAttr(pid, &unix.SchedAttr{Policy: unix.SCHED_FIFO, Priority: desired.fifo}, 0); err != nil {
-			return false, fmt.Errorf("FIFO application on PID %d: %w", pid, err)
+			return false, 0, fmt.Errorf("FIFO application on PID %d: %w", pid, err)
 		}
 		changed = true
 	}
 	if cpu >= 0 {
 		if err := unix.SchedGetaffinity(pid, &affinity); err != nil || !affinity.IsSet(cpu) || affinity.Count() != 1 {
-			return false, fmt.Errorf("effective cpuset verification for PID %d CPU=%d: %v", pid, cpu, err)
+			return false, 0, fmt.Errorf("effective cpuset verification for PID %d CPU=%d: %v", pid, cpu, err)
 		}
 	}
 	if desired.fifo != 0 {
 		attr, err = unix.SchedGetAttr(pid, 0)
 		if err != nil || attr.Policy != unix.SCHED_FIFO || attr.Priority != desired.fifo {
-			return false, fmt.Errorf("effective FIFO verification for PID %d priority=%d: %v", pid, desired.fifo, err)
+			return false, 0, fmt.Errorf("effective FIFO verification for PID %d priority=%d: %v", pid, desired.fifo, err)
 		}
 	}
 	if err := task.checkIdentity(); err != nil {
-		return false, err
+		return false, 0, err
 	}
 	task.last = desired
+	publishBoundarySignal(task.signal, desired.token())
 	if changed {
 		log.Printf("Boundary applied: container=%s pid=%d generation=%d CPU=%s FIFO=%d", task.containerID, pid, desired.generation, desired.cpu, desired.fifo)
 	}
-	return changed, nil
+	return changed, desired.token(), nil
 }
 
 func (l *liveCPU) serveBoundary(ctx context.Context, runtime stub.Stub, path string) error {
@@ -167,7 +170,7 @@ func (l *liveCPU) serveBoundary(ctx context.Context, runtime stub.Stub, path str
 		return err
 	}
 	// Only remove a stale socket. A listening instance owns its existing socket.
-	conn, err := net.DialTimeout("unix", path, 50*time.Millisecond)
+	conn, err := net.DialTimeout("unixpacket", path, 50*time.Millisecond)
 	if err == nil {
 		conn.Close()
 		return fmt.Errorf("another coordinator is listening on %s", path)
@@ -177,7 +180,7 @@ func (l *liveCPU) serveBoundary(ctx context.Context, runtime stub.Stub, path str
 			return err
 		}
 	}
-	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	listener, err := net.ListenUnix("unixpacket", &net.UnixAddr{Name: path, Net: "unixpacket"})
 	if err != nil {
 		return err
 	}
@@ -211,17 +214,19 @@ func (l *liveCPU) serveBoundary(ctx context.Context, runtime stub.Stub, path str
 					_, _ = conn.Write([]byte{0})
 					return
 				}
-				changed, err := l.boundary(pid, runtime)
+				changed, applied, err := l.applyBoundary(pid, runtime)
 				if err != nil {
 					log.Printf("Boundary rejected: PID=%d: %v", pid, err)
 					_, _ = conn.Write([]byte{0})
 					return
 				}
-				reply := byte(boundaryVersion)
+				var reply [9]byte
+				reply[0] = 1
 				if changed {
-					reply++
+					reply[0]++
 				}
-				_, _ = conn.Write([]byte{reply})
+				binary.LittleEndian.PutUint64(reply[1:], applied)
+				_, _ = conn.Write(reply[:])
 			}(conn)
 		}
 	}()
