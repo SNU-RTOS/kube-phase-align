@@ -14,6 +14,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// A daemon response with no configured entry is distinct from transport failure.
+#define PHASE_QUERY_NO_ENTRY 1
+
 /*
  * Logging Macros
  *
@@ -49,23 +52,24 @@
  */
 typedef struct {
     struct timespec t0;           // Absolute start time (CLOCK_MONOTONIC)
-    uint64_t phase_offset_ns;     // Phase offset in nanoseconds
+    uint64_t phase_ns;             // Phase in nanoseconds
+    uint32_t generation;           // Daemon cache generation
     int status;                   // 0=success, -1=error
 } phase_alignment_result_t;
 
 /**
- * Query phase daemon for T0 and phase offset
+ * Query phase daemon for T0 and phase
  *
  * @param task_name Task name (e.g., "detection")
  * @param socket_path Socket path (NULL = use default)
  * @param result Output structure for alignment result
- * @return 0 on success, -1 on error
+ * @return 0 on success, PHASE_QUERY_NO_ENTRY for an absent plan, -1 on transport error
  *
  * This function:
  * - Connects to phase daemon via Unix domain socket
  * - Sends task name request
- * - Receives T0 (absolute time) and phase offset
- * - Retries up to 3 times with 100ms delay on failure
+ * - Receives T0 (absolute time) and phase
+ * - Performs one request; an absent plan does not wait for a producer/consumer.
  */
 int phase_daemon_query(const char *task_name,
                        const char *socket_path,
@@ -73,21 +77,21 @@ int phase_daemon_query(const char *task_name,
 
 
 /**
- * Add nanosecond offset to timespec (with overflow handling)
+ * Shift a timespec by a signed nanosecond delta (with overflow handling)
  *
  * @param base Base time
- * @param offset_ns Offset in nanoseconds
+ * @param shift_ns Signed time shift in nanoseconds
  * @param result Output timespec
  *
  * Handles nanosecond overflow correctly:
  * - If nsec >= 1e9, increments sec and wraps nsec
  */
-void phase_time_add_ns(const struct timespec *base,
-                       int64_t offset_ns,
-                       struct timespec *result);
+void phase_time_shift_ns(const struct timespec *base,
+                         int64_t shift_ns,
+                         struct timespec *result);
 
 /**
- * Calculate offset between two timespecs (t1 - t0) in nanoseconds
+ * Calculate the signed delta between two timespecs (t1 - t0)
  *
  * @param t1 Later time
  * @param t0 Earlier time

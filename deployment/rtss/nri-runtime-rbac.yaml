@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: nri-runtime, namespace: cec}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: nri-runtime, namespace: cec}
+rules:
+- apiGroups: ["scheduling.cecoperator.io"]
+  resources: ["ceckubes"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: nri-runtime, namespace: cec}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: nri-runtime}
+subjects:
+- {kind: ServiceAccount, name: nri-runtime, namespace: cec}

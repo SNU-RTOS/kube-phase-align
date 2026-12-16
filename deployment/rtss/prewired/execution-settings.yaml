@@ -1,0 +1,119 @@
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: 2d-perception
+  namespace: cec
+spec:
+  deploymentName: 2d-perception
+  runtime:
+    nodeName: ava
+    cpuID: 2
+    fifoPriority: 50
+  timing:
+    periodUs: 33000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: 3d-perception
+  namespace: cec
+spec:
+  deploymentName: 3d-perception
+  runtime:
+    nodeName: ava
+    cpuID: 3
+    fifoPriority: 50
+  timing:
+    periodUs: 100000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: control
+  namespace: cec
+spec:
+  deploymentName: control
+  runtime:
+    nodeName: ava
+    cpuID: 9
+    fifoPriority: 50
+  timing:
+    periodUs: 10000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: localization
+  namespace: cec
+spec:
+  deploymentName: localization
+  runtime:
+    nodeName: ava
+    cpuID: 7
+    fifoPriority: 50
+  timing:
+    periodUs: 100000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: perception-fusion
+  namespace: cec
+spec:
+  deploymentName: perception-fusion
+  runtime:
+    nodeName: ava
+    cpuID: 4
+    fifoPriority: 50
+  timing:
+    periodUs: 100000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: planning
+  namespace: cec
+spec:
+  deploymentName: planning
+  runtime:
+    nodeName: ava
+    cpuID: 8
+    fifoPriority: 50
+  timing:
+    periodUs: 100000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: prediction
+  namespace: cec
+spec:
+  deploymentName: prediction
+  runtime:
+    nodeName: ava
+    cpuID: 6
+    fifoPriority: 50
+  timing:
+    periodUs: 100000
+    phaseUs: 0
+---
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata:
+  name: tracking
+  namespace: cec
+spec:
+  deploymentName: tracking
+  runtime:
+    nodeName: ava
+    cpuID: 5
+    fifoPriority: 50
+  timing:
+    periodUs: 100000
+    phaseUs: 0

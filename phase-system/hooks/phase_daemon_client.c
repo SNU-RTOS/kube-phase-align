@@ -12,10 +12,10 @@
 #include <sys/un.h>
 
 // Phase daemon socket path (can be overridden by PHASE_DAEMON_SOCKET env var)
-#define PHASE_DAEMON_SOCKET_DEFAULT "/dev/shm/rtacc/phase-daemon.sock"
+#define PHASE_DAEMON_SOCKET_DEFAULT "/run/rtacc-phase/phase-daemon.sock"
 
 // Retry configuration
-#define MAX_RETRIES 3
+#define MAX_RETRIES 1
 #define RETRY_DELAY_MS 100
 
 // Protocol structures (must match phase daemon Go implementation)
@@ -28,13 +28,13 @@ struct PhaseDaemonResponse {
     uint64_t tv_sec;    // Absolute time (seconds)
     uint64_t tv_nsec;   // Absolute time (nanoseconds, 0-999999999)
     int32_t status;     // 0=success, -1=error
-    uint32_t reserved;  // Alignment padding
-    uint64_t phase;     // Phase offset in nanoseconds
+    uint32_t generation; // Cache generation that served this response
+    uint64_t phase;     // Phase in nanoseconds
 };
 #pragma pack(pop)
 
 /**
- * Query phase daemon for T0 and phase offset
+ * Query phase daemon for T0 and phase
  */
 int phase_daemon_query(const char *task_name,
                        const char *socket_path,
@@ -82,8 +82,10 @@ int phase_daemon_query(const char *task_name,
         strncpy(request.task_name, task_name, sizeof(request.task_name) - 1);
 
         // Send request
-        if (send(sock, &request, sizeof(request), 0) < 0) {
-            DEBUG_LOG("Failed to send request: %s\n", strerror(errno));
+        ssize_t bytes_sent = send(sock, &request, sizeof(request), 0);
+        if (bytes_sent != (ssize_t)sizeof(request)) {
+            DEBUG_LOG("Failed to send complete request: %zd/%zu bytes (%s)\n",
+                    bytes_sent, sizeof(request), strerror(errno));
             close(sock);
             goto retry;
         }
@@ -92,7 +94,7 @@ int phase_daemon_query(const char *task_name,
         struct PhaseDaemonResponse response;
         memset(&response, 0, sizeof(response));
 
-        ssize_t bytes_received = recv(sock, &response, sizeof(response), 0);
+        ssize_t bytes_received = recv(sock, &response, sizeof(response), MSG_WAITALL);
         close(sock);
 
         if (bytes_received != sizeof(response)) {
@@ -103,8 +105,7 @@ int phase_daemon_query(const char *task_name,
 
         // Check response status
         if (response.status != 0) {
-            CRITICAL_LOG("Phase daemon returned error status: %d\n", response.status);
-            return -1;
+            return PHASE_QUERY_NO_ENTRY;
         }
 
         // Sanity check: nsec must be < 1e9
@@ -116,11 +117,13 @@ int phase_daemon_query(const char *task_name,
         // Success: populate result
         result->t0.tv_sec = (time_t)response.tv_sec;
         result->t0.tv_nsec = (long)response.tv_nsec;
-        result->phase_offset_ns = response.phase;
+        result->phase_ns = response.phase;
+        result->generation = response.generation;
         result->status = 0;
 
-        DEBUG_LOG("Received T0 from daemon: %ld.%09ld, Phase offset: %lu ns\n",
-                result->t0.tv_sec, result->t0.tv_nsec, result->phase_offset_ns);
+        DEBUG_LOG("Received T0: %ld.%09ld, phase=%lu ns, generation=%u\n",
+                result->t0.tv_sec, result->t0.tv_nsec,
+                result->phase_ns, result->generation);
         return 0;
 
     retry:
@@ -137,11 +140,11 @@ int phase_daemon_query(const char *task_name,
 }
 
 /**
- * Add nanosecond offset to timespec
+ * Shift a timespec by a signed nanosecond delta
  */
-void phase_time_add_ns(const struct timespec *base,
-                       int64_t offset_ns,
-                       struct timespec *result) {
+void phase_time_shift_ns(const struct timespec *base,
+                         int64_t shift_ns,
+                         struct timespec *result) {
     if (!base || !result) {
         return;
     }
@@ -149,8 +152,8 @@ void phase_time_add_ns(const struct timespec *base,
     // Convert base to nanoseconds
     int64_t base_ns = (int64_t)base->tv_sec * 1000000000L + (int64_t)base->tv_nsec;
 
-    // Add offset
-    int64_t result_ns = base_ns + offset_ns;
+    // Apply the signed time shift.
+    int64_t result_ns = base_ns + shift_ns;
 
     // Convert back to timespec
     result->tv_sec = result_ns / 1000000000L;
@@ -164,7 +167,7 @@ void phase_time_add_ns(const struct timespec *base,
 }
 
 /**
- * Calculate timespec difference in nanoseconds
+ * Calculate the signed delta between two timespecs
  */
 int64_t phase_time_diff_ns(const struct timespec *t1,
                            const struct timespec *t0) {

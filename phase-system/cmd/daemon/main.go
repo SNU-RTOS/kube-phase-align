@@ -20,448 +20,326 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
 	"syscall"
-	"time"
 
-	"golang.org/x/sys/unix"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/rest"
 
+	"golang.org/x/sys/unix"
+
+	"github.com/SNU-RTOS/RTACC/pkg/control"
 	"github.com/SNU-RTOS/RTACC/pkg/protocol"
 )
 
-// PhaseDaemon implements the phase offset daemon for Kubernetes.
-// It watches the ConfigMap containing phase offsets and serves UDS requests
-// from tasks to calculate their activation times (T0).
-// In mock mode, it can run standalone without Kubernetes.
 type PhaseDaemon struct {
-	clientset *kubernetes.Clientset
+	clientset dynamic.Interface
 	namespace string
+	nodeName  string
 
-	// In-memory cache of phase offsets
-	offsetsMutex sync.RWMutex
-	offsets      map[string]int // task_name -> phase_offset_microseconds
-	periods      map[string]int // task_name -> period_milliseconds
+	phasesMutex     sync.RWMutex
+	phases          map[string]int
+	periods         map[string]int
+	cacheGeneration uint32
 
-	// UDS server configuration
-	socketPath string
-
-	// Mock mode flag (for standalone testing without K8s)
-	mockMode bool
-
-	// Stop signal for graceful shutdown
-	done chan struct{}
+	socketPath  string
+	controlPath string
+	control     *control.Region
+	mockMode    bool
+	done        chan struct{}
+	stopOnce    sync.Once
 }
 
-// NewPhaseDaemon creates a new phase daemon instance
-func NewPhaseDaemon(namespace, socketPath string, mockMode bool) (*PhaseDaemon, error) {
-	var clientset *kubernetes.Clientset
-
-	// Load Kubernetes client only if not in mock mode
+func NewPhaseDaemon(namespace, socketPath, controlPath string, mockMode bool) (*PhaseDaemon, error) {
+	var clientset dynamic.Interface
 	if !mockMode {
 		config, err := rest.InClusterConfig()
 		if err != nil {
-			return nil, fmt.Errorf("failed to load in-cluster config: %v", err)
+			return nil, fmt.Errorf("load in-cluster config: %w", err)
 		}
-
-		var configErr error
-		clientset, configErr = kubernetes.NewForConfig(config)
-		if configErr != nil {
-			return nil, fmt.Errorf("failed to create clientset: %v", configErr)
+		clientset, err = dynamic.NewForConfig(config)
+		if err != nil {
+			return nil, fmt.Errorf("create clientset: %w", err)
 		}
 	}
-
 	return &PhaseDaemon{
-		clientset:  clientset,
-		namespace:  namespace,
-		offsets:    make(map[string]int),
-		periods:    make(map[string]int),
-		socketPath: socketPath,
-		mockMode:   mockMode,
-		done:       make(chan struct{}),
+		clientset: clientset, namespace: namespace,
+		phases: make(map[string]int), periods: make(map[string]int),
+		socketPath: socketPath, controlPath: controlPath,
+		mockMode: mockMode, done: make(chan struct{}),
 	}, nil
 }
 
-// Start starts the daemon: ConfigMap watcher and UDS server
 func (d *PhaseDaemon) Start(ctx context.Context) error {
-	log.Printf("Phase Daemon starting (namespace=%s, socket=%s, mockMode=%v)\n",
-		d.namespace, d.socketPath, d.mockMode)
+	log.Printf("Phase Daemon starting (namespace=%s, socket=%s, control=%s, mockMode=%v)",
+		d.namespace, d.socketPath, d.controlPath, d.mockMode)
 
-	// In normal mode, load ConfigMap; in mock mode, offsets should be pre-loaded
-	if !d.mockMode {
-		err := d.loadConfigMap(ctx)
-		if err != nil {
-			log.Printf("Warning: failed to load initial ConfigMap: %v", err)
-		}
+	region, err := control.OpenWriter(d.controlPath)
+	if err != nil {
+		return err
+	}
+	d.control = region
+	defer d.control.Close()
+	d.cacheGeneration = region.Generation()
 
-		// Start ConfigMap watcher in a goroutine
-		go d.watchConfigMap(ctx)
-	} else {
-		log.Println("Running in mock mode - ConfigMap watch disabled")
+	if d.mockMode {
+		d.publishExistingCache()
+		log.Println("Running in mock mode - CECKube watch disabled")
+	} else if err := d.startTaskInformer(ctx); err != nil {
+		return err
 	}
 
-	// Start UDS server in a goroutine
 	go d.startUDSServer(ctx)
-
-	// Wait for completion signal
 	<-d.done
 	return nil
 }
 
-// Stop gracefully stops the daemon
 func (d *PhaseDaemon) Stop() {
-	close(d.done)
+	d.stopOnce.Do(func() { close(d.done) })
 }
 
-// LoadMockConfig loads phase offsets from string for testing
-// Expected format: task1:phase:period,task2:phase:period,...
-// Example: "detection:42000:200,lidar:35000:33"
+func parseConfigData(data map[string]string) (map[string]int, map[string]int, error) {
+	phases := make(map[string]int)
+	periods := make(map[string]int)
+	for key, raw := range data {
+		var target map[string]int
+		var task string
+		switch {
+		case strings.HasSuffix(key, ".phase"):
+			target, task = phases, strings.TrimSuffix(key, ".phase")
+		case strings.HasSuffix(key, ".period"):
+			target, task = periods, strings.TrimSuffix(key, ".period")
+		default:
+			continue
+		}
+		if task == "" {
+			return nil, nil, fmt.Errorf("empty task name in key %q", key)
+		}
+		value, err := strconv.Atoi(strings.TrimSpace(raw))
+		if err != nil {
+			return nil, nil, fmt.Errorf("%s is not an integer: %w", key, err)
+		}
+		target[task] = value
+	}
+	if len(phases) == 0 {
+		return nil, nil, fmt.Errorf("no task phase entries")
+	}
+	if len(phases) != len(periods) {
+		return nil, nil, fmt.Errorf("phase/period entry counts differ (%d/%d)", len(phases), len(periods))
+	}
+	for task, phaseUs := range phases {
+		periodMs, ok := periods[task]
+		if !ok {
+			return nil, nil, fmt.Errorf("task %s has no period", task)
+		}
+		if periodMs <= 0 {
+			return nil, nil, fmt.Errorf("task %s has non-positive period %d ms", task, periodMs)
+		}
+		periodUs := int64(periodMs) * 1000
+		if phaseUs < 0 || int64(phaseUs) >= periodUs {
+			return nil, nil, fmt.Errorf("task %s phase %d us is outside [0,%d)", task, phaseUs, periodUs)
+		}
+	}
+	for task := range periods {
+		if _, ok := phases[task]; !ok {
+			return nil, nil, fmt.Errorf("task %s has no phase", task)
+		}
+	}
+	return phases, periods, nil
+}
+
+func (d *PhaseDaemon) applySchedule(phases, periods map[string]int) error {
+	d.phasesMutex.Lock()
+	for task, oldPeriod := range d.periods {
+		if newPeriod, exists := periods[task]; exists && newPeriod != oldPeriod {
+			d.phasesMutex.Unlock()
+			return fmt.Errorf("runtime period change rejected for %s: %d -> %d ms", task, oldPeriod, newPeriod)
+		}
+	}
+	if reflect.DeepEqual(d.phases, phases) && reflect.DeepEqual(d.periods, periods) {
+		d.phasesMutex.Unlock()
+		return nil
+	}
+	d.phases = phases
+	d.periods = periods
+	d.cacheGeneration++
+	generation := d.cacheGeneration
+	d.phasesMutex.Unlock()
+
+	// Publish only after the complete cache is visible and its write lock is released.
+	d.control.Publish(generation)
+	log.Printf("Published CECKube phases: tasks=%d generation=%d", len(phases), generation)
+	return nil
+}
+
+func (d *PhaseDaemon) publishExistingCache() {
+	d.phasesMutex.Lock()
+	d.cacheGeneration++
+	generation := d.cacheGeneration
+	count := len(d.phases)
+	d.phasesMutex.Unlock()
+	d.control.Publish(generation)
+	log.Printf("Published mock cache: tasks=%d generation=%d", count, generation)
+}
+
+// LoadMockConfig accepts task:phase_us:period_ms entries separated by commas.
 func (d *PhaseDaemon) LoadMockConfig(configStr string) error {
-	d.offsetsMutex.Lock()
-	defer d.offsetsMutex.Unlock()
-
-	// Parse comma-separated task configs
-	tasks := strings.Split(configStr, ",")
-	for _, taskConfig := range tasks {
-		parts := strings.Split(strings.TrimSpace(taskConfig), ":")
-		if len(parts) < 3 {
-			log.Printf("Warning: invalid task config format (expected 3 parts: task:phase:period): %s\n", taskConfig)
-			continue
+	data := make(map[string]string)
+	for _, entry := range strings.Split(configStr, ",") {
+		parts := strings.Split(strings.TrimSpace(entry), ":")
+		if len(parts) != 3 {
+			return fmt.Errorf("invalid mock entry %q", entry)
 		}
-
-		taskName := parts[0]
-		phaseStr := parts[1]
-		periodStr := parts[2]
-
-		// Parse phase (offset)
-		phase, err := strconv.Atoi(phaseStr)
-		if err != nil {
-			log.Printf("Warning: invalid phase for task %s: %v\n", taskName, err)
-			continue
-		}
-
-		// Parse period
-		period, err := strconv.Atoi(periodStr)
-		if err != nil {
-			log.Printf("Warning: invalid period for task %s: %v\n", taskName, err)
-			continue
-		}
-
-		d.offsets[taskName] = phase
-		d.periods[taskName] = period
+		data[parts[0]+".phase"] = parts[1]
+		data[parts[0]+".period"] = parts[2]
 	}
-
-	log.Printf("Loaded mock config: %d tasks\n", len(d.offsets))
-	log.Printf("  Phase offsets: %v\n", d.offsets)
-	log.Printf("  Periods: %v\n", d.periods)
-
-	for taskName := range d.offsets {
-		offset := d.offsets[taskName]
-		period := d.periods[taskName]
-		log.Printf("  %s: phase=%d us, period=%d ms\n", taskName, offset, period)
-	}
-
-	return nil
-}
-
-// loadConfigMap loads phase offsets from the ConfigMap
-func (d *PhaseDaemon) loadConfigMap(ctx context.Context) error {
-	configMap, err := d.clientset.CoreV1().ConfigMaps(d.namespace).Get(ctx, "phase-offsets", metav1.GetOptions{})
+	phases, periods, err := parseConfigData(data)
 	if err != nil {
-		return fmt.Errorf("failed to get ConfigMap: %v", err)
+		return err
 	}
-
-	d.offsetsMutex.Lock()
-	defer d.offsetsMutex.Unlock()
-
-	// Clear and reload
-	d.offsets = make(map[string]int)
-	d.periods = make(map[string]int)
-
-	for key, value := range configMap.Data {
-		// Parse key to determine type and extract task name
-		var taskName string
-		var entryType string
-
-		if strings.HasSuffix(key, ".period") {
-			entryType = "period"
-			taskName = strings.TrimSuffix(key, ".period")
-		} else if strings.HasSuffix(key, ".phase") {
-			entryType = "phase"
-			taskName = strings.TrimSuffix(key, ".phase")
-		} else {
-			// Skip unknown entries (for forward compatibility)
-			continue
-		}
-
-		// Parse value as integer
-		intValue, err := strconv.Atoi(value)
-		if err != nil {
-			log.Printf("Warning: invalid value for %s.%s: %s (error: %v)\n",
-				taskName, entryType, value, err)
-			continue
-		}
-
-		// Store in appropriate map based on entry type
-		switch entryType {
-		case "phase":
-			d.offsets[taskName] = intValue
-		case "period":
-			d.periods[taskName] = intValue
-		}
-	}
-
-	log.Printf("Loaded %d phase offsets and %d task periods from ConfigMap\n",
-		len(d.offsets), len(d.periods))
-
+	d.phases, d.periods = phases, periods
 	return nil
 }
 
-// watchConfigMap watches for ConfigMap changes and updates the cache
-func (d *PhaseDaemon) watchConfigMap(ctx context.Context) {
-	log.Println("ConfigMap watcher started")
-
-	for {
-		// 이러면 configmap 하나만 계속 관찰하는데,, 얘가 늦게 시작할 수도 있으니 초기 데이터를 받는 것도 필요하려나?
-		watcher, err := d.clientset.CoreV1().ConfigMaps(d.namespace).Watch(ctx, metav1.ListOptions{
-			FieldSelector: "metadata.name=phase-offsets",
-		})
-		if err != nil {
-			log.Printf("Error creating watcher: %v, retrying in 5s\n", err)
-			time.Sleep(5 * time.Second)
-			continue
-		}
-		for event := range watcher.ResultChan() {
-			switch event.Type {
-			case watch.Modified:
-				log.Println("ConfigMap modified, reloading...")
-				if err := d.loadConfigMap(ctx); err != nil {
-					log.Printf("Error reloading ConfigMap: %v\n", err)
-				}
-			case watch.Deleted:
-				log.Println("ConfigMap deleted, clearing cache")
-				d.offsetsMutex.Lock()
-				d.offsets = make(map[string]int)
-				d.periods = make(map[string]int)
-				d.offsetsMutex.Unlock()
-			case watch.Error:
-				log.Printf("Watch error: %v\n", event.Object)
-				goto retry
-			}
-		}
-
-	retry:
-		watcher.Stop()
-		time.Sleep(1 * time.Second)
-	}
-}
-
-// startUDSServer starts the Unix Domain Socket server
 func (d *PhaseDaemon) startUDSServer(ctx context.Context) {
-	log.Printf("UDS server starting on %s\n", d.socketPath)
-
-	// Remove existing socket file
 	_ = os.Remove(d.socketPath)
-
-	// Create socket directory if needed
-	socketDir := d.socketPath[:strings.LastIndex(d.socketPath, "/")]
-	if err := os.MkdirAll(socketDir, 0755); err != nil {
-		log.Fatalf("Failed to create socket directory: %v", err)
+	if err := os.MkdirAll(filepath.Dir(d.socketPath), 0755); err != nil {
+		log.Fatalf("create socket directory: %v", err)
 	}
-
-	// Listen on UDS socket
 	listener, err := net.Listen("unix", d.socketPath)
 	if err != nil {
-		log.Fatalf("Failed to listen on UDS socket: %v", err)
+		log.Fatalf("listen on UDS: %v", err)
 	}
 	defer listener.Close()
-
-	// Set socket permissions
 	if err := os.Chmod(d.socketPath, 0666); err != nil {
-		log.Fatalf("Failed to chmod socket: %v", err)
+		log.Fatalf("chmod socket: %v", err)
 	}
-
-	log.Println("UDS server listening")
-
-	// Accept connections
+	log.Printf("UDS server listening on %s", d.socketPath)
 	for {
-		select {
-		case <-ctx.Done():
-			return
-		default:
-		}
-
 		conn, err := listener.Accept()
 		if err != nil {
-			log.Printf("Error accepting connection: %v\n", err)
-			continue
+			select {
+			case <-ctx.Done():
+				return
+			default:
+				log.Printf("accept UDS connection: %v", err)
+				continue
+			}
 		}
-
-		// Handle connection in goroutine
 		go d.handleClient(conn)
 	}
 }
 
-// handleClient processes a client request
 func (d *PhaseDaemon) handleClient(conn net.Conn) {
 	defer conn.Close()
-
-	// Read request (32 bytes: task name)
 	request := make([]byte, protocol.RequestSize)
-	n, err := conn.Read(request)
-	if err != nil {
-		log.Printf("Error reading request: %v\n", err)
+	if _, err := io.ReadFull(conn, request); err != nil {
+		log.Printf("read UDS request: %v", err)
 		return
 	}
-
-	if n != protocol.RequestSize {
-		log.Printf("Invalid request size: %d (expected %d)\n", n, protocol.RequestSize)
-		return
-	}
-
-	// Parse request
 	taskName := strings.TrimRight(string(request), "\x00")
-	log.Printf("Received request for task: %s\n", taskName)
 
-	// Get phase offset and period
-	d.offsetsMutex.RLock()
-	phaseOffsetUs, hasOffset := d.offsets[taskName]
+	// The lock protects only the coherent cache snapshot copy.
+	d.phasesMutex.RLock()
+	phaseUs, hasPhase := d.phases[taskName]
 	periodMs, hasPeriod := d.periods[taskName]
-	d.offsetsMutex.RUnlock()
+	generation := d.cacheGeneration
+	d.phasesMutex.RUnlock()
 
-	if !hasOffset || !hasPeriod {
-		log.Printf("Task %s not found in phase offsets\n", taskName)
-		response := protocol.NewPhaseDaemonErrorResponse()
-		d.sendResponse(conn, response)
+	if !hasPhase || !hasPeriod {
+		log.Printf("Task %s not found in phase cache", taskName)
+		d.sendResponse(conn, protocol.NewPhaseDaemonErrorResponse())
 		return
 	}
-
-	// Calculate activation time (T0)
-	tvSec, tvNsec := d.calculateActivationTime(phaseOffsetUs, periodMs)
-
-	// Convert phase offset to nanoseconds
-	phaseOffsetNs := uint64(phaseOffsetUs) * 1000
-
-	// Send response with phase offset
-	response := protocol.NewPhaseDaemonResponse(tvSec, tvNsec, phaseOffsetNs)
+	tvSec, tvNsec := d.calculateActivationTime(phaseUs, periodMs)
+	response := protocol.NewPhaseDaemonResponse(tvSec, tvNsec, uint64(phaseUs)*1000, generation)
 	d.sendResponse(conn, response)
-
-	log.Printf("Task %s: T0 = %d.%09d (sec.nsec), Phase offset = %d us\n",
-		taskName, tvSec, tvNsec, phaseOffsetUs)
+	log.Printf("Served task=%s generation=%d T0=%d.%09d phase=%dus period=%dms",
+		taskName, generation, tvSec, tvNsec, phaseUs, periodMs)
 }
 
-// calculateActivationTime calculates the T0 (first activation time) for a task.
-// Algorithm:
-// 1. Get current time from CLOCK_MONOTONIC
-// 2. Find next period boundary: ceil(now / period) * period
-// 3. Add phase offset
-// 4. Convert to sec/nsec
-func (d *PhaseDaemon) calculateActivationTime(phaseOffsetUs int, periodMs int) (uint64, uint64) {
-	// Current time in microseconds using CLOCK_MONOTONIC (same clock as C++ side)
+func earliestFutureActivationUs(nowUs, phaseUs, periodUs int64) int64 {
+	if nowUs < phaseUs {
+		return phaseUs
+	}
+	return phaseUs + ((nowUs-phaseUs)/periodUs+1)*periodUs
+}
+
+func (d *PhaseDaemon) calculateActivationTime(phaseUs, periodMs int) (uint64, uint64) {
 	var ts unix.Timespec
 	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts); err != nil {
-		log.Printf("Warning: failed to get CLOCK_MONOTONIC time: %v", err)
+		log.Printf("CLOCK_MONOTONIC failed: %v", err)
 		return 0, 0
 	}
-
-	nowUs := int64(ts.Sec)*1000000 + int64(ts.Nsec)/1000
-
-	// Convert period to microseconds
-	periodUs := int64(periodMs) * 1000
-
-	// Calculate next period boundary: ceil(now / period) * period
-	nextPeriodBoundary := ((nowUs / periodUs) + 1) * periodUs
-
-	// Add phase offset
-	activationUs := nextPeriodBoundary + int64(phaseOffsetUs)
-
-	// Convert to sec/nsec
-	tvSec := uint64(activationUs / 1000000)
-	tvNsec := uint64((activationUs % 1000000) * 1000)
-
-	return tvSec, tvNsec
+	nowUs := int64(ts.Sec)*1_000_000 + int64(ts.Nsec)/1_000
+	t0Us := earliestFutureActivationUs(nowUs, int64(phaseUs), int64(periodMs)*1_000)
+	return uint64(t0Us / 1_000_000), uint64(t0Us%1_000_000) * 1_000
 }
 
-// sendResponse sends a response over the connection
 func (d *PhaseDaemon) sendResponse(conn net.Conn, response *protocol.PhaseDaemonResponse) {
-	// Serialize response to binary format
-	// Response structure: tvSec (8) + tvNsec (8) + status (4) + reserved (4) + phase (8) = 32 bytes
 	buf := make([]byte, protocol.ResponseSize)
-
-	// Pack binary (little-endian)
 	copy(buf[0:8], toBytes(response.TvSec))
 	copy(buf[8:16], toBytes(response.TvNsec))
 	copy(buf[16:20], toBytes(uint32(response.Status)))
-	copy(buf[20:24], toBytes(response.Reserved))
+	copy(buf[20:24], toBytes(response.Generation))
 	copy(buf[24:32], toBytes(response.Phase))
-
 	if _, err := conn.Write(buf); err != nil {
-		log.Printf("Error writing response: %v\n", err)
+		log.Printf("write UDS response: %v", err)
 	}
 }
 
-// toBytes converts uint64/uint32 to little-endian bytes
 func toBytes(v interface{}) []byte {
-	switch val := v.(type) {
+	switch value := v.(type) {
 	case uint64:
-		return []byte{
-			byte(val), byte(val >> 8), byte(val >> 16), byte(val >> 24),
-			byte(val >> 32), byte(val >> 40), byte(val >> 48), byte(val >> 56),
-		}
+		return []byte{byte(value), byte(value >> 8), byte(value >> 16), byte(value >> 24),
+			byte(value >> 32), byte(value >> 40), byte(value >> 48), byte(value >> 56)}
 	case uint32:
-		return []byte{
-			byte(val), byte(val >> 8), byte(val >> 16), byte(val >> 24),
-		}
+		return []byte{byte(value), byte(value >> 8), byte(value >> 16), byte(value >> 24)}
 	}
 	return nil
 }
 
 func main() {
-	// Parse flags
-	namespace := flag.String("namespace", "default", "Kubernetes namespace")
+	namespace := flag.String("namespace", "cec", "Kubernetes namespace")
+	nodeName := flag.String("node", "", "Linux worker node name (required with Kubernetes)")
 	socketPath := flag.String("socket", protocol.PhaseDaemonSocket, "UDS socket path")
-	mockMode := flag.Bool("mock", false, "Run in mock mode (standalone, no K8s)")
-	mockConfig := flag.String("mock-config", "",
-		"Mock config (comma-separated): task1:phase:period,task2:phase:period\n"+
-			"Example: detection:42000:200,lidar:35000:33,localization:28000:33")
-
+	controlPath := flag.String("control", control.DefaultPath, "shared generation mmap path")
+	mockMode := flag.Bool("mock", false, "run without Kubernetes")
+	mockConfig := flag.String("mock-config", "", "task:phase_us:period_ms entries")
 	flag.Parse()
 
-	// Create daemon
-	daemon, err := NewPhaseDaemon(*namespace, *socketPath, *mockMode)
-	if err != nil {
-		log.Fatalf("Failed to create daemon: %v", err)
+	if !*mockMode && *nodeName == "" {
+		log.Fatal("-node is required with Kubernetes")
 	}
-
-	// Load mock config if provided
-	if *mockMode && *mockConfig != "" {
+	daemon, err := NewPhaseDaemon(*namespace, *socketPath, *controlPath, *mockMode)
+	if err != nil {
+		log.Fatalf("create daemon: %v", err)
+	}
+	daemon.nodeName = *nodeName
+	if *mockMode {
+		if *mockConfig == "" {
+			log.Fatal("-mock-config is required in mock mode")
+		}
 		if err := daemon.LoadMockConfig(*mockConfig); err != nil {
-			log.Fatalf("Failed to load mock config: %v", err)
+			log.Fatalf("load mock config: %v", err)
 		}
 	}
-
-	// Set up signal handling for graceful shutdown
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-
+	signalChannel := make(chan os.Signal, 1)
+	signal.Notify(signalChannel, syscall.SIGINT, syscall.SIGTERM)
 	go func() {
-		sig := <-sigChan
-		log.Printf("Received signal: %v, shutting down...\n", sig)
+		log.Printf("Received signal %v", <-signalChannel)
 		daemon.Stop()
 	}()
-
-	// Start daemon
-	ctx := context.Background()
-	if err := daemon.Start(ctx); err != nil {
-		log.Fatalf("Daemon error: %v", err)
+	if err := daemon.Start(context.Background()); err != nil {
+		log.Fatalf("daemon: %v", err)
 	}
 }

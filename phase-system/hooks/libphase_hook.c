@@ -1,142 +1,176 @@
-/*
- * Phase Hook - LD_PRELOAD library for transparent phase alignment
- *
- * This library intercepts clock_nanosleep() calls and performs phase alignment
- * on the first invocation. Subsequent calls apply the stored offset.
- *
- * Usage:
- *   LD_PRELOAD=/opt/nri/hooks/libphase_hook.so TASK_NAME=detection /app/main
- *
- * Environment Variables:
- *   TASK_NAME - Task name for phase daemon query (required)
- *   PHASE_HOOK_DEBUG - Enable debug logging (1=on, 0=off)
- *
- * Architecture:
- *   - Hooks clock_nanosleep() using dlsym(RTLD_NEXT)
- *   - Thread-local storage tracks first call per thread
- *   - First call: query phase daemon, sleep until T0, calculate offset
- *   - Subsequent calls: apply stored offset to TIMER_ABSTIME requests
- */
-
+/* LD_PRELOAD interposer for phase alignment and release-boundary admission. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
-#include <time.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <errno.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/syscall.h>
 #include <pthread.h>
 #include <stdbool.h>
-#include <errno.h>
-
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include "phase_control.h"
 #include "phase_daemon_client.h"
 
-// Thread-local storage: track whether phase alignment has been performed
-static __thread bool phase_aligned = false;
+static __thread bool phase_aligned;
+static __thread bool boundary_rephase;
+static __thread int64_t release_shift_ns;
+static __thread uint32_t applied_generation;
+static __thread bool no_entry_cached;
+static __thread uint32_t no_entry_generation;
 
-// Thread-local storage: store calculated offset for subsequent calls
-static __thread int64_t stored_offset_ns = 0;
-
-// Original clock_nanosleep function pointer
-typedef int (*clock_nanosleep_fn)(clockid_t, int, const struct timespec *, struct timespec *);
-static clock_nanosleep_fn original_clock_nanosleep = NULL;
-
-// One-time initialization flag (thread-safe)
+typedef int (*clock_nanosleep_fn)(clockid_t, int, const struct timespec *,
+                                  struct timespec *);
+static clock_nanosleep_fn real_clock_nanosleep;
 static pthread_once_t init_once = PTHREAD_ONCE_INIT;
+static pthread_mutex_t control_open_mutex = PTHREAD_MUTEX_INITIALIZER;
+static bool control_available;
 
-/**
- * Initialize the original clock_nanosleep function pointer
- * Called exactly once using pthread_once
- */
-static void init_original_function(void) {
-    original_clock_nanosleep = (clock_nanosleep_fn)dlsym(RTLD_NEXT, "clock_nanosleep");
-    if (!original_clock_nanosleep) {
+static void initialize_hook(void) {
+    real_clock_nanosleep =
+        (clock_nanosleep_fn)dlsym(RTLD_NEXT, "clock_nanosleep");
+    if (real_clock_nanosleep == NULL) {
         CRITICAL_LOG("FATAL: dlsym(clock_nanosleep) failed: %s\n", dlerror());
-        exit(1);
+        _exit(127);
     }
-    DEBUG_LOG("Initialized: original clock_nanosleep found\n");
+    control_available = phase_control_open();
 }
 
-/**
- * Hooked clock_nanosleep - intercepts all calls to clock_nanosleep()
- *
- * On first TIMER_ABSTIME call (per thread):
- *   1. Query phase daemon for T0
- *   2. Sleep until T0 (phase alignment)
- *   3. Calculate offset = T0 - original_request
- *   4. Store offset for subsequent calls
- *
- * On subsequent TIMER_ABSTIME calls:
- *   - Apply stored offset to maintain phase alignment
- */
-int clock_nanosleep(clockid_t clock_id, int flags,
-                   const struct timespec *request,
-                   struct timespec *remain) {
-    // Lazy initialization of original function pointer
-    pthread_once(&init_once, init_original_function);
+static int sleep_on_existing_grid(clockid_t clock_id, int flags,
+                                  const struct timespec *request,
+                                  struct timespec *remain) {
+    if (!phase_aligned) {
+        return real_clock_nanosleep(clock_id, flags, request, remain);
+    }
+    struct timespec adjusted;
+    phase_time_shift_ns(request, release_shift_ns, &adjusted);
+    return real_clock_nanosleep(clock_id, flags, &adjusted, remain);
+}
 
-    // Phase alignment logic (only on first TIMER_ABSTIME call)
-    if (!phase_aligned && (flags & TIMER_ABSTIME)) {
+static int phase_sleep(clockid_t clock_id, int flags,
+                    const struct timespec *request,
+                    struct timespec *remain, bool force_alignment) {
+    pthread_once(&init_once, initialize_hook);
+    if (clock_id != CLOCK_MONOTONIC || !(flags & TIMER_ABSTIME) ||
+        request == NULL) {
+        return real_clock_nanosleep(clock_id, flags, request, remain);
+    }
+
+    /* Normal deployments create control.v1 before managed tasks are bound.
+     * This bounded recovery path also handles a daemon/control-file restart:
+     * once mmap succeeds it adds no lock or open syscall to later releases. */
+    if (!control_available) {
+        pthread_mutex_lock(&control_open_mutex);
+        if (!control_available) {
+            control_available = phase_control_open();
+        }
+        pthread_mutex_unlock(&control_open_mutex);
+    }
+
+    uint32_t observed_generation = 0;
+    bool have_generation =
+        control_available && phase_control_generation(&observed_generation);
+    bool generation_changed =
+        phase_aligned && have_generation &&
+        observed_generation != applied_generation;
+    if (phase_aligned && !generation_changed && !force_alignment) {
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+
+    const char *task_name = getenv("TASK_NAME");
+    if (task_name == NULL || task_name[0] == '\0') {
+        CRITICAL_LOG("WARNING: TASK_NAME not set; phasing skipped\n");
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+    phase_alignment_result_t result;
+    if (!force_alignment && have_generation && no_entry_cached && observed_generation == no_entry_generation) {
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+    int query = phase_daemon_query(task_name, NULL, &result);
+    if (query == PHASE_QUERY_NO_ENTRY) {
+        no_entry_cached = have_generation;
+        no_entry_generation = observed_generation;
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+    if (query != 0) {
+        CRITICAL_LOG("WARNING: daemon query failed for %s; retaining current grid\n",
+                     task_name);
+        return sleep_on_existing_grid(clock_id, flags, request, remain);
+    }
+    no_entry_cached = false;
+
+    int64_t candidate_shift_ns = phase_time_diff_ns(&result.t0, request);
+    int ret = real_clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME,
+                                   &result.t0, remain);
+    if (ret == 0) {
+        release_shift_ns = candidate_shift_ns;
+        applied_generation = result.generation;
         phase_aligned = true;
+        DEBUG_LOG("Committed task=%s generation=%u shift=%ld ns\n",
+                  task_name, applied_generation, release_shift_ns);
+    } else {
+        CRITICAL_LOG("WARNING: T0 sleep failed for %s: %s; state not committed\n",
+                     task_name, strerror(ret));
+    }
+    return ret;
+}
 
-        // Get task name from environment variable
-        const char *task_name = getenv("TASK_NAME");
-        if (!task_name) {
-            CRITICAL_LOG("WARNING: TASK_NAME not set, skipping phase alignment\n");
-            goto call_original;
-        }
+/* The workload cannot enter its next READ until the node has acknowledged
+ * both scheduler settings for the current boundary. On uncertainty terminate
+ * the process rather than letting a late NRI request change it mid-job. */
+static int admit_release(const char *path) {
+    struct sockaddr_un address = {.sun_family = AF_UNIX};
+    size_t length = strlen(path);
+    if (length >= sizeof(address.sun_path)) return 0;
+    memcpy(address.sun_path, path, length + 1);
 
-        DEBUG_LOG("First TIMER_ABSTIME clock_nanosleep() call detected for task: %s\n", task_name);
-
-        // Query phase daemon for the phase-aligned absolute release time.
-        phase_alignment_result_t result;
-        if (phase_daemon_query(task_name, NULL, &result) != 0) {
-            CRITICAL_LOG("WARNING: Failed to query phase daemon, skipping alignment\n");
-            goto call_original;
-        }
-
-        // Calculate offset = T0 - original_request
-        if (request != NULL) {
-            stored_offset_ns = phase_time_diff_ns(&result.t0, request);
-
-            DEBUG_LOG("Calculated offset (T0 - request): %ld ns\n", stored_offset_ns);
-            DEBUG_LOG("  Original request: %ld.%09ld\n", request->tv_sec, request->tv_nsec);
-            DEBUG_LOG("  T0 from daemon:   %ld.%09ld\n", result.t0.tv_sec, result.t0.tv_nsec);
-        }
-
-        // Sleep until T0 using original clock_nanosleep (bypass hook to avoid recursion)
-        DEBUG_LOG("Phase alignment: sleeping until T0=%ld.%09ld\n",
-                result.t0.tv_sec, result.t0.tv_nsec);
-
-        int ret = original_clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &result.t0, NULL);
-        if (ret != 0) {
-            if (ret == EINTR) {
-                DEBUG_LOG("WARNING: Phase alignment interrupted\n");
-            } else {
-                CRITICAL_LOG("WARNING: Phase alignment sleep failed: %s\n", strerror(ret));
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (fd < 0) return 0;
+    int accepted = 0;
+    if (connect(fd, (struct sockaddr *)&address, sizeof(address)) == 0) {
+        unsigned char byte = 1;
+        if (send(fd, &byte, sizeof(byte), MSG_NOSIGNAL) == sizeof(byte)) {
+            struct pollfd reply = {.fd = fd, .events = POLLIN};
+            if (poll(&reply, 1, 2000) > 0 &&
+                recv(fd, &byte, sizeof(byte), 0) == sizeof(byte) && (byte == 1 || byte == 2)) {
+                accepted = byte;
             }
-        } else {
-            DEBUG_LOG("Phase alignment complete\n");
         }
-
-        // Return after first alignment (don't call original again)
-        return ret;
     }
+    close(fd);
+    return accepted;
+}
 
-call_original:
-    // Apply stored offset for TIMER_ABSTIME calls (after first alignment)
-    if (phase_aligned && (flags & TIMER_ABSTIME) && stored_offset_ns != 0 && request != NULL) {
-        struct timespec adjusted_request;
-        phase_time_add_ns(request, stored_offset_ns, &adjusted_request);
-
-        DEBUG_LOG("Applying stored offset: %ld.%09ld -> %ld.%09ld (offset=%ld ns)\n",
-                request->tv_sec, request->tv_nsec,
-                adjusted_request.tv_sec, adjusted_request.tv_nsec,
-                stored_offset_ns);
-
-        // Call original with adjusted time
-        return original_clock_nanosleep(clock_id, flags, &adjusted_request, remain);
+int clock_nanosleep(clockid_t clock_id, int flags,
+                    const struct timespec *request, struct timespec *remain) {
+    bool release_call = clock_id == CLOCK_MONOTONIC && (flags & TIMER_ABSTIME) && request;
+    const char *boundary = release_call ? getenv("RTTC_BOUNDARY_SOCKET") : NULL;
+    if (boundary && syscall(SYS_gettid) != getpid()) {
+        pthread_once(&init_once, initialize_hook);
+        return real_clock_nanosleep(clock_id, flags, request, remain);
     }
+    if (!boundary)
+        return phase_sleep(clock_id, flags, request, remain, false);
 
-    // Call original clock_nanosleep with original parameters
-    return original_clock_nanosleep(clock_id, flags, request, remain);
+    int ready = admit_release(boundary);
+    if (ready == 0) goto reject;
+    boundary_rephase = boundary_rephase || ready == 2;
+    for (;;) {
+        int status = phase_sleep(clock_id, flags, request, remain, boundary_rephase);
+        if (status != 0) return status;
+        boundary_rephase = false;
+        ready = admit_release(boundary);
+        if (ready == 0) goto reject;
+        if (ready == 1) return 0;
+        /* A CR seen during sleep can reach the application only at a future
+         * phase point after both new settings have been confirmed. */
+        boundary_rephase = true;
+    }
+reject:
+    CRITICAL_LOG("Release boundary failed; ending this execution instance\n");
+    _exit(125);
 }

@@ -1,0 +1,15 @@
+apiVersion: scheduling.cecoperator.io/v1
+kind: CECKube
+metadata: {name: tracking, namespace: cec}
+spec:
+  image: rtss-tracking:task-api-v1
+  updateStrategy: Recreate
+  runtime: {nodeName: ava, envConfigMap: rtss-evaluation-env}
+  timing: {phaseUs: 0, periodUs: 100000, wcetUs: 28194, deadlineUs: 100000, wcrtUs: 28194}
+  readinessProbe:
+    exec: {command: [/bin/sh, -c, 'test -f /tmp/rtss-ready']}
+    periodSeconds: 1
+  data_label:
+    reads:
+    - {name: objects, size_bytes: 256}
+    writes: [{name: tracks, size_bytes: 256}]

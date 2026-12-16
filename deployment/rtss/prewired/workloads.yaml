@@ -1,0 +1,445 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 2d-perception
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: 2d-perception
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-2d-perception
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - det2d:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: 2d-perception
+        image: rtss-2d-perception:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/det2d
+          subPath: cec/det2d
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 3d-perception
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: 3d-perception
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-3d-perception
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - det3d:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: 3d-perception
+        image: rtss-3d-perception:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/det3d
+          subPath: cec/det3d
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: control
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-control
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - plan:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: control
+        image: rtss-control:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/plan
+          subPath: cec/plan
+          readOnly: true
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: localization
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: localization
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-localization
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - pose:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: localization
+        image: rtss-localization:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/pose
+          subPath: cec/pose
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: perception-fusion
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: perception-fusion
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-perception-fusion
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - det2d:256
+        - det3d:256
+        - objects:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: perception-fusion
+        image: rtss-perception-fusion:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/det2d
+          subPath: cec/det2d
+          readOnly: true
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/det3d
+          subPath: cec/det3d
+          readOnly: true
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/objects
+          subPath: cec/objects
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: planning
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: planning
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-planning
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - preds:256
+        - pose:256
+        - plan:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: planning
+        image: rtss-planning:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/preds
+          subPath: cec/preds
+          readOnly: true
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/pose
+          subPath: cec/pose
+          readOnly: true
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/plan
+          subPath: cec/plan
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prediction
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: prediction
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-prediction
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - tracks:256
+        - preds:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: prediction
+        image: rtss-prediction:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/tracks
+          subPath: cec/tracks
+          readOnly: true
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/preds
+          subPath: cec/preds
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tracking
+  namespace: cec
+  annotations:
+    scheduling.cecoperator.io/realtime-task: tracking
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: rtss-prewired-tracking
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ava
+      initContainers:
+      - name: shm-prepare
+        image: rtss-shm-init:task-api-v1
+        imagePullPolicy: IfNotPresent
+        args:
+        - cec
+        - objects:256
+        - tracks:256
+        volumeMounts:
+        - name: shm
+          mountPath: /channels
+      containers:
+      - name: tracking
+        image: rtss-tracking:runtime-20261214
+        imagePullPolicy: IfNotPresent
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/rtss-ready
+          periodSeconds: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm/rtacc/inputs/objects
+          subPath: cec/objects
+          readOnly: true
+        - name: shm
+          mountPath: /dev/shm/rtacc/outputs/tracks
+          subPath: cec/tracks
+          readOnly: false
+      volumes:
+      - name: shm
+        persistentVolumeClaim:
+          claimName: cec-shm-pvc

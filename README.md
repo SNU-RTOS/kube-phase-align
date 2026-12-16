@@ -1,153 +1,75 @@
-# kube-phase-align
+# CEC-Kube runtime reconfiguration
 
-> Non-intrusive phase alignment for containerized periodic real-time workloads on Kubernetes.
+(Updated: 2026-12-16 17:33:22 KST)
 
-Software-defined vehicles (SDVs) and robots increasingly decompose sensing,
-localization, planning, and control into independently deployable containers.
-These components are often periodic: the timing relationship between their
-releases affects when fresh sensor data reaches the final actuator-facing
-component. Kubernetes makes deployment repeatable, but it does not make
-application release timing deterministic.
+This snapshot contains the runtime source and deployment configuration for the
+board deployment of the CEC-Kube manuscript. The public resource is
+**CECKube** in API group **scheduling.cecoperator.io/v1**. The example runs eight
+independent ADAS task containers in namespace **cec** on a single Linux node.
 
-> **Terminology**
->
-> A **task** is a periodic unit of real-time computation, and a **job** is one
-> execution of that task. In this repository, the workload model is
-> **one task = one real-time execution thread = one process = one container**.
-> A task's **phase** is the configured release time of its first job relative to
-> a common time origin.
+Each resource binds a standard Deployment to designer-specified release phase,
+logical CPU, and Linux SCHED_FIFO priority. The period is fixed by the task
+image and is supplied in the resource for matching and phase alignment.
+The controller binds the Pod template. The node runtime applies the configured
+CPU and priority at startup and verifies runtime changes at job boundaries.
+The release hook aligns compatible absolute sleeps to the configured phase and
+keeps the task period. The prewired workload owns its data channels through
+explicit mounts.
 
-## Problem: Container startup changes application timing
+## Build
 
-A Pod does not become a running container in one atomic step. Its request passes
-through asynchronous control-plane watches and queues, scheduling, node
-reconciliation, and container-runtime setup. API load, scheduler and kubelet
-queueing, image and filesystem state, cgroup setup, and node contention make the
-duration of these stages variable.
+From this directory, build for the target node's architecture.
 
-```mermaid
-sequenceDiagram
-    actor U as kubectl / deployment controller
-    participant A as API server
-    participant D as Control-plane database
-    participant S as Scheduler
-    participant K as Worker-node kubelet
-    participant R as Container runtime
-
-    U->>A: Submit Pod specification
-    A->>D: Store new Pod
-    A-->>S: Notify unscheduled Pod
-    S->>A: Bind Pod to selected node
-    A->>D: Store binding
-    Note over A,S: Variable scheduling latency
-    A-->>K: Notify Pod assigned to node
-    K->>A: Read Pod specification
-    K->>R: Create Pod sandbox and containers
-    Note over A,K: Variable kubelet reconciliation latency
-    R->>R: Pull or resolve image and prepare runtime resources
-    Note over K,R: Variable container creation latency
-    R-->>K: Containers started
-    K->>A: Update Pod status
-    A->>D: Persist running status
+```sh
+docker build -t cec-kube-controller:api-v1 phase-system
+docker build -f phase-system/deployment/docker/Dockerfile.nri -t cec-kube-nri:api-v1 phase-system
+docker build -f phase-system/deployment/docker/Dockerfile.daemon -t cec-kube-phase-daemon:api-v1 phase-system
+sh workloads/rtss/build.sh
 ```
 
-The total container activation variation shifts the first release of the
-periodic workload inside each container and therefore changes the relative
-phases among cooperating containers. Identical manifests and periods can
-consequently produce different end-to-end timing after every deployment.
+Load the resulting runtime, task, and shared-memory init images into the target
+K3s node's containerd image store, or set the manifest image references to a
+registry accessible from that node.
 
-The following CDF shows 100 launches of one Ubuntu 24.04 container on K3s on an
-automotive HPC platform.
+## Deploy
 
-![Container startup-latency distribution](docs/assets/Picture1.png)
+Use an NRI-enabled K3s node configured to run SCHED_FIFO tasks. Ensure the
+selected logical CPUs are available to the task containers. The supplied
+manifests use node selector `ava`. Set the workload node selectors and CR
+`runtime.nodeName` to the selected node and review the CPU, priority, fixed
+period, and phase values before applying the examples.
 
-## Result: Deterministic end-to-end latency across deployments
+```sh
+kubectl apply -k phase-system/config/default
+kubectl apply -f deployment/rtss/storage.yaml \
+  -f deployment/rtss/nri-runtime-rbac.yaml \
+  -f deployment/rtss/nri.yaml \
+  -f deployment/rtss/phase-daemon-cr.yaml
+```
 
-The proposed task-level hook waits until variable startup work has passed, then
-aligns the next release to a shared monotonic-time grid. From the second job
-onward, cooperating tasks retain their configured relative phases across
-deployments.
+Follow [the prewired workload guide](deployment/rtss/prewired/README.md) to
+bind the resources before starting the task Pods. The supplied workload
+manifest sets replicas to one. To start with the settings already bound,
+first apply a copy with replicas set to zero, apply the execution settings,
+wait for `DeploymentReconciled=True`, then scale the task Deployments to one.
+The workloads use Recreate. Edits to the same resource's phase, CPU, and
+priority use the runtime path while leaving its Deployment's Pod template intact.
 
-| Deployment path | Alignment point | Role in the evaluation |
-|---|---|---|
-| Vanilla K3s | None | Uncontrolled baseline |
-| Container-level hook | OCI `startContainer` | Naive comparison before application initialization |
-| Task-level hook | First periodic wait after the first job | Proposed alignment point |
+## Board provenance
 
-The run-level maximum end-to-end latency is widely distributed without
-alignment, remains variable with the container-level hook, and converges to the
-configured timing under the task-level hook.
+The observed deployment used the following runtime images in namespace `cec`.
+These are the image IDs reported by the running containers on December 16, 2026.
 
-![End-to-end latency across repeated deployments](docs/assets/Picture2.png)
+| Image | Image ID |
+| --- | --- |
+| `cec-kube-controller:api-v1` | `sha256:2af7bacb0b3db962802ab82f80e9abc79e4e4a06ac5b1fcfb8c71a20a3f49fb3` |
+| `cec-kube-nri:api-v1` | `sha256:50b5f3b6dd87c2048f1af35da15134e6fcfaa91808cfd9be8ddc893bf7f6dbf1` |
+| `cec-kube-phase-daemon:api-v1` | `sha256:640012dd33701158e80695de614e38f1a34e8b09a3dec1c2278a927638fbd372` |
 
-## Architecture
+The board's live check retained the Tracking Pod and container, changed CPU
+from 5 to 10 and FIFO priority from 50 to 49, and observed job-start remainders
+of 15,208 and 35,235 microseconds for the 15 and 35 ms settings, respectively.
+The deployment, recovery, and workload-update latency comparisons used the
+[earlier evaluation version](https://github.com/SNU-RTOS/kube-phase-align/tree/cpkube-esl-v1).
 
-![Phase-alignment system architecture](docs/assets/Picture3.png)
-
-| Component | Responsibility |
-|---|---|
-| NRI plugin | Identifies task containers and adjusts their OCI configuration to apply cpuset-based core pinning, mount the interposer, and inject `LD_PRELOAD` and task metadata |
-| Phase-aligning interposer | Hooks the task's periodic wait boundary and applies the aligned release time |
-| Phase Daemon | Caches per-task phase and period values and returns the next aligned release over a Unix-domain socket |
-
-The current implementation runs priority-based tasks with `SCHED_FIFO` and
-interposes the first
-`clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, ...)` after the first job. The
-same task-boundary design can be extended to deadline-based periodic tasks: an
-interposer for the first `sched_yield()` boundary under `SCHED_DEADLINE` can
-request the same aligned release and establish the phase before normal
-deadline-periodic execution continues. This is an extension path, not an
-implemented scheduler mode in the current repository.
-
-For the injection lifecycle, component internals, and why a task-level boundary
-is used instead of `StartContainer`, see the
-[Phase system documentation](phase-system/README.md).
-
-## Repository map
-
-| Path | Contents |
-|---|---|
-| [`phase-system/`](phase-system/) | NRI plugins, Phase Daemon, and task-level interposer |
-| [`benchmark/`](benchmark/) | WATERS-based C++ periodic workload and shared-memory communication |
-| [`deployment/`](deployment/) | Container images and Kubernetes manifests |
-| [`experiments/`](experiments/) | Native/Kubernetes runners and result analysis |
-| [`scripts/setup/`](scripts/setup/) | Real-time host setup and workload calibration |
-
-## Scope and limitations
-
-- The evaluation models one vehicle or robot computer as one Kubernetes worker
-  node. Task communication uses file-backed `mmap()` over a host `tmpfs`, so it
-  is limited to containers on that node. Multi-node deployment requires an
-  additional communication model and is future work.
-- The benchmark deliberately uses the one-task/one-process/one-container model;
-  applications with multi-threaded executors require an explicit mapping from
-  callbacks or threads to phase-controlled release boundaries.
-- GPU phases do not execute GPU kernels. They sleep for the duration derived
-  from the configured GPU ticks and frequency.
-- The current hook requires periodic `SCHED_FIFO` code to expose its release
-  boundary through absolute `clock_nanosleep()`. Applications using another
-  periodic API need a corresponding interposer; `sched_yield()` under
-  `SCHED_DEADLINE` is the planned equivalent.
-- The theoretical method for deriving phases across a task chain is not
-  implemented as part of the active system. Current experiments use phase
-  values supplied through a ConfigMap; the retained calculator/controller code
-  is an inactive prototype. A future Kubebuilder-based controller can implement
-  and validate the intended calculation from task metadata and write its results
-  to that ConfigMap.
-- `LD_PRELOAD` requires a dynamically linked executable and therefore does not
-  apply to a typical statically linked Go binary. The intended phase-controlled
-  workloads are native periodic real-time applications, which are commonly
-  implemented in C/C++ or dynamically linked runtime frameworks; Go is used
-  here for infrastructure components rather than for the periodic workload.
-
-## Running the project
-
-Build and validate the workload first with the
-[benchmark guide](benchmark/README.md#build-and-run). Then follow the
-[Phase system guide](phase-system/README.md#build-deploy-and-verify) to build the
-hook, deploy the NRI plugins and daemon, and run the three comparison modes.
-
-## Project report
-
-The motivation, design, and full experimental methodology are documented in
-[Kubernetes-Based Phase Alignment Framework for Deterministic End-to-End Latency](<0220 Kubernetes-Based Phase Alignment Framework for Deterministic End-To-End Latency.pdf>).
+Run the Go unit tests from `phase-system` using `go test ./...`.

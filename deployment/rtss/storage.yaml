@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: cec-shm-pv
+spec:
+  capacity: {storage: 10Mi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef: {namespace: cec, name: cec-shm-pvc}
+  hostPath: {path: /dev/shm/cec-channels, type: DirectoryOrCreate}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values: [ava]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: cec-shm-pvc, namespace: cec}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: cec-shm-pv
+  resources:
+    requests: {storage: 10Mi}
