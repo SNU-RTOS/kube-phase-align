@@ -1,17 +1,4 @@
-# CEC-Kube
-
-CEC-Kube는 Kubernetes의 `CECKube` CRD로 태스크의 릴리스 phase, 논리 CPU 코어, `SCHED_FIFO` 우선순위를 선언하고, 그 값에 맞춰 실행 중인 태스크의 설정을 동적으로 적용하는 시스템이다.
-
-(정리/갱신: 2026-12-26 16:34:37 KST)
-
-| 버전 | 실행 설정 | 문서와 소스 |
-| --- | --- | --- |
-| 현행 실행 설정 재구성 | `CECKube`에 phase·CPU·FIFO 우선순위를 지정한다. | [cec-kube-runtime-v1.0.1](https://github.com/SNU-RTOS/kube-phase-align/tree/cec-kube-runtime-v1.0.1) |
-| 과거 자율 배치와 동적 phasing | `RealtimeTaskChain`의 WCET·period·deadline과 DAG로 CPU·FIFO·phase를 계산하고 ConfigMap으로 phase를 갱신한다. | [cec-kube-autonomous-v0.1.0](https://github.com/SNU-RTOS/kube-phase-align/tree/cec-kube-autonomous-v0.1.0) |
-
-각 태그의 한글 README에서 빌드·배포, 구성 요소별 입력과 출력, 아키텍처, 동작 순서와 검증 범위를 확인할 수 있다.
-
-## 초기 phase alignment 프로젝트
+# kube-phase-align
 
 > Non-intrusive phase alignment for containerized periodic real-time workloads on Kubernetes.
 
